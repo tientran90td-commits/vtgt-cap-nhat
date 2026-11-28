@@ -7,6 +7,7 @@
  * Đặt file vào  public/models/nam.glb  (người chơi ✕)  và  public/models/nu.glb  (người chơi ○).
  */
 import * as THREE from './vendor/three.module.js';
+import { blendLegs } from './seat-styles.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -267,9 +268,10 @@ export function attachModel(ch, gltfScene) {
         const knee = (0.08 + 0.7 * Math.max(0, Math.cos(ph))) * amp; // gối gập khi đưa chân lên
         const thighStand = [x, -Math.cos(sw), Math.sin(sw)];
         const shinStand = [x * 0.5, -Math.cos(sw - knee), Math.sin(sw - knee)];
-        if (bones['thigh' + sd] && bones['shin' + sd]) aim(bones['thigh' + sd], bones['shin' + sd], dirRoot(...mix([x, -0.1, 1], thighStand).toArray()));
-        if (bones['shin' + sd] && bones['foot' + sd]) aim(bones['shin' + sd], bones['foot' + sd], dirRoot(...mix([x * 0.5, -1, 0.08], shinStand).toArray()));
-        if (bones['foot' + sd] && bones['toe' + sd]) aim(bones['foot' + sd], bones['toe' + sd], dirRoot(...mix([0, -0.25, 1], [0, -0.12, 1]).toArray()));
+        const sit = blendLegs(ch.styleW || { chair: 1 }, sd === 'L' ? 1 : -1, x); // hướng chân lúc ngồi theo kiểu ngồi (seat-styles.js)
+        if (bones['thigh' + sd] && bones['shin' + sd]) aim(bones['thigh' + sd], bones['shin' + sd], dirRoot(...mix(sit.thigh, thighStand).toArray()));
+        if (bones['shin' + sd] && bones['foot' + sd]) aim(bones['shin' + sd], bones['foot' + sd], dirRoot(...mix(sit.shin, shinStand).toArray()));
+        if (bones['foot' + sd] && bones['toe' + sd]) aim(bones['foot' + sd], bones['toe' + sd], dirRoot(...mix(sit.foot, [0, -0.12, 1]).toArray()));
       }
       ch.root.updateMatrixWorld(true);
     },

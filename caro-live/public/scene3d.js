@@ -8,6 +8,8 @@ import { SeatMotion } from './seatmotion.js';
 import { Crowd } from './crowd.js';
 import { Ambience } from './ambience.js';
 import { Bursts } from './fx3d.js';
+import { PLATFORM_H, pickStyle, pickCostume } from './seat-styles.js';
+import { COSTUME_PALETTE_COUNT } from './costume.js';
 import { makePieceMesh, PIECE_COLOR } from './pieces.js';
 import { layout, paintBoardBase, paintWood, currentSkin, drawLed } from './board.js';
 
@@ -84,6 +86,7 @@ export class Scene3D {
       X: new SeatMotion(this.chars.X, this.chairParts.X, 1, -4.7),
       O: new SeatMotion(this.chars.O, this.chairParts.O, -1, 4.7),
     };
+    this.buildTatami();
     this.crowd = new Crowd(this.scene);
     this.ambience = new Ambience(this.scene); // nền động đổi mỗi ván (ambience.js)
     this.bursts = new Bursts(this.scene); // hiệu ứng đặt quân / thắng đổi kiểu (fx3d.js)
@@ -262,6 +265,76 @@ export class Scene3D {
     }
   }
 
+  /** Sàn chiếu tatami nâng cao + 2 đệm ngồi zabuton (chỉ hiện khi nhân vật ngồi kiểu Nhật). */
+  buildTatami() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b9b476';
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1400; i++) {
+      g.strokeStyle = Math.random() > 0.5 ? 'rgba(120,115,60,0.18)' : 'rgba(235,230,170,0.16)';
+      g.lineWidth = 1;
+      const y = Math.random() * 512;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(512, y + (Math.random() - 0.5) * 3);
+      g.stroke();
+    }
+    g.strokeStyle = '#2b2a1c';
+    g.lineWidth = 8;
+    g.strokeRect(4, 4, 504, 248); // mép vải đen của chiếu
+    g.strokeRect(4, 260, 504, 248);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    const side = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.9 });
+    const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 1 });
+    this.platform = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [side, side, top, side, side, side]);
+    this.platform.receiveShadow = true;
+    this.platform.castShadow = true;
+    this.platform.visible = false;
+    this.scene.add(this.platform);
+    const cushMat = new THREE.MeshStandardMaterial({ color: 0x6a2a52, roughness: 0.9 });
+    this.cushions = [];
+    for (const mark of ['X', 'O']) {
+      const sign = mark === 'X' ? 1 : -1;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.11, 1.15), cushMat);
+      m.userData.jp = true;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.position.set(0, -1.9, sign * (SEAT_Z + 0.05));
+      m.visible = false;
+      this.scene.add(m);
+      this.chairParts[mark].push(m);
+      this.seats[mark].chair.push({ m, z0: m.position.z }); // đệm cũng bị kéo ra khi đứng dậy như ghế
+      this.cushions.push(m);
+    }
+    this.cushMat = cushMat;
+  }
+
+  /** Chọn kiểu ngồi + trang phục (kimono / áo dài) cho 2 nhân vật. style: 'chair' | 'seiza' | 'cross'. */
+  setSeatLook(style, costX, costO) {
+    this.seats.X.setStyle(style);
+    this.seats.O.setStyle(style);
+    this.chars.X.setCostume(costX ? costX.kind : null, costX ? costX.pal : undefined);
+    this.chars.O.setCostume(costO ? costO.kind : null, costO ? costO.pal : undefined);
+  }
+
+  /** Mỗi ván một kiểu ngồi và trang phục khác (tắt khi bỏ tick "Đa dạng hoạt ảnh"). */
+  pickSeatLook() {
+    const q = new URLSearchParams(location.search);
+    const style = this.varietyOn ? pickStyle(q.get('seat')) : 'chair';
+    const mk = (forced) => {
+      if (!this.varietyOn) return null;
+      const kind = forced !== null ? (forced === 'none' ? null : forced) : pickCostume(style);
+      return kind ? { kind, pal: Math.floor(Math.random() * (COSTUME_PALETTE_COUNT[kind] || 1)) } : null;
+    };
+    this.setSeatLook(style, mk(q.get('costume')), mk(q.get('costume')));
+  }
+
   buildBoard() {
     const s = this.scene;
     const px = 1024;
@@ -366,6 +439,7 @@ export class Scene3D {
     this.chars.X.recolor(t.X);
     this.chars.O.recolor(t.O);
     if (this.ambience) this.ambience.next(); // mỗi ván một kiểu nền động
+    this.pickSeatLook(); // mỗi ván một kiểu ngồi + trang phục
   }
 
   /** Bật / tắt phần "đa dạng": nền động, cử chỉ lúc chờ, hiệu ứng đặt quân đổi kiểu. */
@@ -373,6 +447,7 @@ export class Scene3D {
     on = on !== false;
     this.varietyOn = on;
     if (this.ambience) this.ambience.setEnabled(on);
+    this.pickSeatLook();
     this.chars.X.emotesOn = on;
     this.chars.O.emotesOn = on;
   }
@@ -550,6 +625,12 @@ export class Scene3D {
     this.seats.O.update(dt, time);
     this.crowd.update(dt, time, this.crowdCheer);
     this.ambience.update(dt, time);
+    // sàn chiếu tatami nâng lên / hạ xuống theo kiểu ngồi, đệm ngồi nằm trên mặt sàn
+    const jp = (this.seats.X.jp + this.seats.O.jp) / 2;
+    this.platform.visible = jp > 0.01;
+    this.platform.scale.set(6.9, Math.max(0.001, PLATFORM_H * jp), 6.2);
+    this.platform.position.y = -1.95 + (PLATFORM_H * jp) / 2;
+    for (const m of this.cushions) m.position.y = -1.95 + PLATFORM_H * jp + 0.055;
     this.bursts.update(dt);
     const c = { boardCenter: this.boardCenter, urgency: 0 };
     this.chars.X.update(dt, time, { ...c, urgency: ctx.urgency.X || 0 });

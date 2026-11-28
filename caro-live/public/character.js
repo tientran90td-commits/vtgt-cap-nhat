@@ -8,6 +8,7 @@
 import * as THREE from './vendor/three.module.js';
 import { attachModel } from './rig.js';
 import { IdleEmotes, applyEmote } from './idle-emotes.js';
+import { Costume } from './costume.js';
 import { getAvatar } from './avatar.js';
 import { makePieceMesh } from './pieces.js';
 
@@ -295,9 +296,30 @@ export class Character {
     if (look.accent !== undefined) m.accent.color.set(look.accent);
   }
 
+  /** Mặc trang phục kind ('kimono' | 'aodai' | null = đồ gốc). Dựng khi model có xương đã sẵn sàng. */
+  setCostume(kind, palIndex) {
+    this.costumeWant = { kind, palIndex };
+    this.applyCostume();
+  }
+
+  applyCostume() {
+    const w = this.costumeWant;
+    if (!w) return;
+    if (!(this.rig && this.rig.rigged && this.rig.bones)) return; // chưa có model có xương: lúc có model sẽ gọi lại
+    if (this.costume && this.costumeKind === w.kind && w.palIndex === undefined) return;
+    if (this.costume) {
+      this.costume.dispose();
+      this.costume = null;
+    }
+    this.costumeKind = w.kind || null;
+    if (w.kind) this.costume = new Costume(this, w.kind, w.palIndex);
+  }
+
   /** Thay nhân vật dựng sẵn bằng model .glb có xương (xem rig.js). */
   useModel(gltfScene) {
-    return attachModel(this, gltfScene);
+    const r = attachModel(this, gltfScene);
+    this.applyCostume(); // trang phục đã chọn trước khi model nạp xong
+    return r;
   }
 
   attachTo(scene) {
@@ -1010,7 +1032,7 @@ export class Character {
     this.lean = damp(this.lean, this.leanGoal, 5, dt);
     this.hips.rotation.x = this.rig ? 0 : this.lean;
     this.torso.scale.y = 1 + Math.sin(time * 1.9 + this.phase) * 0.014;
-    root.position.y = damp(root.position.y, jump, 18, dt);
+    root.position.y = damp(root.position.y, jump + (this.seatY || 0), 18, dt); // seatY: độ hạ thân theo kiểu ngồi (seatmotion.js)
 
     for (const k of ['x', 'y', 'z']) this.headRot[k] = damp(this.headRot[k], head[k], 6, dt);
     this.head.rotation.set(this.headRot.x, this.headRot.y, this.headRot.z);
@@ -1046,6 +1068,9 @@ export class Character {
       this.held.position.copy(this.wrist[1]).add(V(0, -0.1, 0));
       this.held.rotation.y = time * 2;
     }
+
+    // trang phục phủ ngoài (costume.js): cập nhật sau khi xương và tay đã đặt xong
+    if (this.costume) this.costume.update(dt, time);
 
     // ---- khuôn mặt
     this.blinkTimer -= dt;

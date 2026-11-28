@@ -919,7 +919,7 @@ class Match {
 
   /** Nội dung biển báo nhỏ ở góc màn hình live. */
   signView(now) {
-    if (this.cfg.showSign === false) return null;
+    if (!this.cfg.showHint) return null; // khung "Chỉ điểm" mặc định TẮT (muốn hiện: bật ở bảng điều khiển)
     if (this.phase === 'confirm') return { lines: ['❤ Thả tim để xác nhận lên đài'], pulse: false };
     if (this.phase !== 'playing') return null;
     const lines = ['⌨ Xuất chiêu bằng tọa độ: j9 · k6 · ca 6', '👻 Bình luận không hiện? Thêm @ hoặc @@ trước (vd @@j9)'];

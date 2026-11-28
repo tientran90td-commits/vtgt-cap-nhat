@@ -180,6 +180,10 @@ export class Director {
       }
     }
 
+    // bàn tay hiện trên bàn cờ 2D theo đúng giai đoạn đặt cờ của nhân vật (hand2d.js)
+    const pl = this.current ? chars[this.current.m].placing : null;
+    this.view.hand = pl ? { m: this.current.m, x: this.current.x, y: this.current.y, phase: pl.phase, t: pl.t } : null;
+
     // 2) chọn cử động + góc quay theo giai đoạn
     const busy = !!this.current || this.queue.length > 0;
     let eff = s.phase;

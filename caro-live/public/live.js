@@ -77,7 +77,7 @@ director.onPlaced = (mv, shown) => {
   }
 };
 
-window.__caro = { scene, director, fx, sfx, music }; // dùng khi kiểm tra tự động
+window.__caro = { scene, director, fx, sfx, music, boardView }; // dùng khi kiểm tra tự động
 const spoken = new Set();
 let state = null;
 let offset = 0;
@@ -576,6 +576,7 @@ function frame(t) {
   themeTick(state);
   const ledOn = !(state && state.settings && state.settings.ledOn === false);
   boardView.ledOn = ledOn;
+  boardView.handOn = !(state && state.settings && state.settings.handOn === false);
   const variety = !(state && state.settings && state.settings.variety === false); // nền động, cử chỉ, hiệu ứng đổi kiểu
   if (scene.setVariety && scene.varietyOn !== variety) scene.setVariety(variety);
   fx.varietyOn = variety;

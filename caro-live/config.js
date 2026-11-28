@@ -85,7 +85,7 @@ module.exports = {
 
   // ===== BIỂN BÁO NHỎ Ở GÓC MÀN HÌNH =====
   // Ghi sẵn các điều cần thiết (gõ tọa độ, nếu bình luận bị ẩn thì thêm @, xin thêm giờ...). Không đọc thành tiếng.
-  showSign: true,
+  showHint: false,
   // ===== LOGO TÊN KÊNH trên màn hình LIVE (đổi trong bảng điều khiển, không cần sửa file) =====
   logoOn: true,
   logoName: 'Trần Quỳnh Chi',
@@ -96,6 +96,7 @@ module.exports = {
   logoBold: true,
   logoItalic: false,
   logoFrame: true, // khung nền mờ + viền quanh logo
+  handOn: true, // bàn tay hiện trên bàn cờ chính khi nhân vật đặt quân (2 ngón kẹp quân cờ)
   variety: true, // nền động đổi mỗi ván + cử chỉ lúc chờ + hiệu ứng đặt quân / thắng đổi kiểu (chống nhàm, chống lặp)
   cellLabels: false, // ghi tọa độ (A1, H8, O15...) mờ trong từng ô vuông để người xem biết gõ gì
   themeAuto: true, // mỗi ván đổi màu bàn cờ, màu phòng, tóc/áo 2 nhân vật
