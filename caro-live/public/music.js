@@ -4,6 +4,8 @@
  *  - Nếu không có: tự tạo nhạc nền nhẹ nhàng (đàn pad + gảy nốt) ngay trong trình duyệt - không dính bản quyền.
  *  - Tự hạ nhỏ tiếng khi điều phối viên / trọng tài đang nói.
  */
+import { WaEngine } from './music-wa.js';
+
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const CHORDS = [
   [48, 55, 59, 64], // Cmaj7
@@ -29,6 +31,13 @@ export class Music {
     this.step = 0;
     this.nextT = 0;
     this.started = false;
+    this.style = 'wa'; // 'wa' = nhạc kiểu Nhật tự tạo (music-wa.js); 'pad' = đàn pad nhẹ kiểu cũ
+    this.wa = null;
+  }
+
+  /** Sang ván mới: đổi bài nhạc kiểu Nhật. */
+  nextPiece() {
+    if (this.wa) this.wa.nextPiece();
   }
 
   setOptions(o) {
@@ -134,6 +143,8 @@ export class Music {
     this.master.connect(lp);
     lp.connect(c.destination);
     if (c.state === 'suspended') c.resume();
+    this.lp = lp;
+    this.wa = new WaEngine(c, this.bus);
     this.beat = 60 / 76;
     this.nextT = c.currentTime + 0.2;
     this.step = 0;
@@ -145,6 +156,12 @@ export class Music {
     const c = this.ctx;
     if (!c || c.state !== 'running') {
       this.nextT = Math.max(this.nextT, c ? c.currentTime + 0.1 : 0);
+      return;
+    }
+    if (this.lp) this.lp.frequency.value = this.style === 'wa' ? 5200 : 2600; // koto / sáo cần sáng hơn đàn pad
+    if (this.style === 'wa' && this.wa) {
+      this.wa.schedule(c.currentTime);
+      this.nextT = c.currentTime + 0.3; // để khi chuyển về kiểu pad không bị dồn nốt
       return;
     }
     while (this.nextT < c.currentTime + 0.6) {

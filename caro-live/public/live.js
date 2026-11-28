@@ -584,6 +584,11 @@ function frame(t) {
   const variety = !(state && state.settings && state.settings.variety === false); // nền động, cử chỉ, hiệu ứng đổi kiểu
   if (scene.setVariety && scene.varietyOn !== variety) scene.setVariety(variety);
   fx.varietyOn = variety;
+  music.style = state && state.settings && state.settings.musicJapan === false ? 'pad' : 'wa';
+  if (state && state.gameNo !== undefined && music.gameNo !== state.gameNo) {
+    if (music.gameNo !== undefined) music.nextPiece(); // mỗi ván một bài nhạc nền
+    music.gameNo = state.gameNo;
+  }
   document.body.classList.toggle('noFloat', !variety); // bảng cảnh giới trôi lên xuống (rank.css)
   boardView.labelsOn = !(state && state.settings && state.settings.cellLabels === false);
   if (setCoordLetters(!(state && state.settings && state.settings.coordLetters === false))) {
