@@ -2,7 +2,8 @@ Muon dung nhac rieng: bo file .mp3 / .ogg / .wav / .m4a vao thu muc nay (nen dun
 vi TikTok co the tat tieng/chan live neu dung nhac co ban quyen).
 Co file -> game phat ngau nhien cac bai nay. Khong co file -> game tu phat nhac nen nhe tu tao.
 
-NHAC KIEU NHAT TU TAO (mac dinh khi thu muc nay KHONG co file nhac): game tu tao nhac nen ngay trong trinh duyet
-(dan koto, shamisen, sao truc shakuhachi, chuong chua, trong taiko), 5 bai doi moi van, khong dung file nen khong dinh ban quyen. File: public/music-wa.js
-Muon dung nhac that: bo file mp3/ogg/wav/m4a vao thu muc nay (nhac CC0 hoac nhac ban co giay phep; xem HUONG-DAN muc ban 62 de biet nguon goi y).
+NHAC CHILL / LOFI TAP TRUNG TU TAO (mac dinh khi thu muc nay KHONG co file nhac): game tu tao nhac nen ngay trong trinh duyet
+(dan Rhodes, bass, trong lofi, pad, tieng dia than / tieng mua), 6 bai, het bai tu chuyen bai khac, co nut "Doi bai nhac" trong Bang dieu khien.
+Khong dung file nen khong dinh ban quyen. File: public/music-chill.js
+Muon dung nhac that: bo file mp3/ogg/wav/m4a vao thu muc nay (nhac CC0 hoac nhac ban co giay phep; xem HUONG-DAN muc ban 62 (nguon goi y) de biet nguon goi y).
 Nhac can ghi credit (CC-BY, itch.io...): ghi ten bai + tac gia vao phan mo ta LIVE. Nhac Pixabay / DOVA-SYNDROME chi de tren may ban, KHONG dua len GitHub cong khai.

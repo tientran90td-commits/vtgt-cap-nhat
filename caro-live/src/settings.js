@@ -26,7 +26,7 @@ const NUMBERS = {
   clockSeconds: [0, 60],
   logoSize: [50, 250],
 };
-const BOOLS = ['blockBothEnds', 'forbidX', 'oBan', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showHint', 'themeAuto', 'variety', 'castOn', 'autoSmart', 'boardDrift', 'coordLetters', 'musicJapan', 'handOn', 'ledOn', 'cellLabels', 'celebrateVideo', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
+const BOOLS = ['blockBothEnds', 'forbidX', 'oBan', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showHint', 'themeAuto', 'variety', 'castOn', 'autoSmart', 'boardDrift', 'coordLetters', 'handOn', 'ledOn', 'cellLabels', 'celebrateVideo', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
 const { setCoordLetters } = require('./game');
 const LOGO_FONTS = ['default', 'arial', 'segoe', 'tahoma', 'trebuchet', 'verdana', 'georgia', 'times', 'palatino', 'impact', 'comic', 'courier'];
 const TEXTS = { logoName: 40, logoSub: 40 }; // chữ tự gõ: tối đa bấy nhiêu ký tự
@@ -36,6 +36,7 @@ class Settings {
     this.cfg = cfg;
     this.file = file;
     this.timer = null;
+    this.musicSkipN = 0; // đếm số lần bấm "Đổi bài" (trang live thấy số đổi thì đổi bài; không lưu ý nghĩa gì khi mở lại)
     this.randomV = 2; // 1: mặc định ngẫu nhiên; 2: chữ trong ô bật lại. Đã áp "mặc định ngẫu nhiên" (bản 57): nhân vật, bàn cờ, nền, kiểu ngồi đều tự đổi mỗi ván
     if (!process.env.CARO_FAST) this.load();
   }
@@ -147,6 +148,7 @@ class Settings {
         const n = Math.min(1, Math.max(0, Number(patch.music.volume)));
         if (Number.isFinite(n) && c.music.volume !== n) { c.music.volume = n; changed.push('music.volume'); }
       }
+      if (patch.music.skip) { this.musicSkipN++; changed.push('music.skip'); } // nút "Đổi bài": chỉ tăng bộ đếm, không cần lưu file
     }
     setCoordLetters(c.coordLetters !== false); // kiểu ghi tọa độ cho tin nhắn / MC (game.js)
     if (changed.length && save) this.save();
@@ -155,7 +157,7 @@ class Settings {
 
   snapshot() {
     const c = this.cfg;
-    const out = { voice: { ...c.voice }, sfx: { ...(c.sfx || { on: true, volume: 0.7 }) }, music: { ...(c.music || { on: true, volume: 0.3 }) } };
+    const out = { voice: { ...c.voice }, sfx: { ...(c.sfx || { on: true, volume: 0.7 }) }, music: { ...(c.music || { on: true, volume: 0.3 }), skipN: this.musicSkipN } };
     for (const k of Object.keys(NUMBERS)) out[k] = c[k];
     for (const k of BOOLS) out[k] = c[k];
     out.boardSkin = c.boardSkin || 'auto';

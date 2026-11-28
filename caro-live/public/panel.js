@@ -158,6 +158,7 @@ const mPatch = (p) => {
 };
 $('mOn').onchange = (e) => mPatch({ on: e.target.checked });
 $('mVol').onchange = (e) => mPatch({ volume: Number(e.target.value) });
+$('mSkip').onclick = () => mPatch({ skip: true }); // trang live đổi sang bài khác
 document.querySelectorAll('.sfxTest').forEach((b) => {
   b.onclick = () => {
     sfx.unlock();

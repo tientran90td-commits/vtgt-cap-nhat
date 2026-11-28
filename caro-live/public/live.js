@@ -63,6 +63,7 @@ const sfx = new Sfx();
 const coinFx = new CoinFx(document.getElementById('coinScene'), sfx);
 sfx.forceMute = forceMuted;
 const music = new Music();
+let musicSkipSeen = null; // số lần bấm "Đổi bài" đã thấy (lần đầu mở trang chỉ ghi nhận, không đổi bài)
 music.forceMute = forceMuted;
 const fx = new Fx($('fx'), $('banner'), $('promo'));
 fx.resize();
@@ -123,6 +124,11 @@ connect(
       voice.setSettings(s.settings.voice);
       sfx.setOptions(s.settings.sfx);
       music.setOptions(s.settings.music);
+      const sk = s.settings.music && s.settings.music.skipN;
+      if (sk !== undefined) {
+        if (musicSkipSeen !== null && sk !== musicSkipSeen) music.nextPiece(); // nút "Đổi bài" ở bảng điều khiển
+        musicSkipSeen = sk;
+      }
     }
     handleExtras(s, first);
     $('hostName').textContent = s.host ? '@' + s.host : '';
@@ -584,11 +590,6 @@ function frame(t) {
   const variety = !(state && state.settings && state.settings.variety === false); // nền động, cử chỉ, hiệu ứng đổi kiểu
   if (scene.setVariety && scene.varietyOn !== variety) scene.setVariety(variety);
   fx.varietyOn = variety;
-  music.style = state && state.settings && state.settings.musicJapan === false ? 'pad' : 'wa';
-  if (state && state.gameNo !== undefined && music.gameNo !== state.gameNo) {
-    if (music.gameNo !== undefined) music.nextPiece(); // mỗi ván một bài nhạc nền
-    music.gameNo = state.gameNo;
-  }
   document.body.classList.toggle('noFloat', !variety); // bảng cảnh giới trôi lên xuống (rank.css)
   boardView.labelsOn = !(state && state.settings && state.settings.cellLabels === false);
   if (setCoordLetters(!(state && state.settings && state.settings.coordLetters === false))) {

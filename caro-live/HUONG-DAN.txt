@@ -449,3 +449,12 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Bang dieu khien > tick "Nhac nen kieu Nhat tu tao" (mac dinh BAT). Bo tick = dan pad nhe nhu cu. Co file nhac that trong thu muc music thi phat file thay cho ca hai.
 - NGUON NHAC THAT goi y (dung thuong mai duoc, kiem tra lai giay phep tung bai): itch.io "Japanese Fantasy Music Pack" (Momiziba, ghi credit), TEtoTE_Music "Japanese style #3 / #5", "Wabi-Sabi Loops" (mumusi), OpenGameArt (loc CC0 + "koto"), DOVA-SYNDROME (dova-s.jp, loc 和風), Pixabay Music. Nhac Pixabay va DOVA khong duoc dua nguyen ban len kho GitHub cong khai: chi de tren may ban.
 - Luu y TikTok LIVE: dieu khoan TikTok doi streamer co quyen voi nhac phat trong LIVE; nhac "royalty-free" thong thuong chua chac du. Thu tung bai vai buoi ngan truoc khi dung thuong xuyen.
+
+=== BAN 63: NHAC NEN CHILL TAP TRUNG + NUT DOI BAI ===
+- BO nhac kieu Nhat. Thay bang nhac chill / lofi tap trung tu tao (khong dung file nen khong dinh ban quyen): dan Rhodes, bass em, trong lofi (swing), pad, dan gay nhe, tieng dia than xao xac, tieng mua. (public/music-chill.js)
+- 6 bai: Tap trung sau, Mua ben cua so, Ca phe buoi sang, Dem khuya lam viec, Thu vien yen tinh (khong trong), Hoang hon. Giai dieu moi lan nghe mot khac.
+- Moi bai dai khoang 2-3 phut: vao dau, lap vong hop am, ket bang 1 hop am ngan dai roi nho dan. HET BAI THI TU CHUYEN BAI KHAC (xoay vong ngau nhien, khong lap bai vua nghe), nen giua tran nhac khong bao gio tat.
+- Bang dieu khien > the "Am thanh & hieu ung" > nut "Doi bai nhac": bam la bai cu nho dan, bai moi vao ngay (khoang nua giay).
+- Khong con doi bai theo tung van (de bai chay tron ven). Muon doi giua chung: bam nut.
+- Da bo o tick "Nhac nen kieu Nhat" va file music-wa.js. Co file nhac that trong thu muc music thi van phat file (het file nay tu sang file khac, nut Doi bai cung nhay file ke).
+- Muon them bai: mo public/music-chill.js, them 1 muc vao PIECES (goc, loai hop am, toc do bpm, muc trong / giai dieu / pad / mua).
