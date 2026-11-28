@@ -5,6 +5,9 @@
  * - parseCommand: lệnh đặc biệt như !reset (chủ phòng), !dauhang (người chơi)
  */
 
+const { labelOf } = require('./game');
+const { parseLetterPair } = require('./letter-coords');
+
 function stripDiacritics(s) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 }
@@ -31,6 +34,12 @@ function cleanText(raw, keepAt = true) {
  *  - Nếu câu có 2 tọa độ khác nhau -> bỏ qua (tránh đánh nhầm).
  */
 function parseMove(raw, size = 15) {
+  const r = parseMoveRaw(raw, size);
+  if (r.ok) r.label = labelOf(r.x, r.y); // nhãn hiển thị theo kiểu ghi tọa độ đang chọn (chữ "NN" hoặc "J9")
+  return r;
+}
+
+function parseMoveRaw(raw, size = 15) {
   const r = parseText(cleanText(raw), size);
   // "@i7 j9": nếu hiểu @ là dấu thêm vào mà ra 2 tọa độ, thử coi @xxx là nhắc tên người khác
   if (!r.ok && r.reason === 'many') {
@@ -39,6 +48,9 @@ function parseMove(raw, size = 15) {
   }
   // cách viết khác (chỉ thử khi cách thường không ra): "ca 6", "j chín", "hàng 9 cột j", "đánh j 9"...
   if (!r.ok && r.reason === 'none') {
+    // 2 chữ liền nhau ("nn", "aa", "ââ" gõ nhầm dấu vẫn nhận): cột rồi hàng đều là chữ (letter-coords.js)
+    const lp = parseLetterPair(raw, size);
+    if (lp) return { ...lp, label: labelOf(lp.x, lp.y) };
     const sm = smartParse(raw, size);
     if (sm) return sm;
   }

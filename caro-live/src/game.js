@@ -6,8 +6,18 @@
 
 const COLS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
+// Kiểu ghi tọa độ: true = cột và hàng đều là CHỮ, mỗi ô 2 chữ ("NN", "AA"); false = kiểu cũ "J9". Chủ phòng đổi ở bảng điều khiển (ô "Tọa độ bằng chữ").
+// Cách GÕ thì luôn nhận cả hai kiểu (xem commands.js / letter-coords.js).
+let coordLetters = true;
+function setCoordLetters(on) {
+  coordLetters = on !== false;
+}
+function getCoordLetters() {
+  return coordLetters;
+}
+
 function labelOf(x, y) {
-  return COLS[x] + (y + 1);
+  return coordLetters ? COLS[x] + COLS[y] : COLS[x] + (y + 1);
 }
 
 class Game {
@@ -113,4 +123,4 @@ class Game {
   }
 }
 
-module.exports = { Game, labelOf, COLS };
+module.exports = { Game, labelOf, COLS, setCoordLetters, getCoordLetters };

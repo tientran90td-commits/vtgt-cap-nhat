@@ -7,6 +7,7 @@
 import { paintSkinBase, drawLed, drawSkinFx } from './board-skins.js';
 import { drawHand } from './hand2d.js';
 import { BoardDrift } from './board-petals.js';
+import { colText, rowText, cellText } from './coords.js';
 
 export const COLORS = { X: '#ff4d4f', O: '#2f9bff', gold: '#ffd54a' };
 
@@ -96,11 +97,11 @@ export function paintBoardBase(ctx, px, size) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let x = 0; x < size; x++) {
-    ctx.fillText(String.fromCharCode(65 + x), L.gx0 + (x + 0.5) * L.cell, L.gy0 + gw + L.label * 0.55);
+    ctx.fillText(colText(x), L.gx0 + (x + 0.5) * L.cell, L.gy0 + gw + L.label * 0.55);
   }
   ctx.textAlign = 'right';
   for (let y = 0; y < size; y++) {
-    ctx.fillText(String(y + 1), L.gx0 - L.pad - 2, L.gy0 + (size - 1 - y + 0.5) * L.cell + 1);
+    ctx.fillText(rowText(y), L.gx0 - L.pad - 2, L.gy0 + (size - 1 - y + 0.5) * L.cell + 1);
   }
   return L;
 }
@@ -213,7 +214,7 @@ export class BoardView {
     for (let y = 0; y < this.size; y++) {
       for (let x = 0; x < this.size; x++) {
         const { cx, cy } = cellCenter(L, x, y);
-        const t = String.fromCharCode(65 + x) + (y + 1);
+        const t = cellText(x, y);
         g.strokeText(t, cx, cy);
         g.fillText(t, cx, cy);
       }

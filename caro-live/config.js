@@ -98,10 +98,11 @@ module.exports = {
   logoFrame: true, // khung nền mờ + viền quanh logo
   handOn: true, // bàn tay hiện trên bàn cờ chính khi nhân vật đặt quân (2 ngón kẹp quân cờ)
   autoSmart: true, // hết giờ thì máy đánh thay có suy nghĩ (thắng / chặn / tạo hàng, src/autoplay.js); tắt = ô ngẫu nhiên gần quân
+  coordLetters: true, // tọa độ bằng CHỮ: cột và hàng đều A..O, mỗi ô 2 chữ (nn, aa, dd). Tắt = kiểu cũ J9. Gõ kiểu nào cũng nhận.
   boardDrift: true, // hoa anh đào / lá thu bay qua bàn cờ chính, mỗi ván một kiểu (public/board-petals.js)
   castOn: true, // mỗi ván bốc ngẫu nhiên 2 trong 9 nhân vật 3D (public/cast.js); tắt = dùng cố định nam.glb + nu.glb
   variety: true, // nền động đổi mỗi ván + cử chỉ lúc chờ + hiệu ứng đặt quân / thắng đổi kiểu (chống nhàm, chống lặp)
-  cellLabels: false, // ghi tọa độ (A1, H8, O15...) mờ trong từng ô vuông để người xem biết gõ gì
+  cellLabels: true, // ghi tọa độ (2 chữ, vd nn) mờ trong từng ô vuông
   themeAuto: true, // mỗi ván đổi màu bàn cờ, màu phòng, tóc/áo 2 nhân vật
   crowdMax: 10, // số khán giả (tên + ảnh đại diện) hiện thành nhân vật đứng quanh phòng, 0 = tắt
   boardSkin: 'auto', // kiểu bàn cờ: 'auto' = mỗi ván 1 kiểu | 'wood' = bàn gỗ | rong-vang, thanh-long, bach-ho, chu-tuoc, huyen-vu, cong-nghe, neon-tim, thien-ha, vu-tru (vũ trụ, có sao băng)

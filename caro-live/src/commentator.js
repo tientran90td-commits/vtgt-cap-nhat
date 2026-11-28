@@ -11,6 +11,8 @@
  *  - prio: 1 = có thể bỏ nếu đang bận, 2 = bình thường, 3 = quan trọng (kết quả)
  */
 
+const { getCoordLetters } = require('./game');
+
 // Cách đọc tên cột bằng chữ cái tiếng Việt
 const LETTER_SOUND = {
   A: 'a', B: 'bê', C: 'xê', D: 'đê', E: 'e', F: 'ép', G: 'gờ', H: 'hát', I: 'i', J: 'di',
@@ -20,6 +22,10 @@ const NUM_WORD = { 3: 'ba', 4: 'bốn', 5: 'năm', 6: 'sáu' };
 
 function spellCell(x, y) {
   const letter = String.fromCharCode(65 + x);
+  if (getCoordLetters()) {
+    const row = String.fromCharCode(65 + y); // kiểu chữ: đọc "nờ nờ", "a a"
+    return `${LETTER_SOUND[letter] || letter} ${LETTER_SOUND[row] || row}`;
+  }
   return `${LETTER_SOUND[letter] || letter} ${y + 1}`;
 }
 

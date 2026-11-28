@@ -7,7 +7,7 @@
  */
 const crypto = require('crypto');
 const { forbiddenReason, forbiddenCells } = require('./forbidden');
-const { Game, labelOf } = require('./game');
+const { Game, labelOf, getCoordLetters } = require('./game');
 const { chooseAutoMove, chooseAutoBan } = require('./autoplay');
 const { parseMove, parsePartial, parseCommand } = require('./commands');
 const { rankInfo } = require('./rank');
@@ -492,7 +492,7 @@ class Match {
       if (mv.reason === 'many') {
         this.softNote(`many:${user.id}`, `${this.players[mark].name}: chỉ gõ 1 tọa độ thôi nhé`, 6000);
       } else if (mv.reason === 'range') {
-        this.softNote(`range:${user.id}`, `${this.players[mark].name}: tọa độ ngoài bàn cờ (A-O, 1-15)`, 6000);
+        this.softNote(`range:${user.id}`, `${this.players[mark].name}: tọa độ ngoài bàn cờ (${getCoordLetters() ? 'chữ A-O' : 'A-O, 1-15'})`, 6000);
       } else if (mark === this.turn) {
         this.onPartial(mark, text, now);
       }
@@ -500,10 +500,10 @@ class Match {
     }
     this.partial[mark] = null;
     if (mark !== this.turn) {
-      this.softNote(`turn:${user.id}`, `${this.players[mark].name}: chưa tới lượt của bạn`, 7000);
+      if (!mv.loose) this.softNote(`turn:${user.id}`, `${this.players[mark].name}: chưa tới lượt của bạn`, 7000);
       return;
     }
-    this.tryMove(mark, mv.x, mv.y, now);
+    this.tryMove(mark, mv.x, mv.y, now, !!mv.loose);
   }
 
   /** Chỉ gõ nửa tọa độ: nhớ lại ~12 giây, nửa còn lại gõ sau thì ghép thành nước đi. */
@@ -511,6 +511,12 @@ class Match {
     const part = parsePartial(text, this.cfg.boardSize);
     if (!part) return;
     const prev = this.partial[mark];
+    if (prev && prev.kind === 'letter' && part.kind === 'letter' && now - prev.at <= 12000) {
+      // kiểu chữ: gõ tách 2 bình luận "n" rồi "n" -> ô "nn"
+      this.partial[mark] = null;
+      this.tryMove(mark, prev.x, part.x, now);
+      return;
+    }
     if (prev && prev.kind !== part.kind && now - prev.at <= 12000) {
       this.partial[mark] = null;
       const x = part.kind === 'letter' ? part.x : prev.x;
@@ -520,12 +526,15 @@ class Match {
     }
     this.partial[mark] = { ...part, at: now };
     const p = this.players[mark];
-    this.softNote(`part:${p.id}`, `${p.name}: gõ cả cột và hàng trong 1 bình luận nhé, ví dụ j9 (đã nhận "${part.label}")`, 9000);
+    this.softNote(`part:${p.id}`, `${p.name}: gõ cả cột và hàng trong 1 bình luận nhé, ví dụ ${getCoordLetters() ? 'nn' : 'j9'} (đã nhận "${part.label}")`, 9000);
   }
 
-  tryMove(mark, x, y, now) {
+  /** quiet: nước đọc từ 2 chữ thường ("hh", "ok"...): nếu ô đã có quân / bị cấm thì bỏ qua im lặng, không báo lỗi. */
+  tryMove(mark, x, y, now, quiet = false) {
     const player = this.players[mark];
+    if (quiet && (!this.game.isEmpty(x, y) || (this.ban.cell && this.ban.cell.x === x && this.ban.cell.y === y) || (this.cfg.forbidX && forbiddenReason(this.game, x, y, mark)))) return;
     if (this.ban.picking) {
+      if (quiet && !this.game.isEmpty(x, y)) return;
       this.tryBan(mark, x, y, now);
       return;
     }

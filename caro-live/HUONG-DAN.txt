@@ -430,3 +430,11 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - BAN CO CHINH co hoa anh dao / la bay ngang qua: gio thoi cheo tu goc tren-trai xuong, thinh thoang co dot gio manh; moi canh hoa, chiec la xoay, lat, chao nghieng. Moi van mot kieu: hoa anh dao, la phong do, la thu (phong + bach quan + soi), bach quan vang; khong lap kieu van truoc. (public/board-petals.js)
 - Bang dieu khien > tick "Hoa / la bay tren ban co chinh" (mac dinh BAT). Ve mo, nho, nam duoi ban tay va vach thang nen khong che nuoc co.
 - Ban 59: hoa / la roi thua hon (chi con khoang 10 canh cung luc) cho do loan mat.
+
+=== BAN 60: TOA DO BANG CHU (nn, aa, dd) ===
+- Ban co: cot VA HANG deu la chu A -> O (hang duoi cung = A). Moi o ghi 2 chu mo: chu cot roi chu hang, vi du "nn", "aa", "dd", "dk". Vien ngang + doc deu la chu; ban 3D cung vay.
+- Khan gia / nguoi choi go 2 chu la di: "nn", "n n", "n-n", "danh nn", "nn a". Go nham dau van nhan: "aa" go thanh "aa" co dau (a-mu, a-trang), "dd" go thanh d-gach... deu tinh la aa / dd.
+- Cach go cu "j9" van nhan binh thuong. Go tach 2 binh luan "n" roi "n" van ghep thanh o nn.
+- De chat khong bi tinh nham: chi tinh khi la NGUOI CHOI, DUNG LUOT, O con TRONG. Nguoi xem chat "hh", "kk" khong anh huong. Nguoi choi go "hh" ma o da co quan thi bo qua im lang. Chi nhan khi CA binh luan la 2 chu (cau dai khong bi doc nham).
+- Luu y: nguoi choi dang toi luot ma go tu 2 chu cai trung toa do nhu "ok" (cot O hang K) thi may se danh o OK neu o do dang trong.
+- Bang tin / MC doc o theo kieu chu ("no no", "a de"). Bang dieu khien > tick "Toa do bang chu"; bo tick = ve kieu cu J9. Tick "Ghi toa do ... trong tung o" (mac dinh BAT tu ban 60).

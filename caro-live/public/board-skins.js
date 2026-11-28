@@ -9,6 +9,8 @@
  *  - Đèn LED và vạch kẻ không dùng màu đỏ thuần / xanh dương thuần giống quân cờ.
  */
 
+import { colText, rowText } from './coords.js';
+
 function rngOf(seed) {
   return function () {
     seed |= 0;
@@ -742,9 +744,9 @@ export function paintSkinBase(ctx, px, size, L, skin) {
   ctx.font = `800 ${Math.round(L.cell * 0.55)}px system-ui, Arial, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (let x = 0; x < size; x++) ctx.fillText(String.fromCharCode(65 + x), L.gx0 + (x + 0.5) * L.cell, L.gy0 + gw + L.label * 0.55);
+  for (let x = 0; x < size; x++) ctx.fillText(colText(x), L.gx0 + (x + 0.5) * L.cell, L.gy0 + gw + L.label * 0.55);
   ctx.textAlign = 'right';
-  for (let y = 0; y < size; y++) ctx.fillText(String(y + 1), L.gx0 - L.pad - 2, L.gy0 + (size - 1 - y + 0.5) * L.cell + 1);
+  for (let y = 0; y < size; y++) ctx.fillText(rowText(y), L.gx0 - L.pad - 2, L.gy0 + (size - 1 - y + 0.5) * L.cell + 1);
 }
 
 /**
