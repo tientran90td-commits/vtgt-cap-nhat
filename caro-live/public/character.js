@@ -7,6 +7,7 @@
  */
 import * as THREE from './vendor/three.module.js';
 import { attachModel } from './rig.js';
+import { IdleEmotes, applyEmote } from './idle-emotes.js';
 import { getAvatar } from './avatar.js';
 import { makePieceMesh } from './pieces.js';
 
@@ -259,6 +260,7 @@ export class Character {
     this.thoughtIndex = Math.floor(Math.random() * THOUGHTS.length);
     this.bubbleText = '';
     this.fidgetT = Math.random() * 10;
+    this.idleEmotes = new IdleEmotes(); // cử chỉ lúc chờ
     this.urgency = 0;
     this.tagName = '';
     this.tagPop = 0;
@@ -923,8 +925,20 @@ export class Character {
         const f = Math.sin(this.fidgetT * 0.7) > 0.6 ? Math.sin(this.fidgetT * 5) * 0.03 : 0;
         goals[0] = this.rel(0.62, 0.075 + Math.max(0, f), 0.6);
         mouth = 'smile';
+        // cử chỉ lúc chờ (idle-emotes.js): vẫy tay, vươn vai, vỗ tay... mỗi lần một kiểu
+        const em = this.emotesOn === false || this.placing ? null : this.idleEmotes.step(dt);
+        if (em) {
+          const o = { goals, speeds, head, lean: leanGoal, mouth, jump, browRaise, squint };
+          applyEmote(this, em, time, o);
+          leanGoal = o.lean;
+          mouth = o.mouth;
+          jump = o.jump;
+          browRaise = o.browRaise;
+          squint = o.squint;
+        }
       }
     }
+    if (this.mode !== 'idle' && this.mode !== undefined && this.mode !== '' && this.idleEmotes) this.idleEmotes.reset();
 
     // ---- chuỗi đặt cờ (ghi đè tay phải)
     const p = this.placing;

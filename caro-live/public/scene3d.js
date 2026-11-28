@@ -6,6 +6,8 @@ import * as THREE from './vendor/three.module.js';
 import { Character } from './character.js';
 import { SeatMotion } from './seatmotion.js';
 import { Crowd } from './crowd.js';
+import { Ambience } from './ambience.js';
+import { Bursts } from './fx3d.js';
 import { makePieceMesh, PIECE_COLOR } from './pieces.js';
 import { layout, paintBoardBase, paintWood, currentSkin, drawLed } from './board.js';
 
@@ -83,6 +85,9 @@ export class Scene3D {
       O: new SeatMotion(this.chars.O, this.chairParts.O, -1, 4.7),
     };
     this.crowd = new Crowd(this.scene);
+    this.ambience = new Ambience(this.scene); // nền động đổi mỗi ván (ambience.js)
+    this.bursts = new Bursts(this.scene); // hiệu ứng đặt quân / thắng đổi kiểu (fx3d.js)
+    this.varietyOn = true;
     this.time = 0;
     this.loadModels();
   }
@@ -360,6 +365,16 @@ export class Scene3D {
     this.ledBusy = false;
     this.chars.X.recolor(t.X);
     this.chars.O.recolor(t.O);
+    if (this.ambience) this.ambience.next(); // mỗi ván một kiểu nền động
+  }
+
+  /** Bật / tắt phần "đa dạng": nền động, cử chỉ lúc chờ, hiệu ứng đặt quân đổi kiểu. */
+  setVariety(on) {
+    on = on !== false;
+    this.varietyOn = on;
+    if (this.ambience) this.ambience.setEnabled(on);
+    this.chars.X.emotesOn = on;
+    this.chars.O.emotesOn = on;
   }
 
   /** Đèn LED chạy trên mặt bàn 3D (chỉ khi dùng kiểu bàn hoa văn). Cập nhật ~15 lần/giây cho nhẹ máy. */
@@ -422,6 +437,11 @@ export class Scene3D {
     this.pieces.set(`${m.x},${m.y}`, mesh);
     this.falling.push({ mesh, t: 0, rest, from: rest + 0.28 });
     this.markLast(m);
+    if (this.varietyOn) {
+      const st = this.bursts.pickStyle(); // mỗi nước một kiểu hiệu ứng khác nhau
+      if (st === 'ring2') this.addRing(w, m.m, 0.28);
+      else if (st !== 'plain') this.bursts.emit(st, w.x, BOARD_Y + 0.06, w.z, PIECE_COLOR[m.m]);
+    }
     // vòng sóng lan ra
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.02, 0.05, 28),
@@ -431,6 +451,18 @@ export class Scene3D {
     ring.position.set(w.x, BOARD_Y + 0.004, w.z);
     this.scene.add(ring);
     this.rings.push({ ring, t: 0 });
+  }
+
+  /** Thêm một vòng sóng lan ra tại w (trễ delay giây). */
+  addRing(w, mark, delay = 0) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.02, 0.05, 28),
+      new THREE.MeshBasicMaterial({ color: PIECE_COLOR[mark], transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(w.x, BOARD_Y + 0.004, w.z);
+    this.scene.add(ring);
+    this.rings.push({ ring, t: -delay });
   }
 
   markLast(m) {
@@ -462,6 +494,13 @@ export class Scene3D {
     bar.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
     this.winGroup = bar;
     this.scene.add(bar);
+    if (this.varietyOn) {
+      const st = ['spark', 'star', 'petal', 'firefly'][Math.floor(Math.random() * 4)];
+      for (const c of line) {
+        const w = this.cellToWorld(c.x, c.y);
+        this.bursts.emit(st, w.x, BOARD_Y + 0.1, w.z, 0xffd54a, 1.4);
+      }
+    }
   }
 
   hideWinLine() {
@@ -510,6 +549,8 @@ export class Scene3D {
     this.seats.X.update(dt, time);
     this.seats.O.update(dt, time);
     this.crowd.update(dt, time, this.crowdCheer);
+    this.ambience.update(dt, time);
+    this.bursts.update(dt);
     const c = { boardCenter: this.boardCenter, urgency: 0 };
     this.chars.X.update(dt, time, { ...c, urgency: ctx.urgency.X || 0 });
     this.chars.O.update(dt, time, { ...c, urgency: ctx.urgency.O || 0 });
@@ -533,9 +574,9 @@ export class Scene3D {
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
       r.t += dt;
-      const q = r.t / 0.6;
+      const q = Math.max(0, r.t) / 0.6;
       r.ring.scale.setScalar(1 + q * 7);
-      r.ring.material.opacity = Math.max(0, 0.8 * (1 - q));
+      r.ring.material.opacity = r.t < 0 ? 0 : Math.max(0, 0.8 * (1 - q));
       if (q >= 1) {
         this.scene.remove(r.ring);
         r.ring.geometry.dispose();

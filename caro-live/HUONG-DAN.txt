@@ -391,3 +391,11 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 === BAN 53: CHONG LAP NOI DUNG (MC KHONG NOI LAI CAU CU) ===
 - Moi tinh huong MC / trong tai co 5-9 cau khac nhau (them file src/script-extra.js). Chon ngau nhien, khong noi lai cau vua noi, dung het moi cau roi moi xao lai.
 - Cau tu sua trong bang dieu khien van uu tien nhu cu.
+
+=== BAN 54: DA DANG HOAT ANH (NEN, NHAN VAT, HIEU UNG) ===
+- Bang dieu khien > tick "Da dang hoat anh" (mac dinh BAT). Tat = ve nhu cu.
+- NEN DONG doi moi van (khong lap kieu vua roi): hoa anh dao, tuyet, dom dom, tan lua, la thu, bong bong, sao, den troi bay. (file public/ambience.js)
+- NHAN VAT co cu chi luc cho doi thu: vay tay, vuon vai, nhin quanh, vo tay, gai dau, ngap, lac lu, tao dang, go ban (khong lap lien tiep). (public/idle-emotes.js)
+- HIEU UNG moi nuoc co: tia sang, canh hoa, sao, dom dom, khoi tron, song doi... moi nuoc mot kieu; khi thang cung bay hat doc theo hang 5 quan. (public/fx3d.js)
+- AN MUNG khi thang doi kieu moi van: phao hoa, mua hoa anh dao, mua xu vang, mua sao, ruy bang. (public/fx-styles.js)
+- Muon them kieu moi: them 1 muc vao danh sach trong file tuong ung.

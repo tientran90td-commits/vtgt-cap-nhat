@@ -96,6 +96,7 @@ module.exports = {
   logoBold: true,
   logoItalic: false,
   logoFrame: true, // khung nền mờ + viền quanh logo
+  variety: true, // nền động đổi mỗi ván + cử chỉ lúc chờ + hiệu ứng đặt quân / thắng đổi kiểu (chống nhàm, chống lặp)
   cellLabels: false, // ghi tọa độ (A1, H8, O15...) mờ trong từng ô vuông để người xem biết gõ gì
   themeAuto: true, // mỗi ván đổi màu bàn cờ, màu phòng, tóc/áo 2 nhân vật
   crowdMax: 10, // số khán giả (tên + ảnh đại diện) hiện thành nhân vật đứng quanh phòng, 0 = tắt

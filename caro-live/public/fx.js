@@ -1,6 +1,8 @@
 /*
  * HIỆU ỨNG TRÊN MÀN HÌNH: pháo hoa + hoa giấy khi có người thắng, biểu ngữ "4 QUÂN LIỀN", khung nhắc follow/chia sẻ.
  */
+import { runWinStyle, pickWinStyle } from './fx-styles.js';
+
 export class Fx {
   constructor(canvas, bannerEl, promoEl) {
     this.cv = canvas;
@@ -52,6 +54,7 @@ export class Fx {
 
   // ---- pháo hoa
   fireworks(ms = 6000) {
+    if (this.varietyOn !== false && runWinStyle(this, pickWinStyle(), ms)) return; // kiểu ăn mừng khác nhau mỗi ván (fx-styles.js)
     this.stopBursts();
     this.resize();
     const n = Math.floor(ms / 520);
@@ -105,6 +108,7 @@ export class Fx {
       c.clearRect(0, 0, this.cv.width, this.cv.height);
       const k = this.dpr || 1;
       for (const p of this.parts) {
+        if (p.vr && p.draw) p.rot += p.vr;
         p.vy += p.g * k * 0.5;
         p.x += p.vx * k * 0.5;
         p.y += p.vy * k * 0.5;
@@ -112,7 +116,8 @@ export class Fx {
         if (p.kind === 'spark') p.vx *= 0.985;
         c.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
         c.fillStyle = `hsl(${p.hue},95%,62%)`;
-        if (p.kind === 'paper') {
+        if (p.draw) p.draw(c, p, k);
+        else if (p.kind === 'paper') {
           p.rot += p.vr;
           c.save();
           c.translate(p.x, p.y);
