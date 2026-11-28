@@ -7,3 +7,6 @@ NHAC CHILL / LOFI TAP TRUNG TU TAO (mac dinh khi thu muc nay KHONG co file nhac)
 Khong dung file nen khong dinh ban quyen. File: public/music-chill.js
 Muon dung nhac that: bo file mp3/ogg/wav/m4a vao thu muc nay (nhac CC0 hoac nhac ban co giay phep; xem HUONG-DAN muc ban 62 (nguon goi y) de biet nguon goi y).
 Nhac can ghi credit (CC-BY, itch.io...): ghi ten bai + tac gia vao phan mo ta LIVE. Nhac Pixabay / DOVA-SYNDROME chi de tren may ban, KHONG dua len GitHub cong khai.
+
+HIEN TAI thu muc nay CO 5 bai lofi CC0 (HoliznaCC0 - Winter Lofi, xem NGUON-NHAC.txt) nen game phat 5 bai nay (xao tron, het bai tu sang bai khac, nut "Doi bai nhac" nhay bai ke).
+Muon dung lai nhac chill tu tao: xoa het file .ogg / .mp3 trong thu muc nay.

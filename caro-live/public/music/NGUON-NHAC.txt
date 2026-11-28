@@ -1,0 +1,12 @@
+NGUON NHAC TRONG THU MUC NAY
+
+5 bai lofi album "Winter Lofi" cua HoliznaCC0:
+  2 Hour Delay, Fire Place, Snow Drift, First Snow, Winter Blues
+- Giay phep: CC0 1.0 (cong cong, dung thuong mai duoc, khong bat buoc ghi credit, duoc sua / chia se lai).
+- Nguon goc: https://freemusicarchive.org/music/holiznacc0/winter-lofi (album ghi ro CC0)
+  Ban tai ve tu kho https://github.com/C-C-Minetest-Server/phonograph_albumm_holiznacc0 (noi dung phan media ghi "authored by HoliznaCC0, released under CC0").
+- Da lam them: chinh cho 5 bai to bang nhau (khoang -18 LUFS), doi sang dinh dang ogg. Ban goc la mono.
+- Tac gia: https://holizna.com  (ghi cam on trong mo ta LIVE la dep nhung KHONG bat buoc)
+
+Luu y TikTok LIVE: CC0 la ban quyen da duoc tac gia buong het, nhung he thong tu dong cua TikTok van co the nhan nham.
+Neu bi bao, xoa cac file .ogg trong thu muc nay thi game tu phat lai nhac chill tu tao (khong co file nao).

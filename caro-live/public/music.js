@@ -104,8 +104,14 @@ export class Music {
   }
 
   nextTrack() {
-    if (!this.order.length) this.order = [...this.files].sort(() => Math.random() - 0.5);
+    if (!this.order.length) {
+      this.order = [...this.files].sort(() => Math.random() - 0.5);
+      // bài đầu của lượt mới không được trùng bài vừa phát
+      const top = this.order.length - 1;
+      if (this.order.length > 1 && this.order[top] + '' === this.nowFileRaw) [this.order[0], this.order[top]] = [this.order[top], this.order[0]];
+    }
     const f = this.order.pop();
+    this.nowFileRaw = f;
     this.nowFile = f.replace(/\.[^.]+$/, '');
     this.audio.src = '/music/' + encodeURIComponent(f);
     this.apply(true);

@@ -458,3 +458,9 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Khong con doi bai theo tung van (de bai chay tron ven). Muon doi giua chung: bam nut.
 - Da bo o tick "Nhac nen kieu Nhat" va file music-wa.js. Co file nhac that trong thu muc music thi van phat file (het file nay tu sang file khac, nut Doi bai cung nhay file ke).
 - Muon them bai: mo public/music-chill.js, them 1 muc vao PIECES (goc, loai hop am, toc do bpm, muc trong / giai dieu / pad / mua).
+
+=== BAN 64: NHAC LOFI THAT (CC0) ===
+- Tim va them san 5 bai lofi that vao public/music: album "Winter Lofi" cua HoliznaCC0 (giay phep CC0: dung thuong mai duoc, khong can ghi credit). Chi tiet nguon + giay phep: public/music/NGUON-NHAC.txt.
+- Co file trong thu muc music thi game phat FILE (xao tron, het bai tu sang bai khac khong lap bai vua nghe, nut "Doi bai nhac" nhay bai ke). Xoa het file thi tro lai nhac chill tu tao ban 63.
+- Muon them bai: bo them file mp3/ogg/wav/m4a vao thu muc music. Chi dung nhac CC0 / co giay phep; nhac Pixabay chi de tren may ban, KHONG dua len GitHub cong khai.
+- Da chinh 5 bai to bang nhau. Ban goc mono nen nghe hoi "phang" hon nhac stereo.
