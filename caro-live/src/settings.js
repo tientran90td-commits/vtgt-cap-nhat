@@ -35,6 +35,7 @@ class Settings {
     this.cfg = cfg;
     this.file = file;
     this.timer = null;
+    this.randomV = 1; // đã áp "mặc định ngẫu nhiên" (bản 57): nhân vật, bàn cờ, nền, kiểu ngồi đều tự đổi mỗi ván
     if (!process.env.CARO_FAST) this.load();
   }
 
@@ -42,6 +43,11 @@ class Settings {
     try {
       const saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       this.apply(saved, false);
+      if (!(Number(saved.randomV) >= 1)) {
+        // lần đầu lên bản 57: đưa các mục "ngẫu nhiên" về BẬT một lần (sau đó chủ phòng tự chỉnh thế nào vẫn giữ)
+        this.apply({ themeAuto: true, boardSkin: 'auto', variety: true, castOn: true, autoSmart: true }, false);
+        this.save();
+      }
     } catch (e) {
       /* chưa có file: dùng mặc định */
     }
@@ -150,6 +156,7 @@ class Settings {
     for (const k of Object.keys(NUMBERS)) out[k] = c[k];
     for (const k of BOOLS) out[k] = c[k];
     out.boardSkin = c.boardSkin || 'auto';
+    out.randomV = this.randomV;
     for (const k of Object.keys(TEXTS)) out[k] = c[k] === undefined ? '' : c[k];
     out.logoFont = c.logoFont || 'default';
     out.logoColor = c.logoColor || 'gold';

@@ -581,6 +581,7 @@ function frame(t) {
   const variety = !(state && state.settings && state.settings.variety === false); // nền động, cử chỉ, hiệu ứng đổi kiểu
   if (scene.setVariety && scene.varietyOn !== variety) scene.setVariety(variety);
   fx.varietyOn = variety;
+  document.body.classList.toggle('noFloat', !variety); // bảng cảnh giới trôi lên xuống (rank.css)
   boardView.labelsOn = !(state && state.settings && state.settings.cellLabels === false);
   renderLogo(state);
   if (scene.tickLed) scene.tickLed(time, ledOn);

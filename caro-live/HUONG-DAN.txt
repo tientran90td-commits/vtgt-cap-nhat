@@ -419,3 +419,8 @@ LUẬT "O CẤM 1 Ô" (bản 41)
   Luat O cam o ma O het gio: may cam o ma X danh vao co loi nhat.
   Bang dieu khien > tick "May danh thay thong minh" (mac dinh BAT; bo tick = o ngau nhien gan quan nhu truoc).
 - Luu y dung luong: moi nhan vat ~5-7 MB; trinh duyet chi tai 2 nhan vat dang dung moi van.
+
+=== BAN 57: MAC DINH NGAU NHIEN HET, BANG CANH GIOI TROI LEN XUONG ===
+- Mac dinh moi thu deu NGAU NHIEN moi van: nhan vat (9 nguoi), mau + kieu ban co hoa van, mau phong, nen dong (hoa, tuyet, dom dom...), kieu ngoi (ghe / quy kieu Nhat / xep bang), trang phuc (kimono / ao dai), hieu ung dat quan, an mung.
+- May da luu cai dat cu (data/cai-dat.json) co tat mot so muc nay thi lan dau len ban 57 tu dong BAT lai: "Doi nhan vat", "Da dang hoat anh", "Moi van doi mau", "Kieu ban co = tu doi", "May danh thay thong minh". Sau do chu phong chinh the nao cung duoc giu nguyen.
+- BANG CANH GIOI (xep hang cap do) troi nhe len xuong cho do tinh. Tat cung o "Da dang hoat anh".

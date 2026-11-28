@@ -70,3 +70,11 @@
 #rankBoardList .fr.t3, #rankBoardList .fr.t4, #rankBoardList .fr.t5 { --fw: 0.14rem; }
 /* khung ở thẻ người chơi */
 .pcard .fr { --avs: 2.7rem; }
+
+/* Bảng cảnh giới trôi nhẹ lên xuống cho đỡ tĩnh (tắt cùng ô "Đa dạng hoạt ảnh": body.noFloat) */
+#rankBoard { animation: rankFloat 7s ease-in-out infinite; will-change: transform; }
+body.noFloat #rankBoard { animation: none; }
+@keyframes rankFloat {
+  0%, 100% { transform: translateY(-0.45rem); }
+  50% { transform: translateY(0.45rem); }
+}
