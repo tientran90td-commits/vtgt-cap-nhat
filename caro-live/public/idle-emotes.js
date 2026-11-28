@@ -15,6 +15,13 @@ const EMOTES = {
   yawn: { dur: 2.8, fn: (ch, t, e, o) => { o.goals[0] = ch.head.localToWorld(new THREE.Vector3(0.12, 0.02, 0.55)); o.speeds[0] = 6; o.head.x = -0.22 * e; o.lean = -0.06 * e; o.mouth = 'oh'; o.browRaise = 0.05; } },
   sway: { dur: 4.0, fn: (ch, t, e, o) => { o.lean = 0.1 + Math.sin(t * 1.8) * 0.07 * e; o.head.z = Math.sin(t * 1.8) * 0.14 * e; o.head.y = Math.sin(t * 0.9) * 0.2; o.mouth = 'smile'; } },
   pose: { dur: 2.8, fn: (ch, t, e, o) => { o.goals[0] = ch.rel(0.7, 1.25, 0.5); o.speeds[0] = 8; o.head.z = 0.18 * e; o.head.x = -0.05; o.mouth = 'smile'; o.squint = 0.4 * e; } },
+  // ---- cử chỉ riêng cho lúc NGỒI CHỜ đối thủ nghĩ nước
+  nod: { dur: 2.2, fn: (ch, t, e, o) => { o.head.x = 0.05 + Math.max(0, Math.sin(t * 5)) * 0.2 * e; o.head.y = 0.12 * e; o.mouth = 'smile'; } },
+  watch: { dur: 3.6, fn: (ch, t, e, o) => { o.lean = 0.28 * e; o.head.x = 0.42 * e; o.head.y = Math.sin(t * 1.1) * 0.22 * e; o.mouth = 'flat'; o.browRaise = 0.03 * e; } },
+  chin: { dur: 3.8, fn: (ch, t, e, o) => { o.goals[0] = ch.head.localToWorld(new THREE.Vector3(-0.12, 0.02, 0.55)); o.speeds[0] = 6; o.head.z = 0.1 * e; o.head.x = 0.1; o.head.y = Math.sin(t * 0.9) * 0.18 * e; o.mouth = 'flat'; } },
+  arms: { dur: 3.6, fn: (ch, t, e, o) => { o.goals[0] = ch.rel(-0.28, 0.62, 0.72); o.goals[1] = ch.rel(0.28, 0.64, 0.8); o.speeds = [6, 6]; o.lean = -0.03 * e; o.head.y = Math.sin(t * 1.3) * 0.25 * e; o.head.z = 0.05 * e; o.mouth = 'smile'; } },
+  tap: { dur: 3.0, fn: (ch, t, e, o) => { o.goals[1] = ch.rel(-0.55, 0.075 + Math.max(0, Math.sin(t * 9)) * 0.06, 0.7); o.speeds[1] = 14; o.head.x = 0.12 * e; o.head.y = Math.sin(t * 1.2) * 0.2 * e; o.mouth = 'flat'; } },
+  hair: { dur: 2.8, fn: (ch, t, e, o) => { o.goals[1] = ch.rel(-0.34, 1.55 + Math.sin(t * 6) * 0.03, 0.12); o.speeds[1] = 8; o.head.z = 0.14 * e; o.head.y = -0.1 * e; o.mouth = 'smile'; o.squint = 0.25 * e; } },
   drum: { dur: 3.0, fn: (ch, t, e, o) => { o.goals[0] = ch.rel(0.5, 0.075 + Math.max(0, Math.sin(t * 11)) * 0.07, 0.78); o.goals[1] = ch.rel(-0.5, 0.075 + Math.max(0, Math.sin(t * 11 + Math.PI)) * 0.07, 0.78); o.speeds = [16, 16]; o.head.z = Math.sin(t * 5.5) * 0.07; o.mouth = 'smile'; } },
 };
 export const EMOTE_NAMES = Object.keys(EMOTES);
@@ -24,6 +31,7 @@ export class IdleEmotes {
     this.cur = null; // { name, t }
     this.wait = 2 + Math.random() * 5; // giây chờ trước cử chỉ kế tiếp
     this.last = '';
+    this.tempo = 'calm'; // 'busy' = đang ngồi chờ đối thủ nghĩ nước: cử chỉ dày hơn (director.js đặt)
   }
 
   /** Gọi mỗi khung khi nhân vật ở trạng thái chờ. Trả về cử chỉ đang diễn { name, t, k } hoặc null. */
@@ -41,7 +49,7 @@ export class IdleEmotes {
     const dur = EMOTES[c.name].dur;
     if (c.t >= dur) {
       this.cur = null;
-      this.wait = 5 + Math.random() * 9;
+      this.wait = this.tempo === 'busy' ? 0.6 + Math.random() * 2.2 : 5 + Math.random() * 9;
       return null;
     }
     const p = c.t / dur;
@@ -53,6 +61,11 @@ export class IdleEmotes {
   reset() {
     this.cur = null;
     this.wait = Math.max(this.wait, 2);
+  }
+
+  /** Vào lượt chờ đối thủ: nếu còn phải đợi lâu thì rút ngắn lại để nhân vật động đậy sớm. */
+  hurry() {
+    if (this.tempo === 'busy' && !this.cur && this.wait > 2.2) this.wait = 0.8 + Math.random() * 1.4;
   }
 }
 

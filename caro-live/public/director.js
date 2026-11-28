@@ -190,6 +190,7 @@ export class Director {
     if (s.phase === 'finished' && busy) eff = 'playing';
     this.effPhase = eff;
 
+    chars.X.idleEmotes.tempo = chars.O.idleEmotes.tempo = 'calm'; // người đang ngồi chờ đối thủ nghĩ sẽ được đặt 'busy' bên dưới (cử động nhiều hơn)
     if (eff === 'lobby' || eff === 'confirm') {
       chars.X.setMode('idle');
       chars.O.setMode('idle');
@@ -202,12 +203,17 @@ export class Director {
     } else if (eff === 'playing') {
       if (this.current) {
         sc.setPose('place' + this.current.m);
-        chars[this.current.m === 'X' ? 'O' : 'X'].setMode('idle');
+        const waiter = chars[this.current.m === 'X' ? 'O' : 'X'];
+        waiter.setMode('idle');
+        waiter.idleEmotes.tempo = 'busy';
+        waiter.idleEmotes.hurry();
       } else if (!busy) {
         const t = s.turn;
         const o = t === 'X' ? 'O' : 'X';
         chars[t].setMode('think');
         chars[o].setMode('idle');
+        chars[o].idleEmotes.tempo = 'busy'; // đang chờ đối thủ đánh: cử động liên tục, không ngồi đơ
+        chars[o].idleEmotes.hurry();
         sc.setPose('focus' + t);
         const left = s.turnEndsAt - this.nowServer();
         urgency[t] = left < 10000 ? Math.min(1, Math.max(0, 1 - left / 10000)) : 0;

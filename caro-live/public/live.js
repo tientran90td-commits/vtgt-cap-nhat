@@ -578,6 +578,8 @@ function frame(t) {
   const ledOn = !(state && state.settings && state.settings.ledOn === false);
   boardView.ledOn = ledOn;
   boardView.handOn = !(state && state.settings && state.settings.handOn === false);
+  boardView.driftOn = !(state && state.settings && state.settings.boardDrift === false);
+  if (state && state.gameNo !== undefined) boardView.drift.setGame(state.gameNo); // mỗi ván một kiểu hoa / lá
   const variety = !(state && state.settings && state.settings.variety === false); // nền động, cử chỉ, hiệu ứng đổi kiểu
   if (scene.setVariety && scene.varietyOn !== variety) scene.setVariety(variety);
   fx.varietyOn = variety;

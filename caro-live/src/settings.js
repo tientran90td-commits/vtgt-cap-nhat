@@ -26,7 +26,7 @@ const NUMBERS = {
   clockSeconds: [0, 60],
   logoSize: [50, 250],
 };
-const BOOLS = ['blockBothEnds', 'forbidX', 'oBan', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showHint', 'themeAuto', 'variety', 'castOn', 'autoSmart', 'handOn', 'ledOn', 'cellLabels', 'celebrateVideo', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
+const BOOLS = ['blockBothEnds', 'forbidX', 'oBan', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showHint', 'themeAuto', 'variety', 'castOn', 'autoSmart', 'boardDrift', 'handOn', 'ledOn', 'cellLabels', 'celebrateVideo', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
 const LOGO_FONTS = ['default', 'arial', 'segoe', 'tahoma', 'trebuchet', 'verdana', 'georgia', 'times', 'palatino', 'impact', 'comic', 'courier'];
 const TEXTS = { logoName: 40, logoSub: 40 }; // chữ tự gõ: tối đa bấy nhiêu ký tự
 
@@ -45,7 +45,7 @@ class Settings {
       this.apply(saved, false);
       if (!(Number(saved.randomV) >= 1)) {
         // lần đầu lên bản 57: đưa các mục "ngẫu nhiên" về BẬT một lần (sau đó chủ phòng tự chỉnh thế nào vẫn giữ)
-        this.apply({ themeAuto: true, boardSkin: 'auto', variety: true, castOn: true, autoSmart: true }, false);
+        this.apply({ themeAuto: true, boardSkin: 'auto', variety: true, castOn: true, autoSmart: true, boardDrift: true }, false);
         this.save();
       }
     } catch (e) {

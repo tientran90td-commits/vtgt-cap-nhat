@@ -6,6 +6,7 @@
 
 import { paintSkinBase, drawLed, drawSkinFx } from './board-skins.js';
 import { drawHand } from './hand2d.js';
+import { BoardDrift } from './board-petals.js';
 
 export const COLORS = { X: '#ff4d4f', O: '#2f9bff', gold: '#ffd54a' };
 
@@ -166,6 +167,8 @@ export class BoardView {
     this.L = null;
     this.labelsOn = true; // ghi tọa độ mờ trong từng ô trống
     this.labelLayer = null;
+    this.drift = new BoardDrift(); // hoa anh đào / lá thu bay qua bàn (board-petals.js)
+    this.driftOn = true;
     this.ledOn = true; // đèn LED sáng ở đường kẻ + vệt sáng ánh gương (chỉ có khi dùng kiểu bàn cờ hoa văn)
   }
 
@@ -290,6 +293,7 @@ export class BoardView {
       const p = cellCenter(L, m.x, m.y);
       drawMark(ctx, m.m, p.cx, p.cy, L.cell * 0.4);
     }
+    if (this.driftOn !== false) this.drift.draw(ctx, this.px, t); // hoa / lá bay ngang bàn, dưới bàn tay và vạch thắng
     if (this.handOn !== false) drawHand(ctx, L, view.hand, this.px, cellCenter, drawMark); // bàn tay kẹp quân đặt vào ô (hand2d.js)
     if (view.winLine && view.winLine.length > 1) {
       const a = cellCenter(L, view.winLine[0].x, view.winLine[0].y);
