@@ -438,3 +438,7 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - De chat khong bi tinh nham: chi tinh khi la NGUOI CHOI, DUNG LUOT, O con TRONG. Nguoi xem chat "hh", "kk" khong anh huong. Nguoi choi go "hh" ma o da co quan thi bo qua im lang. Chi nhan khi CA binh luan la 2 chu (cau dai khong bi doc nham).
 - Luu y: nguoi choi dang toi luot ma go tu 2 chu cai trung toa do nhu "ok" (cot O hang K) thi may se danh o OK neu o do dang trong.
 - Bang tin / MC doc o theo kieu chu ("no no", "a de"). Bang dieu khien > tick "Toa do bang chu"; bo tick = ve kieu cu J9. Tick "Ghi toa do ... trong tung o" (mac dinh BAT tu ban 60).
+
+=== BAN 61: CHU TRONG O VIET HOA, DAM, DOI MAU THEO BAN ===
+- Chu toa do trong o: VIET HOA, dam, co vien day. Chu COT mot mau, chu HANG mot mau khac de nhin la biet cot / hang.
+- Tu chon mau theo mau ban: ban TOI (hoa van neon, vu tru...) = chu vang + xanh troi vien den; ban SANG / go = chu nau do + xanh dam vien kem. Doi ban moi van tu doi mau theo.

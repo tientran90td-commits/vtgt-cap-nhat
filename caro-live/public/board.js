@@ -7,7 +7,7 @@
 import { paintSkinBase, drawLed, drawSkinFx } from './board-skins.js';
 import { drawHand } from './hand2d.js';
 import { BoardDrift } from './board-petals.js';
-import { colText, rowText, cellText } from './coords.js';
+import { colText, rowText, cellText, coordLetters } from './coords.js';
 
 export const COLORS = { X: '#ff4d4f', O: '#2f9bff', gold: '#ffd54a' };
 
@@ -204,19 +204,55 @@ export class BoardView {
     c.width = this.px;
     c.height = this.px;
     const g = c.getContext('2d');
-    g.font = `700 ${Math.max(7, Math.round(L.cell * 0.3))}px system-ui, Arial, sans-serif`;
+    // chữ HOA, đậm, có màu + viền tối dày: đọc rõ trên mọi màu bàn. Kiểu chữ: chữ cột màu vàng, chữ hàng màu xanh trời
+    // (để nhìn là biết đâu là cột, đâu là hàng); kiểu cũ J9: cả nhãn màu vàng.
+    const fs = Math.max(8, Math.round(L.cell * 0.36));
+    g.font = `900 ${fs}px system-ui, "Segoe UI", Arial, sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
-    g.lineWidth = Math.max(1.5, L.cell * 0.07);
-    g.strokeStyle = 'rgba(0,0,0,0.38)';
-    g.fillStyle = 'rgba(255,255,255,0.62)'; // chữ trắng mờ + viền tối mảnh: đọc được trên mọi màu bàn cờ
+    g.lineWidth = Math.max(2, L.cell * 0.12);
+    g.strokeStyle = 'rgba(15,8,0,0.9)';
+    // màu chữ tuỳ màu bàn: đo độ sáng trung bình vùng ô cờ rồi chọn bảng màu (nền tối: vàng + xanh trời viền đen; nền sáng / gỗ: nâu đỏ + xanh đậm viền kem)
+    let lum = 0;
+    try {
+      const gw = L.cell * this.size;
+      const t = document.createElement('canvas');
+      t.width = t.height = 24;
+      const tg = t.getContext('2d');
+      tg.drawImage(this.base, L.gx0, L.gy0, gw, gw, 0, 0, 24, 24);
+      const d = tg.getImageData(0, 0, 24, 24).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      lum = sum / (d.length / 4);
+    } catch (e) {
+      lum = 0;
+    }
+    const light = lum > 0.36;
+    const COL = light ? '#6b1500' : '#ffe14d';
+    const ROW = light ? '#06317a' : '#6fe3ff';
+    g.strokeStyle = light ? 'rgba(255,246,222,0.92)' : 'rgba(15,8,0,0.9)';
     for (let y = 0; y < this.size; y++) {
       for (let x = 0; x < this.size; x++) {
         const { cx, cy } = cellCenter(L, x, y);
-        const t = cellText(x, y);
-        g.strokeText(t, cx, cy);
-        g.fillText(t, cx, cy);
+        const t = cellText(x, y).toUpperCase();
+        if (coordLetters()) {
+          const w = g.measureText(t[0]).width;
+          const w2 = g.measureText(t[1]).width;
+          const x0 = cx - (w + w2) / 2;
+          g.textAlign = 'left';
+          g.strokeText(t[0], x0, cy);
+          g.strokeText(t[1], x0 + w, cy);
+          g.fillStyle = COL;
+          g.fillText(t[0], x0, cy);
+          g.fillStyle = ROW;
+          g.fillText(t[1], x0 + w, cy);
+          g.textAlign = 'center';
+        } else {
+          g.strokeText(t, cx, cy);
+          g.fillStyle = COL;
+          g.fillText(t, cx, cy);
+        }
       }
     }
     this.labelLayer = c;
