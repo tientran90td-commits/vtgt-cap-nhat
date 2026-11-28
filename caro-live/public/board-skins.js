@@ -723,8 +723,8 @@ export function paintSkinBase(ctx, px, size, L, skin) {
   const gw = L.cell * size;
   ctx.fillStyle = skin.plate; // tấm nền tối: giữ quân X/O dễ nhìn
   ctx.fillRect(L.gx0, L.gy0, gw, gw);
-  ctx.strokeStyle = skin.line;
-  ctx.lineWidth = Math.max(1, px / 700);
+  ctx.strokeStyle = brightLine(skin.line); // đường kẻ sáng rõ hơn trước
+  ctx.lineWidth = Math.max(1.5, px / 480);
   ctx.beginPath();
   for (let i = 0; i <= size; i++) {
     const a = L.gx0 + i * L.cell;
@@ -760,6 +760,16 @@ export function drawSkinFx(ctx, L, skin, t) {
   if (skin && typeof skin.fx === 'function') skin.fx(ctx, L, t);
 }
 
+/** Làm đường kẻ sáng hơn: pha màu về phía trắng và tăng độ đậm (LINE_BOOST chỉnh ở đây). */
+const LINE_BOOST = { mix: 0.35, alpha: 1.5 };
+function brightLine(c) {
+  const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+))?\s*\)/.exec(c || '');
+  if (!m) return c;
+  const mix = (v) => Math.round(+v + (255 - +v) * LINE_BOOST.mix);
+  const a = Math.min(1, (m[4] === undefined ? 1 : +m[4]) * LINE_BOOST.alpha);
+  return `rgba(${mix(m[1])},${mix(m[2])},${mix(m[3])},${a.toFixed(2)})`;
+}
+
 export function drawLed(ctx, L, skin, t) {
   const n = L.size;
   const gw = L.cell * n;
@@ -779,7 +789,7 @@ export function drawLed(ctx, L, skin, t) {
 
   const strokeGrid = (wide, core, alphaMul) => {
     ctx.strokeStyle = grad;
-    for (const [w, al] of [[wide, 0.12], [core, 0.5]]) {
+    for (const [w, al] of [[wide, 0.14], [core, 0.62]]) {
       ctx.lineWidth = w;
       ctx.globalAlpha = Math.min(1, al * alphaMul);
       ctx.beginPath();

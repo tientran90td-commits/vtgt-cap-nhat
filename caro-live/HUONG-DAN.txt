@@ -264,7 +264,7 @@ THUA HA RANK + CAU NOI HAI HUOC
 
 TOA DO TRONG TUNG O VUONG (Caro)
 - Moi o trong cua ban co 2D deu ghi san toa do mo (A1, H8, O15...) de nguoi xem biet go gi. O da co quan thi toa do tu an.
-- Tat/bat: bang dieu khien > Cai dat > tick "Ghi toa do (A1, H8...) mo trong tung o vuong" (hoac showCellLabels trong config.js).
+- Tat/bat: bang dieu khien > Cai dat > tick "Ghi toa do (A1, H8...) mo trong tung o vuong" (hoac cellLabels trong config.js).
 
 LOI THOAI AN TOAN (DA LOAI CAU CO YEU TO BAO LUC)
 - Da doi toan bo cau noi, bang thong bao va bieu tuong co y bao luc (set danh, "danh cho tan tac", ba khi, bao thu, ⚔, 💥...) sang cach noi nhe nhang, vui ve.
@@ -382,3 +382,8 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Het gio cay diem: chon nguoi len dai nhu cu (nguoi dung dau bang), roi vao tran, diem ngung tinh cho den het tran.
 - Khi TAT: game chay nhu truoc.
 - Cau MC "farmStart" sua duoc trong muc cau thoai.
+
+=== BAN 52: BO CHU TRONG O, DUONG KE SANG HON ===
+- Het chu toa do (A1, H8...) trong tung o vuong. Van con chu A-O va so 1-15 o vien ban co.
+- Duong ke ban co sang va ro hon (ca mau go lan cac mau LED).
+- Muon hien lai chu trong o: bang dieu khien > tick "Ghi toa do ... trong tung o vuong" (mac dinh TAT).

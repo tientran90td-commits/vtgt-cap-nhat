@@ -74,8 +74,8 @@ export function paintBoardBase(ctx, px, size) {
   // khung lưới hơi sáng hơn
   ctx.fillStyle = 'rgba(255,230,190,0.10)';
   ctx.fillRect(L.gx0, L.gy0, gw, gw);
-  ctx.strokeStyle = 'rgba(40,20,5,0.75)';
-  ctx.lineWidth = Math.max(1, px / 700);
+  ctx.strokeStyle = 'rgba(25,12,2,0.95)'; // đường kẻ đậm rõ hơn trước
+  ctx.lineWidth = Math.max(1.5, px / 480);
   ctx.beginPath();
   for (let i = 0; i <= size; i++) {
     const a = L.gx0 + i * L.cell;
