@@ -387,3 +387,7 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Het chu toa do (A1, H8...) trong tung o vuong. Van con chu A-O va so 1-15 o vien ban co.
 - Duong ke ban co sang va ro hon (ca mau go lan cac mau LED).
 - Muon hien lai chu trong o: bang dieu khien > tick "Ghi toa do ... trong tung o vuong" (mac dinh TAT).
+
+=== BAN 53: CHONG LAP NOI DUNG (MC KHONG NOI LAI CAU CU) ===
+- Moi tinh huong MC / trong tai co 5-9 cau khac nhau (them file src/script-extra.js). Chon ngau nhien, khong noi lai cau vua noi, dung het moi cau roi moi xao lai.
+- Cau tu sua trong bang dieu khien van uu tien nhu cu.

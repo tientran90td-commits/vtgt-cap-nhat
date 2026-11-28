@@ -138,7 +138,13 @@ class Script {
   constructor(file) {
     this.file = file;
     this.timer = null;
-    this.items = new Map(DEFAULTS.map((d) => [d.key, { ...d, custom: null, enabled: true }]));
+    const EXTRA = require('./script-extra').EXTRA; // câu bổ sung chống lặp: gộp vào câu mặc định
+    this.items = new Map(
+      DEFAULTS.map((d) => {
+        const more = (EXTRA[d.key] || []).filter((l) => !checkLine(l));
+        return [d.key, { ...d, text: more.length ? d.text + '\n' + more.join('\n') : d.text, custom: null, enabled: true }];
+      })
+    );
     this.counter = 0;
     if (!process.env.CARO_FAST) this.load();
   }
@@ -170,13 +176,32 @@ class Script {
     return it.custom != null ? it.custom : it.text;
   }
 
+  /** Chọn ngẫu nhiên không lặp: xáo cả "túi" câu, dùng hết túi mới xáo lại, câu đầu túi mới khác câu vừa nói (chống lặp). */
+  nextIndex(key, len) {
+    if (len <= 1 || process.env.CARO_FAST) return 0; // CARO_FAST = chế độ chạy thử nhanh: luôn dùng câu đầu để kết quả ổn định
+    this.bags = this.bags || new Map();
+    let b = this.bags.get(key);
+    if (!b || b.len !== len || !b.left.length) {
+      const left = Array.from({ length: len }, (_, i) => i);
+      for (let i = len - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [left[i], left[j]] = [left[j], left[i]];
+      }
+      if (b && b.last === left[left.length - 1]) left.unshift(left.pop());
+      b = { len, left, last: b ? b.last : -1 };
+      this.bags.set(key, b);
+    }
+    b.last = b.left.pop();
+    return b.last;
+  }
+
   /** Điền chỗ trống và chọn 1 dòng. n = số thứ tự để luân phiên; trả về null nếu tắt / rỗng. */
   render(key, vars = {}, n = null) {
     const it = this.items.get(key);
     if (!it || !it.enabled) return null;
     const lines = this.textOf(key).split('\n').map((s) => s.trim()).filter(Boolean);
     if (!lines.length) return null;
-    const idx = n == null ? this.counter++ % lines.length : Math.abs(n) % lines.length;
+    const idx = n == null ? this.nextIndex(key, lines.length) : Math.abs(n) % lines.length;
     const out = lines[idx]
       .replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? '' : String(vars[k])))
       .replace(/\s+([.,!?])/g, '$1')
