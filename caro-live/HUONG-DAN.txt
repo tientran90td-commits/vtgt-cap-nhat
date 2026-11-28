@@ -406,3 +406,16 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Tat ca nam trong o "Da dang hoat anh" (tat = ngoi ghe, do goc nhu cu).
 - BAN TAY tren ban co chinh (2D): khi nhan vat dat quan, mot ban tay hoat hinh co 2 ngon cai + tro KEP quan co, dua toi o, dat xuong, nha ngon ra roi rut ve. Khop dung cu dong 3D. Tat bang o "Ban tay hien tren ban co chinh". (public/hand2d.js)
 - Khung "Chi diem" (huong dan nho goc man hinh) mac dinh TAT. Muon hien lai: tick o "Hien khung Chi diem" trong bang dieu khien.
+
+=== BAN 56: 9 NHAN VAT NGAU NHIEN, DONG TAC TU NHIEN, MAY DANH THAY THONG MINH ===
+- 9 NHAN VAT 3D (deu CC0): Sakurada, Vita, Shibu, Shibu bong dem, Shino, Rubin, Vivi, Hana, Ren. Moi van boc ngau nhien 2 nguoi KHAC NHAU cho X va O, khong lap lai nguoi van truoc. (public/cast.js, file model trong public/models/ va public/models/cast/)
+- Bang dieu khien > tick "Doi nhan vat" (mac dinh BAT). Bo tick = chi dung 2 nhan vat co dinh nam.glb + nu.glb.
+- Muon ep 1 nhan vat de thu: them vao dia chi trang live, vi du ?nam=models/cast/vivi.glb&nu=models/cast/hair-nam.glb ; ?cast=0 = tat doi nhan vat.
+- Moi nhan vat co "tinh cach" rieng: tho nhip khac nhau, hay nghieng dau / hay liec nhin sang ben, chop mat doi, tay nhuc nhich nhe luc cho. (public/natural.js, nam trong tick "Da dang hoat anh")
+- MAY DANH THAY THONG MINH: khi nguoi choi het gio (hoac chu phong bam danh thay), may khong con danh o ngau nhien nua:
+    1) co nuoc thang thi danh thang  2) doi thu sap thang (dang co hang 4) thi chan
+    3) tao hang 4 / chan hang 4, tao cu dup 3-3, chan hang 3 mo cua doi thu, nguong ve gan giua ban
+  Ton trong o bi cam (luat O cam o), luat cam 3-3 / 4-4 / hang dai cua X, luat chan 2 dau. Tin nhan ghi ro ly do, vi du "Thien dao danh thay J9 (chan hang 4 cua doi thu)". (src/autoplay.js)
+  Luat O cam o ma O het gio: may cam o ma X danh vao co loi nhat.
+  Bang dieu khien > tick "May danh thay thong minh" (mac dinh BAT; bo tick = o ngau nhien gan quan nhu truoc).
+- Luu y dung luong: moi nhan vat ~5-7 MB; trinh duyet chi tai 2 nhan vat dang dung moi van.

@@ -574,6 +574,7 @@ function frame(t) {
   const time = t / 1000;
   director.update(dt, time);
   themeTick(state);
+  if (state && state.gameNo !== undefined && scene.setCast) scene.setCast(!(state.settings && state.settings.castOn === false), state.gameNo);
   const ledOn = !(state && state.settings && state.settings.ledOn === false);
   boardView.ledOn = ledOn;
   boardView.handOn = !(state && state.settings && state.settings.handOn === false);

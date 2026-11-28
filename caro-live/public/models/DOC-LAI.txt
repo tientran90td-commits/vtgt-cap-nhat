@@ -8,3 +8,8 @@ Co file thi game dung model that; xoa 2 file nay thi game quay lai nhan vat dung
 Doi nhan vat khac: dung tools\vrm2glb.py (can Python + Pillow):  python vrm2glb.py nhanvat.vrm nam.glb 1024
 Chi dung model CC0 hoac co giay phep cho phep phat hanh lai, vi game duoc dong goi va dua len GitHub cong khai.
 Xem muc 9 trong HUONG-DAN.txt.
+
+Thu muc cast/ : 7 nhan vat them (deu la model VRoid Studio ban beta, CC0, cung nguon repo madjin/vrm-samples/vroid/beta):
+  sendagaya-shibu, darkness-shibu, sendagaya-shino, victoria-rubin, vivi, hair-nu (HairSample_Female), hair-nam (HairSample_Male)
+Cung nam.glb va nu.glb tao thanh dan 9 nhan vat, moi van boc ngau nhien 2 nguoi (public/cast.js). Anh con 768px cho nhe.
+Khong dung AvatarSample_A/B/C (giay phep co dieu kien) va cac model khong ro giay phep.

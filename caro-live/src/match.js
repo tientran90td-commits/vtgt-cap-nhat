@@ -8,6 +8,7 @@
 const crypto = require('crypto');
 const { forbiddenReason, forbiddenCells } = require('./forbidden');
 const { Game, labelOf } = require('./game');
+const { chooseAutoMove, chooseAutoBan } = require('./autoplay');
 const { parseMove, parsePartial, parseCommand } = require('./commands');
 const { rankInfo } = require('./rank');
 
@@ -618,8 +619,8 @@ class Match {
       return;
     }
     if (this.ban.picking) {
-      // O hết giờ mà chưa chọn ô cấm: thiên đạo chọn thay 1 ô gần quân
-      const bc = this.game.nearbyEmptyCell();
+      // O hết giờ mà chưa chọn ô cấm: thiên đạo chọn thay 1 ô (autoplay.js: ô có lợi nhất cho X)
+      const bc = this.cfg.autoSmart === false ? this.game.nearbyEmptyCell() : chooseAutoBan(this.game) || this.game.nearbyEmptyCell();
       if (!bc) {
         this.finishDraw(now);
         return;
@@ -629,15 +630,25 @@ class Match {
       return;
     }
     const isBanned = (c) => this.ban.cell && this.ban.cell.x === c.x && this.ban.cell.y === c.y;
-    let cell = this.game.nearbyEmptyCell();
-    for (let i = 0; i < 80 && cell && (isBanned(cell) || (this.cfg.forbidX && forbiddenReason(this.game, cell.x, cell.y, mark))); i++) cell = this.game.nearbyEmptyCell();
+    const isForbidden = (x, y) => !!(this.cfg.forbidX && forbiddenReason(this.game, x, y, mark));
+    let cell = null;
+    let why = '';
+    if (this.cfg.autoSmart !== false) {
+      // máy đánh thay có suy nghĩ: thắng / chặn / tạo hàng (autoplay.js), tôn trọng ô cấm + luật cấm
+      cell = chooseAutoMove(this.game, mark, { banned: this.ban.cell, forbid: isForbidden });
+      if (cell) why = cell.why;
+    }
+    if (!cell) {
+      cell = this.game.nearbyEmptyCell();
+      for (let i = 0; i < 80 && cell && (isBanned(cell) || isForbidden(cell.x, cell.y)); i++) cell = this.game.nearbyEmptyCell();
+    }
     if (!cell) {
       this.finishDraw(now);
       return;
     }
     const r = this.game.place(cell.x, cell.y, mark);
     this.feed(
-      `⏰ ${player.name} hết giờ! Thiên đạo đánh thay ${labelOf(cell.x, cell.y)} (${this.timeouts[mark]}/${this.cfg.maxTimeouts})`,
+      `⏰ ${player.name} hết giờ! Thiên đạo đánh thay ${labelOf(cell.x, cell.y)}${why ? ' (' + why + ')' : ''} (${this.timeouts[mark]}/${this.cfg.maxTimeouts})`,
       'warn',
       mark
     );

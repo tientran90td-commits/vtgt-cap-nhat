@@ -19,6 +19,7 @@ function gradient() {
     _grad = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat);
     _grad.minFilter = _grad.magFilter = THREE.NearestFilter;
     _grad.needsUpdate = true;
+    _grad.userData.keep = true; // dùng chung, không giải phóng khi đổi nhân vật
   }
   return _grad;
 }
@@ -30,6 +31,7 @@ function inkMat() {
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.0028;');
     };
     _ink.customProgramCacheKey = () => 'animeInk';
+    _ink.userData.keep = true;
   }
   return _ink;
 }
@@ -138,7 +140,34 @@ function aim(bone, child, dir) {
  * Gắn model vào nhân vật `ch` (Character). Trả về null nếu model không có khung xương người.
  * Với model KHÔNG có xương: model đứng yên ngồi tại ghế, chỉ nghiêng/lắc nhẹ (không có tay).
  */
+/** Gỡ model đang gắn (để đổi nhân vật mỗi ván, xem cast.js): trả vai IK về thân dựng sẵn, giải phóng bộ nhớ. */
+export function detachModel(ch) {
+  const h = ch.modelHolder;
+  if (!h) return;
+  if (ch.costume) {
+    ch.costume.dispose();
+    ch.costume = null;
+    ch.costumeKind = null;
+  }
+  ch.hips.add(ch.shoulder[0], ch.shoulder[1]);
+  ch.shoulder[0].position.set(0.46, 1.1, 0);
+  ch.shoulder[1].position.set(-0.46, 1.1, 0);
+  ch.root.remove(h);
+  h.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.geometry) o.geometry.dispose();
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || m.userData.keep) continue;
+      for (const k of Object.keys(m)) if (m[k] && m[k].isTexture && !m[k].userData.keep) m[k].dispose();
+      m.dispose();
+    }
+  });
+  ch.modelHolder = null;
+  ch.rig = null;
+}
+
 export function attachModel(ch, gltfScene) {
+  detachModel(ch);
   const bones = findBones(gltfScene);
   const rigged = !!(bones.hips && bones.head && bones.armL && bones.foreL && bones.handL && bones.armR && bones.foreR && bones.handR);
 
@@ -150,6 +179,7 @@ export function attachModel(ch, gltfScene) {
   const holder = new THREE.Group();
   holder.add(gltfScene);
   ch.root.add(holder);
+  ch.modelHolder = holder;
   gltfScene.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true;

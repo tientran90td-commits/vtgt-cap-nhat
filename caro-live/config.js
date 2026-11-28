@@ -97,6 +97,8 @@ module.exports = {
   logoItalic: false,
   logoFrame: true, // khung nền mờ + viền quanh logo
   handOn: true, // bàn tay hiện trên bàn cờ chính khi nhân vật đặt quân (2 ngón kẹp quân cờ)
+  autoSmart: true, // hết giờ thì máy đánh thay có suy nghĩ (thắng / chặn / tạo hàng, src/autoplay.js); tắt = ô ngẫu nhiên gần quân
+  castOn: true, // mỗi ván bốc ngẫu nhiên 2 trong 9 nhân vật 3D (public/cast.js); tắt = dùng cố định nam.glb + nu.glb
   variety: true, // nền động đổi mỗi ván + cử chỉ lúc chờ + hiệu ứng đặt quân / thắng đổi kiểu (chống nhàm, chống lặp)
   cellLabels: false, // ghi tọa độ (A1, H8, O15...) mờ trong từng ô vuông để người xem biết gõ gì
   themeAuto: true, // mỗi ván đổi màu bàn cờ, màu phòng, tóc/áo 2 nhân vật

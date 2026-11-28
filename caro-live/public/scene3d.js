@@ -10,6 +10,7 @@ import { Ambience } from './ambience.js';
 import { Bursts } from './fx3d.js';
 import { PLATFORM_H, pickStyle, pickCostume } from './seat-styles.js';
 import { COSTUME_PALETTE_COUNT } from './costume.js';
+import { pickCast, loadGlb } from './cast.js';
 import { makePieceMesh, PIECE_COLOR } from './pieces.js';
 import { layout, paintBoardBase, paintWood, currentSkin, drawLed } from './board.js';
 
@@ -92,7 +93,7 @@ export class Scene3D {
     this.bursts = new Bursts(this.scene); // hiệu ứng đặt quân / thắng đổi kiểu (fx3d.js)
     this.varietyOn = true;
     this.time = 0;
-    this.loadModels();
+    // nhân vật: live.js gọi setCast(...) khi biết số ván (xem cast.js)
   }
 
   /** Báo nhân vật `mark` nên ngồi ở bàn (present) hay đứng dậy đi ra. instant: đặt luôn, không diễn. */
@@ -131,21 +132,39 @@ export class Scene3D {
     this.crowd.setViewers(list, instant);
   }
 
-  /** Nếu có file models/nam.glb, models/nu.glb thì thay nhân vật dựng sẵn bằng model 3D thật. */
-  async loadModels() {
+  /**
+   * Dàn 10 nhân vật (cast.js): mỗi ván bốc 2 người khác nhau cho X và O.
+   * Gọi từ live.js khi sang ván mới (gameNo đổi). on=false: dùng cố định models/nam.glb + nu.glb.
+   */
+  async setCast(on, gameNo) {
     const q = new URLSearchParams(location.search);
     if (q.get('model') === '0') return;
-    const files = { X: q.get('nam') || 'models/nam.glb', O: q.get('nu') || 'models/nu.glb' };
-    let GLTFLoader = null;
+    const rotate = on !== false && q.get('cast') !== '0';
+    const key = (rotate ? 'r' : 'f') + gameNo;
+    if (key === this.castKey) return; // mỗi ván chỉ bốc một lần
+    this.castKey = key;
+    let want;
+    if (rotate) {
+      want = pickCast(this.castHave ? [this.castHave.X, this.castHave.O] : null);
+      this.castPicked = want;
+    } else {
+      want = { X: 'models/nam.glb', O: 'models/nu.glb' };
+    }
+    if (q.get('nam')) want.X = q.get('nam');
+    if (q.get('nu')) want.O = q.get('nu');
+    this.castWant = want;
+    const token = (this.castToken = (this.castToken || 0) + 1);
+    this.castHave = this.castHave || { X: null, O: null };
     for (const mark of ['X', 'O']) {
+      if (this.castHave[mark] === want[mark]) continue;
       try {
-        const head = await fetch(files[mark], { method: 'HEAD' });
-        if (!head.ok) continue;
-        if (!GLTFLoader) GLTFLoader = (await import('./vendor/GLTFLoader.js')).GLTFLoader;
-        const gltf = await new GLTFLoader().loadAsync(files[mark]);
-        this.chars[mark].useModel(gltf.scene);
+        const m = await loadGlb(want[mark]);
+        if (token !== this.castToken) return; // đã có lệnh đổi mới hơn
+        m.userData.castKey = want[mark];
+        this.chars[mark].useModel(m);
+        this.castHave[mark] = want[mark];
       } catch (e) {
-        console.warn('Không nạp được model ' + files[mark], e);
+        console.warn('Không nạp được model ' + want[mark], e);
       }
     }
   }

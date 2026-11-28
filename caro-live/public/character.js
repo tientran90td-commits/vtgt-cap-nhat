@@ -8,6 +8,7 @@
 import * as THREE from './vendor/three.module.js';
 import { attachModel } from './rig.js';
 import { IdleEmotes, applyEmote } from './idle-emotes.js';
+import { NaturalMotion } from './natural.js';
 import { Costume } from './costume.js';
 import { getAvatar } from './avatar.js';
 import { makePieceMesh } from './pieces.js';
@@ -262,6 +263,7 @@ export class Character {
     this.bubbleText = '';
     this.fidgetT = Math.random() * 10;
     this.idleEmotes = new IdleEmotes(); // cử chỉ lúc chờ
+    this.natural = new NaturalMotion(); // thở, lắc đầu, liếc, nhúc nhích tay (natural.js)
     this.urgency = 0;
     this.tagName = '';
     this.tagPop = 0;
@@ -318,6 +320,7 @@ export class Character {
   /** Thay nhân vật dựng sẵn bằng model .glb có xương (xem rig.js). */
   useModel(gltfScene) {
     const r = attachModel(this, gltfScene);
+    if (this.natural) this.natural.setPersonality(gltfScene.userData.castKey || '');
     this.applyCostume(); // trang phục đã chọn trước khi model nạp xong
     return r;
   }
@@ -1027,6 +1030,24 @@ export class Character {
       }
     }
 
+    // ---- chuyển động tự nhiên (natural.js): cộng số rất nhỏ vào đầu / thân / tay
+    if (this.natural && this.emotesOn !== false) {
+      const still = this.mode === 'idle' && !this.placing && !this.walkDriving;
+      const n = this.natural.step(dt, time, still ? 1 : this.walkDriving ? 0.2 : 0.4);
+      head.x += n.hx;
+      head.y += n.hy;
+      head.z += n.hz;
+      leanGoal += n.lean;
+      if (still) {
+        goals[0].x += n.hand[0];
+        goals[0].y += n.hand[1];
+        goals[0].z += n.hand[2];
+        goals[1].x += n.hand2[0];
+        goals[1].y += n.hand2[1];
+        goals[1].z += n.hand2[2];
+      }
+    }
+
     // ---- chuyển động mượt
     this.leanGoal = leanGoal;
     this.lean = damp(this.lean, this.leanGoal, 5, dt);
@@ -1076,7 +1097,7 @@ export class Character {
     this.blinkTimer -= dt;
     if (this.blinkTimer <= 0) {
       this.blink = 1;
-      this.blinkTimer = 2 + Math.random() * 3.5;
+      this.blinkTimer = this.natural && this.emotesOn !== false ? this.natural.nextBlink() : 2 + Math.random() * 3.5;
     }
     this.blink = Math.max(0, this.blink - dt * 7);
     const closed = Math.max(this.blink, squint);
