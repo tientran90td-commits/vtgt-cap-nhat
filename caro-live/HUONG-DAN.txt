@@ -429,3 +429,4 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Nhan vat NGOI CHO doi thu nghi nuoc di khong con ngoi do: cu 1-3 giay lai co mot cu chi (gat dau, cui nhin ban co, tay chong cam, khoanh tay, go ngon tay, vuot toc, vay tay, vuon vai, nhin quanh...). Luc minh dang nghi nuoc thi van yen de tap trung. (public/idle-emotes.js, nam trong o "Da dang hoat anh")
 - BAN CO CHINH co hoa anh dao / la bay ngang qua: gio thoi cheo tu goc tren-trai xuong, thinh thoang co dot gio manh; moi canh hoa, chiec la xoay, lat, chao nghieng. Moi van mot kieu: hoa anh dao, la phong do, la thu (phong + bach quan + soi), bach quan vang; khong lap kieu van truoc. (public/board-petals.js)
 - Bang dieu khien > tick "Hoa / la bay tren ban co chinh" (mac dinh BAT). Ve mo, nho, nam duoi ban tay va vach thang nen khong che nuoc co.
+- Ban 59: hoa / la roi thua hon (chi con khoang 10 canh cung luc) cho do loan mat.

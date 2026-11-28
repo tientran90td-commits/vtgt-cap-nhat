@@ -45,10 +45,10 @@ const SHAPES = { petal: pathPetal, maple: pathMaple, ginkgo: pathGinkgo, oak: pa
 
 // ---- các kiểu (mỗi variant: dáng + màu chính + màu mép/gân)
 const KINDS = {
-  sakura: { n: 30, size: 0.5, variants: [['petal', '#ffd0dd', '#ff9fbc'], ['petal', '#ffe0e8', '#ffb3c9'], ['petal', '#ffc2d3', '#f58aae']], rib: false },
-  maple: { n: 24, size: 0.62, variants: [['maple', '#e0401f', '#8f1d10'], ['maple', '#f26a1b', '#a8420c'], ['maple', '#c8301c', '#7a160c']], rib: true },
-  autumn: { n: 26, size: 0.6, variants: [['maple', '#e8541d', '#9a2d0e'], ['ginkgo', '#f4d445', '#b8921a'], ['oak', '#b9722a', '#6f4018'], ['maple', '#f0a21f', '#a96a0c'], ['oak', '#d6a335', '#8a6218']], rib: true },
-  ginkgo: { n: 26, size: 0.6, variants: [['ginkgo', '#f7dc4e', '#c29a1a'], ['ginkgo', '#ffe97a', '#d2a820'], ['ginkgo', '#eccb3a', '#b98a12']], rib: true },
+  sakura: { n: 11, size: 0.5, variants: [['petal', '#ffd0dd', '#ff9fbc'], ['petal', '#ffe0e8', '#ffb3c9'], ['petal', '#ffc2d3', '#f58aae']], rib: false },
+  maple: { n: 9, size: 0.62, variants: [['maple', '#e0401f', '#8f1d10'], ['maple', '#f26a1b', '#a8420c'], ['maple', '#c8301c', '#7a160c']], rib: true },
+  autumn: { n: 10, size: 0.6, variants: [['maple', '#e8541d', '#9a2d0e'], ['ginkgo', '#f4d445', '#b8921a'], ['oak', '#b9722a', '#6f4018'], ['maple', '#f0a21f', '#a96a0c'], ['oak', '#d6a335', '#8a6218']], rib: true },
+  ginkgo: { n: 9, size: 0.6, variants: [['ginkgo', '#f7dc4e', '#c29a1a'], ['ginkgo', '#ffe97a', '#d2a820'], ['ginkgo', '#eccb3a', '#b98a12']], rib: true },
 };
 export const DRIFT_KINDS = Object.keys(KINDS);
 
@@ -127,7 +127,7 @@ export class BoardDrift {
     p.vr = (Math.random() - 0.5) * 2.2;
     p.ph = Math.random() * TAU; // pha lắc / lật
     p.fr = 0.8 + Math.random() * 1.4; // tần số lắc
-    p.a = 0.55 + Math.random() * 0.35;
+    p.a = 0.45 + Math.random() * 0.3;
   }
 
   /** Vẽ lên ctx của bàn cờ (kích thước px x px). t: giây. */
