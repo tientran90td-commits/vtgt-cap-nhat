@@ -14,9 +14,12 @@
     playing: 'Đang đánh',
     finished: 'Ván vừa kết thúc',
   };
-  const cellName = (x, y) => String.fromCharCode(65 + x) + (y + 1);
-  // Luôn ghi kiểu chữ + số (I8, I7), không đổi theo cách game hiện toạ độ
-  const cellLong = (x, y) => cellName(x, y);
+  // Gợi ý luôn ghi toạ độ FULL CHỮ như bàn cờ trên màn hình LIVE: mỗi ô là 2 chữ (cột rồi hàng, hàng dưới cùng = A), vd "nn".
+  const lettersOn = () => true;
+  const colText = (x) => String.fromCharCode(65 + x);
+  const rowText = (y) => (lettersOn() ? String.fromCharCode(65 + y) : String(y + 1));
+  const cellName = (x, y) => (lettersOn() ? String.fromCharCode(97 + x) + String.fromCharCode(97 + y) : colText(x) + (y + 1));
+  const cellLong = cellName;
 
   let cfg = { addr: '', code: '', level: 'mid', me: null, bubble: false, mode: 'acct', acct: null };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -480,8 +483,8 @@
       ctx.fillText(String.fromCharCode(65 + i), C(i), m * 0.45);
       ctx.fillText(String.fromCharCode(65 + i), C(i), px - m * 0.45);
       const ry = C(n - 1 - i); // hàng 1 ở dưới cùng, giống bàn cờ trên màn hình LIVE
-      ctx.fillText(String(i + 1), m * 0.45, ry);
-      ctx.fillText(String(i + 1), px - m * 0.45, ry);
+      ctx.fillText(rowText(i), m * 0.45, ry);
+      ctx.fillText(rowText(i), px - m * 0.45, ry);
     }
     const P = (x, y) => [C(x), C(n - 1 - y)];
     const r = cell * 0.36;
