@@ -51,11 +51,13 @@ Rapfi không biết ô cấm nên hay dựng thế cần nối qua ô đó (rồ
 bộ não nội bộ (hiểu ô cấm là tường) tính cùng thế và chấm điểm cả nước Rapfi gợi ý: nước nào kém nước tốt nhất của
 bộ não nội bộ quá một mức nhỏ thì bị loại, app đi nước của bộ não nội bộ. Không có ô cấm thì vẫn dùng thẳng Rapfi.
 
+## Bản 3.5: toạ độ luôn ghi kiểu I8, I7 (bỏ phần "= JI trên màn hình").
+
 ## Bản 3.4: sửa lỗi gợi ý "đi linh tinh / hay thua"
 - **Lỗi nghiêm trọng đã tìm ra**: bản 3.3 được commit nhưng file `app/src/main/assets/index.html` (file thật sự nằm trong APK) KHÔNG được dựng lại, nên APK vẫn chạy mã của bản 3.2. Từ giờ workflow tự chạy `build/build_html.py` rồi chép `dist/index.html` vào `assets` trước khi dựng APK (không còn lệ thuộc việc nhớ chép tay).
 - **Luôn dùng Rapfi (bộ não mạnh)**. Trước đây khi bật luật "O cấm 1 ô", hơn 60% gợi ý bị loại và thay bằng bộ não nội bộ yếu hơn. Giờ ô cấm (và ô cấm 3-3/4-4 của X) được báo cho Rapfi như "quân của đối thủ": Rapfi không đi vào đó và không dựng dây đi qua đó. Nếu gợi ý rơi vào ô mình không được đi thì hỏi Rapfi lại (tối đa 3 lần).
 - **Rapfi tự dựng lại** khi điện thoại làm nó "quá giờ" (ví dụ sang TikTok rồi quay lại). Trước đây chỉ một lần quá giờ là Rapfi bị tắt vĩnh viễn đến khi mở lại app.
 - Nút **🩺 Kiểm tra bộ não** (tab Nối game): cho Rapfi giải 3 thế cờ có đáp án rõ ràng, báo ✅/⚠/❌ để biết bộ não mạnh có chạy đúng trên điện thoại này không.
-- Khi game hiện toạ độ bằng 2 chữ cái (như GI), gợi ý ghi thêm "(= GI trên màn hình)".
+- Toạ độ trong app luôn ghi kiểu chữ + số (I8, I7), dù game hiện kiểu nào.
 - Kiểm thử: `test/` (bộ não) và cách đấu thử cả app với máy đối thủ (xem mục kiểm thử trong THIRD_PARTY / commit).
 

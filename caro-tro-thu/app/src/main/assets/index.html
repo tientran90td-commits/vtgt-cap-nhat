@@ -1503,8 +1503,8 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
     finished: 'Ván vừa kết thúc',
   };
   const cellName = (x, y) => String.fromCharCode(65 + x) + (y + 1);
-  // Game đang hiện toạ độ bằng 2 chữ cái (cột + hàng, A = hàng dưới cùng) thì ghi thêm cho dễ đối chiếu trên màn hình LIVE
-  const cellLong = (x, y) => (st && st.settings && st.settings.coordLetters ? cellName(x, y) + ' (= ' + String.fromCharCode(65 + x) + String.fromCharCode(65 + y) + ' trên màn hình)' : cellName(x, y));
+  // Luôn ghi kiểu chữ + số (I8, I7), không đổi theo cách game hiện toạ độ
+  const cellLong = (x, y) => cellName(x, y);
 
   let cfg = { addr: '', code: '', level: 'mid', me: null, bubble: false, mode: 'acct', acct: null };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
