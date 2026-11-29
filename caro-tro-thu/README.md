@@ -51,6 +51,12 @@ Rapfi không biết ô cấm nên hay dựng thế cần nối qua ô đó (rồ
 bộ não nội bộ (hiểu ô cấm là tường) tính cùng thế và chấm điểm cả nước Rapfi gợi ý: nước nào kém nước tốt nhất của
 bộ não nội bộ quá một mức nhỏ thì bị loại, app đi nước của bộ não nội bộ. Không có ô cấm thì vẫn dùng thẳng Rapfi.
 
+## Bản 3.6: tự cập nhật ngay trong app
+- Tab "Nối game", cuối trang: nút **🔄 Kiểm tra cập nhật**. Có bản mới thì nút đổi thành "⬆ Cập nhật lên X"; bấm một lần, app tự tải + hiện hộp Android hỏi cài đè. App cũng tự hỏi 1 lần sau khi mở.
+- Lần đầu Android hỏi quyền "Cho phép từ nguồn này" cho Caro Trợ Thủ: bật rồi bấm cập nhật lại.
+- Mã: `Updater.java`, `UpdateReceiver.java`, `www/update.js`. Thông tin bản mới lấy từ `version.json` trên Releases (workflow tự tạo từ `app/build.gradle` + `update-notes.txt`).
+- APK giờ ký bằng khoá cố định (`app/signing/caro-debug.keystore`, khoá kiểu debug công khai) để các bản sau cài đè được. Bản 3.5 trở về trước ký khoá khác nên **cài bản 3.6 lần đầu phải gỡ app cũ** (cài lại rồi nhập lại tài khoản); từ 3.6 trở đi cập nhật không mất gì.
+
 ## Bản 3.5: gợi ý ghi toạ độ FULL CHỮ giống bàn cờ trên màn hình LIVE (mỗi ô 2 chữ, cột rồi hàng, hàng dưới cùng = A, vd "nn"); bàn mini trong app cũng ghi chữ cả cột lẫn hàng.
 
 ## Bản 3.4: sửa lỗi gợi ý "đi linh tinh / hay thua"

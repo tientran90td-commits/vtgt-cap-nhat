@@ -73,3 +73,6 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
 .pnwarn { background:#5a2020; color:#ffd9d9; padding:8px 12px; font-size:13px; display:flex; gap:8px; align-items:center; } .pnwarn.hidden { display:none; } .pnwarn button { flex:none; padding:6px 12px; border:0; border-radius:8px; background:#e9edf8; color:#112; font-weight:700; }
 
 .mode { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+
+#upRow { margin-top:8px; } #upRow button { width:100%; }
+#upOut { margin-top:4px; }

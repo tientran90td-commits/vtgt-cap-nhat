@@ -162,6 +162,18 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new BubbleBridge(), "AndroidBubble");
         web.addJavascriptInterface(new NetBridge(), "AndroidNet");
+        // tự cập nhật trong app (xem Updater.java)
+        web.addJavascriptInterface(new Updater(this, new Updater.Sink() {
+            @Override
+            public void js(final String code) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (web != null) web.evaluateJavascript(code, null);
+                    }
+                });
+            }
+        }), "AndroidUpdate");
         // giữ trang "sống" khi sang app khác (TikTok...) để vẫn nhận nước đi từ game
         if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.loadUrl("https://" + HOST + "/index.html");

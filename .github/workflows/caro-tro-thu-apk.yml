@@ -67,6 +67,17 @@ jobs:
       - name: Đổi tên file
         run: cp caro-tro-thu/app/build/outputs/apk/debug/app-debug.apk CaroTroThu.apk
 
+      - name: Tạo version.json (app dùng để biết có bản mới)
+        run: |
+          VC=$(grep -oP "versionCode \K[0-9]+" caro-tro-thu/app/build.gradle | head -1)
+          VN=$(grep -oP "versionName '\K[^']+" caro-tro-thu/app/build.gradle | head -1)
+          python3 - "$VC" "$VN" <<'PY'
+          import json, sys, pathlib
+          notes = pathlib.Path('caro-tro-thu/update-notes.txt').read_text(encoding='utf8').strip() if pathlib.Path('caro-tro-thu/update-notes.txt').exists() else ''
+          json.dump({'versionCode': int(sys.argv[1]), 'versionName': sys.argv[2], 'notes': notes}, open('version.json', 'w', encoding='utf8'), ensure_ascii=False)
+          PY
+          cat version.json
+
       - name: Đăng lên Releases (link tải cố định)
         uses: softprops/action-gh-release@v2
         with:
@@ -76,5 +87,7 @@ jobs:
             Tải file CaroTroThu.apk bên dưới, mở trên điện thoại Android và cài đặt (cho phép cài từ nguồn không rõ nếu máy hỏi).
             Engine Rapfi trong bản này: ${{ steps.rapfi.outcome == 'success' && 'CÓ (bộ não mạnh)' || 'KHÔNG (lỗi khi dựng, đang dùng bộ não nội bộ)' }}
             Mã nguồn / giấy phép Rapfi: xem caro-tro-thu/THIRD_PARTY.md
-          files: CaroTroThu.apk
+          files: |
+            CaroTroThu.apk
+            version.json
           make_latest: false

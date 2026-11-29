@@ -10,8 +10,19 @@ android {
         applicationId 'com.caro.helper'
         minSdk 21
         targetSdk 34
-        versionCode 17
-        versionName '3.5'
+        versionCode 18
+        versionName '3.6'
+    }
+
+    // Ký bằng khoá CỐ ĐỊNH (trước đây mỗi lần dựng sinh khoá ngẫu nhiên nên không cài đè / cập nhật trong app được).
+    // Đây là khoá kiểu "debug" công khai, chỉ để các bản cập nhật cùng chữ ký; app không chứa dữ liệu nhạy cảm.
+    signingConfigs {
+        debug {
+            storeFile file('signing/caro-debug.keystore')
+            storePassword 'android'
+            keyAlias 'caro'
+            keyPassword 'android'
+        }
     }
 
     buildTypes {
