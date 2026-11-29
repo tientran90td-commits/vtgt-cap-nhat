@@ -40,6 +40,13 @@ jobs:
           path: rapfi-build.log
           if-no-files-found: ignore
 
+      # ---- Dựng lại index.html từ mã nguồn www/ (trước đây quên chép nên APK chạy mã cũ) ----
+      - name: Dựng index.html từ www/ và chép vào assets
+        run: |
+          python3 caro-tro-thu/build/build_html.py
+          cp caro-tro-thu/dist/index.html caro-tro-thu/app/src/main/assets/index.html
+          grep -c "RapfiBridge" caro-tro-thu/app/src/main/assets/index.html
+
       # ---- APK ----
       - uses: actions/setup-java@v4
         with:

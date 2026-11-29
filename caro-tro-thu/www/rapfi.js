@@ -64,7 +64,7 @@
         worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
         worker.onmessage = (e) => {
           const d = e.data;
-          if (d.t === 'ready') { clearTimeout(guard); setState('ready'); run(['INFO RULE 0', 'START 15'], 0, (err) => { if (!err) startedSize = 15; }); }
+          if (d.t === 'ready') { clearTimeout(guard); setState('ready'); startedSize = 0; run(['INFO RULE 0', 'START 15'], 0, (err) => { if (!err) startedSize = 15; }); }
           else if (d.t === 'fail') { clearTimeout(guard); B.kill(d.m); }
           else if (d.t === 'exit') B.kill('engine thoát');
           else if (d.t === 'result') {
@@ -81,18 +81,26 @@
       .catch((err) => { clearTimeout(guard); B.kill('không tải được engine: ' + err); });
   };
 
+  let restarts = 0;
+  let restartTimer = null;
   B.kill = function (why) {
     try { if (worker) worker.terminate(); } catch (e) {}
     worker = null;
     for (const id of Object.keys(waiting)) { clearTimeout(waiting[id].timer); waiting[id].cb(new Error(why || 'engine dừng'), null); delete waiting[id]; }
     setState('off', why || '');
+    // Điện thoại đóng băng trang khi sang app khác làm Rapfi "quá giờ": KHÔNG bỏ Rapfi vĩnh viễn nữa mà tự dựng lại (tối đa 8 lần).
+    if (!restartTimer && restarts < 8 && B.supported() && !/không hỗ trợ/.test(why || '')) {
+      restarts++;
+      restartTimer = setTimeout(() => { restartTimer = null; if (B.state === 'off') { B.state = 'idle'; B.init(); } }, Math.min(2000 * restarts, 10000));
+    }
   };
+  B.restarts = () => restarts;
 
   B.usable = function (strict) { return B.state === 'ready' && !strict; };
 
   function run(cmds, ms, cb) {
     const id = ++seq;
-    const timer = setTimeout(() => { delete waiting[id]; B.kill('quá giờ'); cb(new Error('quá giờ'), null); }, ms + 10000);
+    const timer = setTimeout(() => { delete waiting[id]; B.kill('quá giờ'); cb(new Error('quá giờ'), null); }, ms + 5000);
     waiting[id] = { cb, timer };
     worker.postMessage({ t: 'run', id, cmds });
   }
@@ -108,6 +116,8 @@
     cmds.push('INFO RULE 0', 'INFO THREAD_NUM 1', 'INFO MAX_MEMORY 134217728',
       'INFO TIMEOUT_TURN ' + opts.ms, 'INFO TIMEOUT_MATCH 100000000', 'INFO TIME_LEFT 2147483647');
     let board = 'BOARD';
+    // opts.extra: các ô "chết" (ô bị cấm / ô không được đi) đưa cho Rapfi như quân của ĐỐI THỦ: Rapfi không đi vào đó và không dựng dây qua đó
+    for (const c of (opts.extra || [])) board += ' ' + c.x + ',' + c.y + ',2';
     for (const m of opts.moves) board += ' ' + m.x + ',' + m.y + ',' + (m.p === opts.me ? 1 : 2);
     cmds.push(board + ' DONE');
     run(cmds, opts.ms, (err, out) => {
@@ -120,7 +130,7 @@
         else if (/^ERROR|^STDERR/.test(l)) msgs.push(l);
       }
       if (!mv) { cb(new Error('Rapfi không trả nước đi: ' + msgs.join(' | ').slice(0, 200)), null); return; }
-      const bad = mv.x < 0 || mv.y < 0 || mv.x >= opts.size || mv.y >= opts.size || opts.moves.some((m) => m.x === mv.x && m.y === mv.y);
+      const bad = mv.x < 0 || mv.y < 0 || mv.x >= opts.size || mv.y >= opts.size || opts.moves.some((m) => m.x === mv.x && m.y === mv.y) || (opts.extra || []).some((c) => c.x === mv.x && c.y === mv.y);
       if (bad) { cb(new Error('Rapfi trả nước không hợp lệ ' + mv.x + ',' + mv.y), null); return; }
       cb(null, { x: mv.x, y: mv.y, why: 'Rapfi', depth: 0 });
     });

@@ -133,7 +133,9 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
       <button id="lkNhay" class="nhay" disabled>😜 Nhây</button>
       <button id="lkZoom">🔍 Phóng to</button>
       <button id="lkBubble" class="hidden">🫧 Bong bóng: Tắt</button>
+      <button id="lkTest">🩺 Kiểm tra bộ não</button>
     </div>
+    <div id="lkTestOut" class="note"></div>
   </div>
   <div id="lkConn" class="overlay hidden">
     <div class="card">
@@ -772,6 +774,9 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
       }
       if (safe.length && safe.length < pool.length) root = safe.concat(root.filter(([c]) => !safe.some(([s2]) => s2 === c)));
       else if (safe.length) root = safe;
+      // opts.include: các ô muốn so sánh thêm (vd gợi ý của Rapfi) -> luôn được chấm điểm cùng độ sâu
+      const inc = (opts.include || []).filter((c) => this.b[c] === 0 && !root.some(([r]) => r === c));
+      for (const c of inc) root.push([c, 0]);
       this.deadline = Date.now() + ms;
       this.aborted = false;
       let bestC = root[0][0];
@@ -803,7 +808,29 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
         if (Date.now() > this.deadline - ms * 0.15) break;
       }
       const alts = scores.slice(0, 4).map(([c]) => ({ x: c % n, y: (c / n) | 0 }));
-      return mk(bestC, 'tính nước', { depth: depthDone, nodes: this.nodes, alts });
+      let cmp = null;
+      if (opts.include && opts.include.length && depthDone >= 2) {
+        // chấm lại CHÍNH XÁC (cửa sổ đầy đủ) nước tốt nhất và các nước cần so, cùng độ sâu
+        const exact = (c) => {
+          this.place(c % n, (c / n) | 0, p);
+          const sc = -this.negamax(o, depthDone - 1, -WIN * 2, WIN * 2, 1, depthDone > 4 ? 8 : 10);
+          this.undo();
+          return sc;
+        };
+        this.deadline = Date.now() + Math.max(150, ms * 0.4);
+        this.aborted = false;
+        const bs = exact(bestC);
+        const list = [];
+        for (const c of opts.include) {
+          if (this.b[c] !== 0) continue;
+          const v2 = c === bestC ? bs : exact(c);
+          if (this.aborted) break;
+          list.push({ x: c % n, y: (c / n) | 0, s: v2 });
+        }
+        if (!this.aborted) cmp = { depth: depthDone, best: bs, inc: list };
+        this.aborted = false;
+      }
+      return mk(bestC, 'tính nước', { depth: depthDone, nodes: this.nodes, alts, cmp });
     }
   }
 
@@ -883,7 +910,7 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
         worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
         worker.onmessage = (e) => {
           const d = e.data;
-          if (d.t === 'ready') { clearTimeout(guard); setState('ready'); run(['INFO RULE 0', 'START 15'], 0, (err) => { if (!err) startedSize = 15; }); }
+          if (d.t === 'ready') { clearTimeout(guard); setState('ready'); startedSize = 0; run(['INFO RULE 0', 'START 15'], 0, (err) => { if (!err) startedSize = 15; }); }
           else if (d.t === 'fail') { clearTimeout(guard); B.kill(d.m); }
           else if (d.t === 'exit') B.kill('engine thoát');
           else if (d.t === 'result') {
@@ -900,18 +927,26 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
       .catch((err) => { clearTimeout(guard); B.kill('không tải được engine: ' + err); });
   };
 
+  let restarts = 0;
+  let restartTimer = null;
   B.kill = function (why) {
     try { if (worker) worker.terminate(); } catch (e) {}
     worker = null;
     for (const id of Object.keys(waiting)) { clearTimeout(waiting[id].timer); waiting[id].cb(new Error(why || 'engine dừng'), null); delete waiting[id]; }
     setState('off', why || '');
+    // Điện thoại đóng băng trang khi sang app khác làm Rapfi "quá giờ": KHÔNG bỏ Rapfi vĩnh viễn nữa mà tự dựng lại (tối đa 8 lần).
+    if (!restartTimer && restarts < 8 && B.supported() && !/không hỗ trợ/.test(why || '')) {
+      restarts++;
+      restartTimer = setTimeout(() => { restartTimer = null; if (B.state === 'off') { B.state = 'idle'; B.init(); } }, Math.min(2000 * restarts, 10000));
+    }
   };
+  B.restarts = () => restarts;
 
   B.usable = function (strict) { return B.state === 'ready' && !strict; };
 
   function run(cmds, ms, cb) {
     const id = ++seq;
-    const timer = setTimeout(() => { delete waiting[id]; B.kill('quá giờ'); cb(new Error('quá giờ'), null); }, ms + 10000);
+    const timer = setTimeout(() => { delete waiting[id]; B.kill('quá giờ'); cb(new Error('quá giờ'), null); }, ms + 5000);
     waiting[id] = { cb, timer };
     worker.postMessage({ t: 'run', id, cmds });
   }
@@ -927,6 +962,8 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
     cmds.push('INFO RULE 0', 'INFO THREAD_NUM 1', 'INFO MAX_MEMORY 134217728',
       'INFO TIMEOUT_TURN ' + opts.ms, 'INFO TIMEOUT_MATCH 100000000', 'INFO TIME_LEFT 2147483647');
     let board = 'BOARD';
+    // opts.extra: các ô "chết" (ô bị cấm / ô không được đi) đưa cho Rapfi như quân của ĐỐI THỦ: Rapfi không đi vào đó và không dựng dây qua đó
+    for (const c of (opts.extra || [])) board += ' ' + c.x + ',' + c.y + ',2';
     for (const m of opts.moves) board += ' ' + m.x + ',' + m.y + ',' + (m.p === opts.me ? 1 : 2);
     cmds.push(board + ' DONE');
     run(cmds, opts.ms, (err, out) => {
@@ -939,7 +976,7 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
         else if (/^ERROR|^STDERR/.test(l)) msgs.push(l);
       }
       if (!mv) { cb(new Error('Rapfi không trả nước đi: ' + msgs.join(' | ').slice(0, 200)), null); return; }
-      const bad = mv.x < 0 || mv.y < 0 || mv.x >= opts.size || mv.y >= opts.size || opts.moves.some((m) => m.x === mv.x && m.y === mv.y);
+      const bad = mv.x < 0 || mv.y < 0 || mv.x >= opts.size || mv.y >= opts.size || opts.moves.some((m) => m.x === mv.x && m.y === mv.y) || (opts.extra || []).some((c) => c.x === mv.x && c.y === mv.y);
       if (bad) { cb(new Error('Rapfi trả nước không hợp lệ ' + mv.x + ',' + mv.y), null); return; }
       cb(null, { x: mv.x, y: mv.y, why: 'Rapfi', depth: 0 });
     });
@@ -1466,6 +1503,8 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
     finished: 'Ván vừa kết thúc',
   };
   const cellName = (x, y) => String.fromCharCode(65 + x) + (y + 1);
+  // Game đang hiện toạ độ bằng 2 chữ cái (cột + hàng, A = hàng dưới cùng) thì ghi thêm cho dễ đối chiếu trên màn hình LIVE
+  const cellLong = (x, y) => (st && st.settings && st.settings.coordLetters ? cellName(x, y) + ' (= ' + String.fromCharCode(65 + x) + String.fromCharCode(65 + y) + ' trên màn hình)' : cellName(x, y));
 
   let cfg = { addr: '', code: '', level: 'mid', me: null, bubble: false, mode: 'acct', acct: null };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -1664,7 +1703,7 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
       const eng = document.getElementById('engine').textContent;
       const tail = kind === 'nhay'
         ? '\nself.onmessage=function(e){var d=e.data;var g=CaroEngine.fromMoves(d.size,d.strict,d.moves,d.walls);var l=g.nhay(d.p,{ms:d.ms,lastOpp:d.lastOpp,max:4});self.postMessage({id:d.id,list:l});};'
-        : '\nself.onmessage=function(e){var d=e.data;var g=CaroEngine.fromMoves(d.size,d.strict,d.moves,d.walls);var m=g.bestMove(d.p,{ms:d.ms,maxDepth:d.depth});m.id=d.id;self.postMessage(m);};';
+        : '\nself.onmessage=function(e){var d=e.data;var g=CaroEngine.fromMoves(d.size,d.strict,d.moves,d.walls);var m=g.bestMove(d.p,{ms:d.ms,maxDepth:d.depth,include:d.include});m.id=d.id;self.postMessage(m);};';
       return new Worker(URL.createObjectURL(new Blob([eng + tail], { type: 'text/javascript' })));
     } catch (e) { return null; }
   }
@@ -1704,45 +1743,57 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
       if (mine.length) return !mine.includes(cell); // đang có nước thắng ngay: phải đi nước đó
       const theirs = g.winningCells(3 - p);
       if (theirs.length) return !theirs.includes(cell); // phải chặn
-      const open = CaroEngine.fromMoves(size, strict, moves); // cùng thế nhưng KHÔNG có ô cấm
-      const a = open.cellScore(cell, p);
-      if (a > 0 && g.cellScore(cell, p) < a * 0.4) return true; // giá trị nước đi này chủ yếu nhờ dây đã chết
       return g.unsafeAfter(p, cell, 250);
     } catch (e) { return false; }
   }
-  function think(size, strict, moves, p, cb, walls) {
+  function think(size, strict, moves, p, cb, walls, blocked) {
     const lv = LEVELS[cfg.level] || LEVELS.mid;
     const id = ++reqId;
     const done = (r) => { if (id === reqId) cb(r); };
+    const finishRapfi = (r) => {
+      const alts = [{ x: r.x, y: r.y }];
+      try {
+        const g = CaroEngine.fromMoves(size, strict, moves, walls);
+        for (const [c] of g.candidates(p, 8)) { const ax = c % size, ay = (c / size) | 0; if (!(ax === r.x && ay === r.y) && !(blocked && blocked.has(c)) && alts.length < 4) alts.push({ x: ax, y: ay }); }
+      } catch (e) {}
+      r.alts = alts;
+      done(r);
+    };
     if (window.RapfiBridge && RapfiBridge.usable(strict)) {
-      RapfiBridge.think({ size, moves: moves.map((m) => ({ x: m[0], y: m[1], p: m[2] })), me: p, ms: lv.ms }, (err, r) => {
-        if (id !== reqId) return;
-        if (err || !r) { thinkJs(id, size, strict, moves, p, lv, done, walls); return; }
-        // Bàn có ô cấm: Rapfi không biết ô cấm chặn cả hai bên -> kiểm tra gợi ý bằng bộ não nội bộ (hiểu ô cấm).
-        // Gợi ý bị loại nếu: bỏ lỡ nước thắng/chặn thắng, dựa vào dây đã chết vì ô cấm, hoặc để đối thủ ép thắng.
-        if (walls && walls.length && rapfiRejected(size, strict, moves, p, r, walls)) { thinkJs(id, size, strict, moves, p, lv, done, walls); return; }
-        if (walls && walls.length) r.checked = true;
-        const alts = [{ x: r.x, y: r.y }];
-        try {
-          const g = CaroEngine.fromMoves(size, strict, moves, walls);
-          for (const [c] of g.candidates(p, 6)) { const ax = c % size, ay = (c / size) | 0; if (!(ax === r.x && ay === r.y) && alts.length < 4) alts.push({ x: ax, y: ay }); }
-        } catch (e) {}
-        r.alts = alts;
-        done(r);
-      });
+      // Bản 3.4: LUÔN dùng Rapfi (bộ não mạnh). Ô bị cấm (O cấm 1 ô) và ô cấm 3-3/4-4 của X được báo cho Rapfi như "quân đối thủ" ->
+      // Rapfi không đi vào đó, không dựng dây đi qua đó. Trước đây gợi ý bị loại và thay bằng bộ não nội bộ (yếu hơn) trong >50% nước.
+      const extra = ((walls || []).map((c) => ({ x: c % size, y: (c / size) | 0 })));
+      let tries = 0;
+      const ask = (ms) => {
+        RapfiBridge.think({ size, moves: moves.map((m) => ({ x: m[0], y: m[1], p: m[2] })), me: p, ms, extra }, (err, r) => {
+          if (id !== reqId) return;
+          if (err || !r) { thinkJs(id, size, strict, moves, p, lv, done, walls); return; }
+          if (blocked && blocked.has(r.y * size + r.x)) { // gợi ý rơi vào ô tôi không được đi: coi ô đó là "chết" và hỏi Rapfi lại
+            if (tries++ < 3) { extra.push({ x: r.x, y: r.y }); ask(Math.min(ms, 900)); return; }
+            thinkJs(id, size, strict, moves, p, lv, done, walls); return;
+          }
+          // Chỉ kiểm tra chiến thuật rất cơ bản (bỏ lỡ nước thắng ngay / không chặn nước thắng ngay / để đối thủ ép thắng)
+          if (walls && walls.length) {
+            if (rapfiRejected(size, strict, moves, p, r, walls)) { thinkJs(id, size, strict, moves, p, lv, done, walls); return; }
+            r.checked = true;
+          }
+          finishRapfi(r);
+        });
+      };
+      ask(lv.ms);
       return;
     }
     thinkJs(id, size, strict, moves, p, lv, done, walls);
   }
-  function thinkJs(id, size, strict, moves, p, lv, done, walls) {
-    const payload = { id, size, strict, moves, p, ms: lv.ms, depth: lv.depth, walls: walls || [] };
+  function thinkJs(id, size, strict, moves, p, lv, done, walls, include) {
+    const payload = { id, size, strict, moves, p, ms: lv.ms, depth: lv.depth, walls: walls || [], include: include || [] };
     if (worker === null) worker = makeWorker('best') || false;
     if (worker) {
       worker.onmessage = (e) => { if (e.data.id === id) done(e.data); };
-      worker.onerror = () => { worker = false; setTimeout(() => thinkJs(id, size, strict, moves, p, lv, done, walls), 0); };
+      worker.onerror = () => { worker = false; setTimeout(() => thinkJs(id, size, strict, moves, p, lv, done, walls, include), 0); };
       worker.postMessage(payload);
     } else {
-      setTimeout(() => done(CaroEngine.fromMoves(size, strict, moves, walls).bestMove(p, { ms: lv.ms, maxDepth: lv.depth })), 30);
+      setTimeout(() => done(CaroEngine.fromMoves(size, strict, moves, walls).bestMove(p, { ms: lv.ms, maxDepth: lv.depth, include })), 30);
     }
   }
   function runNhay(payload, cb) {
@@ -1798,7 +1849,7 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
           mine.nhay.list = list.filter((k) => !(k.x === mine.x && k.y === mine.y) && !blocked.has(k.y * size + k.x));
           render();
         });
-      }, walls);
+      }, walls, blocked);
     }
     render();
   }
@@ -1849,12 +1900,12 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
         const c = nh || hint.shown || hint;
         if (hint.ban) {
           big.className = 'big me';
-          big.textContent = '🚫 Bạn CẤM ô ' + cellName(c.x, c.y);
+          big.textContent = '🚫 Bạn CẤM ô ' + cellLong(c.x, c.y);
           sub.textContent = 'Đây là ô quân X muốn đi nhất. Gõ ô này vào bình luận để cấm, rồi gõ tiếp nước đi của bạn (cả hai bên đều không được đi vào ô cấm). Còn ' + Math.max(0, Math.ceil((st.turnEndsAt - Date.now()) / 1000)) + ' giây (ước tính).' + (hint.brain ? ' [🧠 ' + hint.brain + ']' : '');
           return;
         }
         big.className = 'big ' + (nh ? 'nhay' : 'me');
-        big.textContent = (nh ? '😜 Nhây: bạn đánh ô ' : '👉 Bạn đánh ô ') + cellName(c.x, c.y);
+        big.textContent = (nh ? '😜 Nhây: bạn đánh ô ' : '👉 Bạn đánh ô ') + cellLong(c.x, c.y);
         sub.textContent = (nh ? 'Máy đã kiểm tra: dù họ đáp thế nào bạn vẫn thắng.' : 'Gõ ô này vào bình luận để đánh. Còn ' + Math.max(0, Math.ceil((st.turnEndsAt - Date.now()) / 1000)) + ' giây (ước tính).') + (hint.brain ? ' [🧠 ' + hint.brain + ']' : '');
         return;
       }
@@ -2039,7 +2090,40 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
   function bubbleLabel() { $('lkBubble').textContent = '🫧 Bong bóng: ' + (cfg.bubble ? 'Bật' : 'Tắt'); }
 
   // ---------- khởi tạo ----------
+  // ---------- nút "Kiểm tra bộ não": cho Rapfi giải 3 thế cờ có đáp án rõ ràng để biết nó có chạy ĐÚNG trên điện thoại này không ----------
+  function runSelfTest() {
+    const out = $('lkTestOut');
+    const R = window.RapfiBridge;
+    if (!R || R.state !== 'ready') {
+      out.textContent = '❌ Rapfi (bộ não mạnh) CHƯA chạy: ' + (R ? (R.state === 'loading' ? 'đang tải, đợi vài giây rồi bấm lại.' : 'không chạy được' + (R.note ? ' (' + R.note + ')' : '') + '. App đang dùng bộ não nội bộ, yếu hơn nhiều.') : 'không có.');
+      return;
+    }
+    out.textContent = '⏳ Đang kiểm tra Rapfi…';
+    const P = (x, y, p) => ({ x, y, p });
+    const tests = [
+      { n: 'chặn ba mở', o: { size: 15, me: 1, moves: [P(7, 7, 2), P(3, 3, 1), P(8, 7, 2), P(3, 10, 1), P(9, 7, 2)] }, ok: (r) => r.y === 7 && (r.x === 6 || r.x === 10) },
+      { n: 'thắng ngay', o: { size: 15, me: 1, moves: [P(5, 5, 1), P(0, 0, 2), P(6, 5, 1), P(0, 2, 2), P(7, 5, 1), P(0, 4, 2), P(8, 5, 1), P(0, 6, 2)] }, ok: (r) => r.y === 5 && (r.x === 4 || r.x === 9) },
+      { n: 'chặn bốn', o: { size: 15, me: 2, moves: [P(5, 5, 1), P(0, 0, 2), P(6, 5, 1), P(0, 2, 2), P(7, 5, 1), P(0, 4, 2), P(8, 5, 1)] }, ok: (r) => r.y === 5 && (r.x === 4 || r.x === 9) },
+    ];
+    let i = 0, good = 0, total = 0;
+    const next = () => {
+      if (i >= tests.length) {
+        out.textContent = (good === tests.length ? '✅ Rapfi chạy ĐÚNG ' : '⚠ Rapfi chỉ đúng ') + good + '/' + tests.length + ' thế thử, trung bình ' + (total / tests.length / 1000).toFixed(1) + ' giây/nước. ' + (good === tests.length ? 'Gợi ý của app là bộ não mạnh.' : 'Có thể Rapfi chạy sai trên máy này, hãy báo mình.');
+        return;
+      }
+      const t = tests[i++];
+      const t0 = Date.now();
+      R.think(Object.assign({ ms: 600 }, t.o), (err, r) => {
+        total += Date.now() - t0;
+        if (!err && r && t.ok(r)) good++;
+        next();
+      });
+    };
+    next();
+  }
+
   function bind() {
+    $('lkTest').onclick = runSelfTest;
     $('lkAddr').value = cfg.addr;
     $('lkCode').value = cfg.code;
     $('lkLevel').value = cfg.level;

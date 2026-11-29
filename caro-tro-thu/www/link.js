@@ -15,6 +15,8 @@
     finished: 'Ván vừa kết thúc',
   };
   const cellName = (x, y) => String.fromCharCode(65 + x) + (y + 1);
+  // Game đang hiện toạ độ bằng 2 chữ cái (cột + hàng, A = hàng dưới cùng) thì ghi thêm cho dễ đối chiếu trên màn hình LIVE
+  const cellLong = (x, y) => (st && st.settings && st.settings.coordLetters ? cellName(x, y) + ' (= ' + String.fromCharCode(65 + x) + String.fromCharCode(65 + y) + ' trên màn hình)' : cellName(x, y));
 
   let cfg = { addr: '', code: '', level: 'mid', me: null, bubble: false, mode: 'acct', acct: null };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -253,14 +255,10 @@
       if (mine.length) return !mine.includes(cell); // đang có nước thắng ngay: phải đi nước đó
       const theirs = g.winningCells(3 - p);
       if (theirs.length) return !theirs.includes(cell); // phải chặn
-      const open = CaroEngine.fromMoves(size, strict, moves); // cùng thế nhưng KHÔNG có ô cấm
-      const a = open.cellScore(cell, p);
-      if (a > 0 && g.cellScore(cell, p) < a * 0.4) return true; // giá trị nước đi này chủ yếu nhờ dây đã chết
       return g.unsafeAfter(p, cell, 250);
     } catch (e) { return false; }
   }
-  const GATE_MARGIN = 150; // chênh điểm tối đa (nhỏ hơn 1 "ba mở" ~ 1600) giữa nước Rapfi và nước tốt nhất của bộ não nội bộ
-  function think(size, strict, moves, p, cb, walls) {
+  function think(size, strict, moves, p, cb, walls, blocked) {
     const lv = LEVELS[cfg.level] || LEVELS.mid;
     const id = ++reqId;
     const done = (r) => { if (id === reqId) cb(r); };
@@ -268,34 +266,33 @@
       const alts = [{ x: r.x, y: r.y }];
       try {
         const g = CaroEngine.fromMoves(size, strict, moves, walls);
-        for (const [c] of g.candidates(p, 6)) { const ax = c % size, ay = (c / size) | 0; if (!(ax === r.x && ay === r.y) && alts.length < 4) alts.push({ x: ax, y: ay }); }
+        for (const [c] of g.candidates(p, 8)) { const ax = c % size, ay = (c / size) | 0; if (!(ax === r.x && ay === r.y) && !(blocked && blocked.has(c)) && alts.length < 4) alts.push({ x: ax, y: ay }); }
       } catch (e) {}
       r.alts = alts;
       done(r);
     };
     if (window.RapfiBridge && RapfiBridge.usable(strict)) {
-      RapfiBridge.think({ size, moves: moves.map((m) => ({ x: m[0], y: m[1], p: m[2] })), me: p, ms: lv.ms }, (err, r) => {
-        if (id !== reqId) return;
-        if (err || !r) { thinkJs(id, size, strict, moves, p, lv, done, walls); return; }
-        // Bàn có ô cấm: Rapfi không biết ô cấm chặn cả hai bên -> kiểm tra gợi ý bằng bộ não nội bộ (hiểu ô cấm).
-        // Gợi ý bị loại nếu: bỏ lỡ nước thắng/chặn thắng, dựa vào dây đã chết vì ô cấm, hoặc để đối thủ ép thắng.
-        if (walls && walls.length && rapfiRejected(size, strict, moves, p, r, walls)) { thinkJs(id, size, strict, moves, p, lv, done, walls); return; }
-        if (walls && walls.length) {
-          // Rapfi không biết ô cấm nên hay dựng thế cần nối qua ô cấm. Bộ não nội bộ (hiểu ô cấm) tính cùng thế và chấm
-          // điểm CẢ nước của Rapfi: chỉ nhận nước Rapfi nếu không kém nước tốt nhất của bộ não nội bộ quá 1 mức "ba".
-          const rc = r.y * size + r.x;
-          thinkJs(id, size, strict, moves, p, { ms: Math.min(lv.ms, 1500), depth: lv.depth }, (m) => {
-            if (id !== reqId) return;
-            const c = m && m.cmp && m.cmp.inc && m.cmp.inc.find((q) => q.x === r.x && q.y === r.y);
-            const ok = !m || !m.cmp || !c || c.s >= m.cmp.best - GATE_MARGIN; // không chấm được -> tin Rapfi (đã qua kiểm tra cơ bản)
-            if (!ok) { m.why = m.why || 'tính nước'; m.walled = true; done(m); return; }
+      // Bản 3.4: LUÔN dùng Rapfi (bộ não mạnh). Ô bị cấm (O cấm 1 ô) và ô cấm 3-3/4-4 của X được báo cho Rapfi như "quân đối thủ" ->
+      // Rapfi không đi vào đó, không dựng dây đi qua đó. Trước đây gợi ý bị loại và thay bằng bộ não nội bộ (yếu hơn) trong >50% nước.
+      const extra = ((walls || []).map((c) => ({ x: c % size, y: (c / size) | 0 })));
+      let tries = 0;
+      const ask = (ms) => {
+        RapfiBridge.think({ size, moves: moves.map((m) => ({ x: m[0], y: m[1], p: m[2] })), me: p, ms, extra }, (err, r) => {
+          if (id !== reqId) return;
+          if (err || !r) { thinkJs(id, size, strict, moves, p, lv, done, walls); return; }
+          if (blocked && blocked.has(r.y * size + r.x)) { // gợi ý rơi vào ô tôi không được đi: coi ô đó là "chết" và hỏi Rapfi lại
+            if (tries++ < 3) { extra.push({ x: r.x, y: r.y }); ask(Math.min(ms, 900)); return; }
+            thinkJs(id, size, strict, moves, p, lv, done, walls); return;
+          }
+          // Chỉ kiểm tra chiến thuật rất cơ bản (bỏ lỡ nước thắng ngay / không chặn nước thắng ngay / để đối thủ ép thắng)
+          if (walls && walls.length) {
+            if (rapfiRejected(size, strict, moves, p, r, walls)) { thinkJs(id, size, strict, moves, p, lv, done, walls); return; }
             r.checked = true;
-            finishRapfi(r);
-          }, walls, [rc]);
-          return;
-        }
-        finishRapfi(r);
-      });
+          }
+          finishRapfi(r);
+        });
+      };
+      ask(lv.ms);
       return;
     }
     thinkJs(id, size, strict, moves, p, lv, done, walls);
@@ -364,7 +361,7 @@
           mine.nhay.list = list.filter((k) => !(k.x === mine.x && k.y === mine.y) && !blocked.has(k.y * size + k.x));
           render();
         });
-      }, walls);
+      }, walls, blocked);
     }
     render();
   }
@@ -415,12 +412,12 @@
         const c = nh || hint.shown || hint;
         if (hint.ban) {
           big.className = 'big me';
-          big.textContent = '🚫 Bạn CẤM ô ' + cellName(c.x, c.y);
+          big.textContent = '🚫 Bạn CẤM ô ' + cellLong(c.x, c.y);
           sub.textContent = 'Đây là ô quân X muốn đi nhất. Gõ ô này vào bình luận để cấm, rồi gõ tiếp nước đi của bạn (cả hai bên đều không được đi vào ô cấm). Còn ' + Math.max(0, Math.ceil((st.turnEndsAt - Date.now()) / 1000)) + ' giây (ước tính).' + (hint.brain ? ' [🧠 ' + hint.brain + ']' : '');
           return;
         }
         big.className = 'big ' + (nh ? 'nhay' : 'me');
-        big.textContent = (nh ? '😜 Nhây: bạn đánh ô ' : '👉 Bạn đánh ô ') + cellName(c.x, c.y);
+        big.textContent = (nh ? '😜 Nhây: bạn đánh ô ' : '👉 Bạn đánh ô ') + cellLong(c.x, c.y);
         sub.textContent = (nh ? 'Máy đã kiểm tra: dù họ đáp thế nào bạn vẫn thắng.' : 'Gõ ô này vào bình luận để đánh. Còn ' + Math.max(0, Math.ceil((st.turnEndsAt - Date.now()) / 1000)) + ' giây (ước tính).') + (hint.brain ? ' [🧠 ' + hint.brain + ']' : '');
         return;
       }
@@ -605,7 +602,40 @@
   function bubbleLabel() { $('lkBubble').textContent = '🫧 Bong bóng: ' + (cfg.bubble ? 'Bật' : 'Tắt'); }
 
   // ---------- khởi tạo ----------
+  // ---------- nút "Kiểm tra bộ não": cho Rapfi giải 3 thế cờ có đáp án rõ ràng để biết nó có chạy ĐÚNG trên điện thoại này không ----------
+  function runSelfTest() {
+    const out = $('lkTestOut');
+    const R = window.RapfiBridge;
+    if (!R || R.state !== 'ready') {
+      out.textContent = '❌ Rapfi (bộ não mạnh) CHƯA chạy: ' + (R ? (R.state === 'loading' ? 'đang tải, đợi vài giây rồi bấm lại.' : 'không chạy được' + (R.note ? ' (' + R.note + ')' : '') + '. App đang dùng bộ não nội bộ, yếu hơn nhiều.') : 'không có.');
+      return;
+    }
+    out.textContent = '⏳ Đang kiểm tra Rapfi…';
+    const P = (x, y, p) => ({ x, y, p });
+    const tests = [
+      { n: 'chặn ba mở', o: { size: 15, me: 1, moves: [P(7, 7, 2), P(3, 3, 1), P(8, 7, 2), P(3, 10, 1), P(9, 7, 2)] }, ok: (r) => r.y === 7 && (r.x === 6 || r.x === 10) },
+      { n: 'thắng ngay', o: { size: 15, me: 1, moves: [P(5, 5, 1), P(0, 0, 2), P(6, 5, 1), P(0, 2, 2), P(7, 5, 1), P(0, 4, 2), P(8, 5, 1), P(0, 6, 2)] }, ok: (r) => r.y === 5 && (r.x === 4 || r.x === 9) },
+      { n: 'chặn bốn', o: { size: 15, me: 2, moves: [P(5, 5, 1), P(0, 0, 2), P(6, 5, 1), P(0, 2, 2), P(7, 5, 1), P(0, 4, 2), P(8, 5, 1)] }, ok: (r) => r.y === 5 && (r.x === 4 || r.x === 9) },
+    ];
+    let i = 0, good = 0, total = 0;
+    const next = () => {
+      if (i >= tests.length) {
+        out.textContent = (good === tests.length ? '✅ Rapfi chạy ĐÚNG ' : '⚠ Rapfi chỉ đúng ') + good + '/' + tests.length + ' thế thử, trung bình ' + (total / tests.length / 1000).toFixed(1) + ' giây/nước. ' + (good === tests.length ? 'Gợi ý của app là bộ não mạnh.' : 'Có thể Rapfi chạy sai trên máy này, hãy báo mình.');
+        return;
+      }
+      const t = tests[i++];
+      const t0 = Date.now();
+      R.think(Object.assign({ ms: 600 }, t.o), (err, r) => {
+        total += Date.now() - t0;
+        if (!err && r && t.ok(r)) good++;
+        next();
+      });
+    };
+    next();
+  }
+
   function bind() {
+    $('lkTest').onclick = runSelfTest;
     $('lkAddr').value = cfg.addr;
     $('lkCode').value = cfg.code;
     $('lkLevel').value = cfg.level;
