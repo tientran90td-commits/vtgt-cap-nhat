@@ -21,6 +21,7 @@ import { farmOn, farmBody, renderFarm } from './farm.js';
 import { setFrame, renderRankBoard } from './rank.js';
 import { Announcer } from './announce.js';
 import { RankUp } from './rankup.js';
+import { BoardAnim } from './board-anim.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -30,6 +31,7 @@ const forceMuted = params.has('mute');
 
 const stage = $('stage');
 const boardView = new BoardView($('board'), 15);
+const boardAnim = new BoardAnim($('boardBox')); // thu / mở bàn cờ khi hết ván và bắt đầu ván (board-anim.js)
 let scene;
 try {
   scene = new Scene3D($('three'), 15);
@@ -605,6 +607,7 @@ function frame(t) {
     const now = director.nowServer();
     const eff = director.effPhase;
     renderRankBoard(state, avatarSrc);
+    boardAnim.tick(!(state.settings && state.settings.boardAnim === false), eff, state.gameNo, state.phaseEndsAt - now);
     renderPlayers(state, eff, now);
     renderHint(state, eff, now);
     renderOverlay(state, eff, now);

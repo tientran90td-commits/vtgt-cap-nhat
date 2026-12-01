@@ -464,3 +464,8 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Co file trong thu muc music thi game phat FILE (xao tron, het bai tu sang bai khac khong lap bai vua nghe, nut "Doi bai nhac" nhay bai ke). Xoa het file thi tro lai nhac chill tu tao ban 63.
 - Muon them bai: bo them file mp3/ogg/wav/m4a vao thu muc music. Chi dung nhac CC0 / co giay phep; nhac Pixabay chi de tren may ban, KHONG dua len GitHub cong khai.
 - Da chinh 5 bai to bang nhau. Ban goc mono nen nghe hoi "phang" hon nhac stereo.
+
+=== BAN 65: BAN CO THU / MO KHI HET VAN VA BAT DAU VAN ===
+- Bang co chinh tren man hinh LIVE bay gio co hoat anh de bot tinh: cuoi man hinh ket qua (con khoang 0,75 giay) ban co xoay nhe, co nho dan roi mo di; sang buoc ke (chon nguoi / xac nhan / tung xu) va luc van bat dau thi ban co bung ra tu giua, nay nhe roi vao cho.
+- Tat/bat trong bang dieu khien, muc "Ban co thu lai khi het van va mo ra khi bat dau van" (mac dinh BAT). May bat che do giam chuyen dong thi tu dong khong dien.
+- Chi lam o ban co 2D phia tren (file public/board-anim.js). Ban co 3D tren ban trong canh khong doi. Muon doi thoi gian / kieu thu mo: sua 2 dong CLOSE va OPEN dau file board-anim.js.
