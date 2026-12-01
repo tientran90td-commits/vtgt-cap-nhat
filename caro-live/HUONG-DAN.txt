@@ -469,3 +469,8 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Bang co chinh tren man hinh LIVE bay gio co hoat anh de bot tinh: cuoi man hinh ket qua (con khoang 0,75 giay) ban co xoay nhe, co nho dan roi mo di; sang buoc ke (chon nguoi / xac nhan / tung xu) va luc van bat dau thi ban co bung ra tu giua, nay nhe roi vao cho.
 - Tat/bat trong bang dieu khien, muc "Ban co thu lai khi het van va mo ra khi bat dau van" (mac dinh BAT). May bat che do giam chuyen dong thi tu dong khong dien.
 - Chi lam o ban co 2D phia tren (file public/board-anim.js). Ban co 3D tren ban trong canh khong doi. Muon doi thoi gian / kieu thu mo: sua 2 dong CLOSE va OPEN dau file board-anim.js.
+
+=== BAN 66: THEM 17 BAI NHAC NHIEU THE LOAI (CC0) ===
+- Tong cong thu muc public/music gio co 22 bai nhac that, deu CC0 (dung thuong mai duoc): lofi, nhac game 90s/2000s (thi tran, quan ca phe), dua xe dien tu soi dong, ambient khong gian, nhac phieu luu dien anh, piano. Danh sach + nguon: public/music/NGUON-NHAC.txt.
+- Game xao tron ca 22 bai, het bai tu sang bai khac khong lap bai vua nghe, nut "Doi bai nhac" nhay bai ke. Ten bai dang phat hien o goc man hinh.
+- Neu thay chi lap 1 bai: mo thu muc public\music tren may ban va xem co dung 22 file .ogg khong. Bam "Cap nhat" trong bang dieu khien de tai du file moi. Muon bo bai nao thi xoa file do.

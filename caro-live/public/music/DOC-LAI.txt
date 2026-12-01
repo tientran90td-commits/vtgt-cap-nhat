@@ -8,5 +8,5 @@ Khong dung file nen khong dinh ban quyen. File: public/music-chill.js
 Muon dung nhac that: bo file mp3/ogg/wav/m4a vao thu muc nay (nhac CC0 hoac nhac ban co giay phep; xem HUONG-DAN muc ban 62 (nguon goi y) de biet nguon goi y).
 Nhac can ghi credit (CC-BY, itch.io...): ghi ten bai + tac gia vao phan mo ta LIVE. Nhac Pixabay / DOVA-SYNDROME chi de tren may ban, KHONG dua len GitHub cong khai.
 
-HIEN TAI thu muc nay CO 5 bai lofi CC0 (HoliznaCC0 - Winter Lofi, xem NGUON-NHAC.txt) nen game phat 5 bai nay (xao tron, het bai tu sang bai khac, nut "Doi bai nhac" nhay bai ke).
+HIEN TAI thu muc nay CO 22 bai nhac CC0 nhieu the loai (5 bai lofi HoliznaCC0 + 15 bai John Oestmann: nhac game 90s, dua xe dien tu, ambient, dien anh + 2 bai Holizna khac; xem NGUON-NHAC.txt). Truoc do la 5 bai lofi CC0 (HoliznaCC0 - Winter Lofi, xem NGUON-NHAC.txt) nen game phat cac bai nay (xao tron, het bai tu sang bai khac, nut "Doi bai nhac" nhay bai ke).
 Muon dung lai nhac chill tu tao: xoa het file .ogg / .mp3 trong thu muc nay.

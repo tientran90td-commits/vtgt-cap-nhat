@@ -10,3 +10,18 @@ NGUON NHAC TRONG THU MUC NAY
 
 Luu y TikTok LIVE: CC0 la ban quyen da duoc tac gia buong het, nhung he thong tu dong cua TikTok van co the nhan nham.
 Neu bi bao, xoa cac file .ogg trong thu muc nay thi game tu phat lai nhac chill tu tao (khong co file nao).
+
+===== BAN 66: THEM 17 BAI NHIEU THE LOAI (deu CC0) =====
+Tat ca la CC0 1.0 (cong cong, dung thuong mai duoc, khong bat buoc ghi credit). Da chinh to bang nhau (-18 LUFS), doi sang ogg.
+Nguon tai ve: cac kho nhac Minetest tren GitHub, ghi ro giay phep CC0:
+  https://github.com/C-C-Minetest-Server/phonograph_album_john_oestmann   (tac gia John Oestmann, "released under CC0"; https://johnoestmannmusic.com)
+  https://github.com/C-C-Minetest-Server/phonograph_albumm_holiznacc0     (HoliznaCC0, album "Background Music")
+
+John Oestmann (file bat dau bang "JO - "):
+  Nhac game 90s/2000s (thi tran, quan ca phe, cau lac bo truong hoc): Henri's Tiny Cafe, Salanth Town Gardens, Fuchsia Road, Mountain Town of Urnh, Cedarwood High Clubrooms
+  Nhac dua xe dien tu soi dong: The Vastness Race, Orange Avenue, Septr
+  Ambient / khong gian: Windsweep Pillar, Radio Tower of Orphenn, Bacchus Empty Comet, Deadlands Forest Shrine
+  Phieu luu / phuong tien dien anh: Lake Aria, Sun Cave Village, Skypole Gorge
+HoliznaCC0: Spring on the Horizon (piano), A Small Town on Pluto
+(Cac bai goc la mono, ban nay doi sang stereo gia nen nghe hoi "phang" hon nhac stereo that.)
+Luu y: CC0 la tac gia buong ban quyen, nhung he thong tu dong cua TikTok van co the nhan nham. Muon bo bai nao thi xoa file do trong thu muc nay.
