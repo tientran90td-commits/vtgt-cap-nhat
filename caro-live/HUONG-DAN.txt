@@ -474,3 +474,11 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Tong cong thu muc public/music gio co 22 bai nhac that, deu CC0 (dung thuong mai duoc): lofi, nhac game 90s/2000s (thi tran, quan ca phe), dua xe dien tu soi dong, ambient khong gian, nhac phieu luu dien anh, piano. Danh sach + nguon: public/music/NGUON-NHAC.txt.
 - Game xao tron ca 22 bai, het bai tu sang bai khac khong lap bai vua nghe, nut "Doi bai nhac" nhay bai ke. Ten bai dang phat hien o goc man hinh.
 - Neu thay chi lap 1 bai: mo thu muc public\music tren may ban va xem co dung 22 file .ogg khong. Bam "Cap nhat" trong bang dieu khien de tai du file moi. Muon bo bai nao thi xoa file do.
+
+=== BAN 67: DUNG NHAC CUA BAN, BO NHAC CAI SAN ===
+- Game khong con kem 22 bai nhac cua ban 66. Nhac cua ban bo vao thu muc  data\nhac-cua-toi  (game tu tao thu muc nay; bam Cap nhat khong xoa no).
+- Co nhac trong thu muc do thi game CHI phat nhac do (xao tron, het bai tu sang bai). Thu muc trong thi dung nhac tu tao.
+- Ten file hien ra la ten bai, nen doi ten cho ngan gon (vi du  Nhac chill.mp3).
+- File dai (mix 1 tieng): nut "Doi bai nhac" nhay toi doan sau khoang 4-6 phut.
+- Cac file .ogg cu o public\music (neu con tu ban 66) co the xoa; chung khong con duoc dung khi da co nhac o data\nhac-cua-toi.
+- Chi dung nhac ban co quyen phat tren LIVE.

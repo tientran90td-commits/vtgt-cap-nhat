@@ -26,8 +26,16 @@ export class Music {
 
   /** Đổi bài ngay (nút "Đổi bài"). Nhạc tự tạo: bài cũ nhỏ dần, bài mới vào. Nhạc file: nhảy sang file kế. */
   nextPiece() {
-    if (this.mode === 'files' && this.audio) this.nextTrack();
-    else if (this.chill) this.chill.nextPiece();
+    if (this.mode === 'files' && this.audio) {
+      // file dài (bản mix cả tiếng): "Đổi bài" nhảy tới đoạn sau khoảng 4-6 phút thay vì phát lại từ đầu
+      const d = this.audio.duration;
+      if (d > 1200 && isFinite(d)) {
+        const t = this.audio.currentTime + 240 + Math.random() * 120;
+        this.audio.currentTime = t < d - 30 ? t : 0;
+        return;
+      }
+      this.nextTrack();
+    } else if (this.chill) this.chill.nextPiece();
   }
 
   /** Tên bài đang phát (nhạc tự tạo) - để hiện / kiểm tra. */

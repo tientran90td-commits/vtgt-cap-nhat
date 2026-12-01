@@ -80,15 +80,78 @@ function serveDemoAvatar(name, res) {
   res.end(svg);
 }
 
-function serveMusicList(res) {
-  let files = [];
+// Nhạc của bạn: bỏ file .mp3 vào thư mục data/nhac-cua-toi (cập nhật game không xóa thư mục này).
+// Có nhạc ở đó thì game CHỈ phát nhạc đó; không có thì phát thư mục public/music (nếu còn), rồi mới tới nhạc tự tạo.
+const MUSIC_RE = /\.(mp3|ogg|wav|m4a|aac)$/i;
+const MY_MUSIC = path.join(__dirname, '..', 'data', 'nhac-cua-toi');
+const BUILTIN_MUSIC = path.join(PUBLIC, 'music');
+try {
+  fs.mkdirSync(MY_MUSIC, { recursive: true });
+  const note = path.join(MY_MUSIC, 'DOC-LAI.txt');
+  if (!fs.existsSync(note)) fs.writeFileSync(note, 'Bo file nhac (.mp3 .ogg .wav .m4a .aac) cua ban vao thu muc nay.\r\nCo nhac o day thi game CHI phat nhac o day (xao tron, het bai tu sang bai).\r\nThu muc nay khong bi xoa khi bam Cap nhat. Doi ten file cho ngan gon, vi ten file hien ra la ten bai.\r\nChi dung nhac ban co quyen phat tren LIVE.\r\n');
+} catch (e) {
+  /* không tạo được thư mục thì thôi */
+}
+function listMusic(dir) {
   try {
-    files = fs.readdirSync(path.join(PUBLIC, 'music')).filter((f) => /\.(mp3|ogg|wav|m4a|aac)$/i.test(f));
+    return fs.readdirSync(dir).filter((f) => MUSIC_RE.test(f));
   } catch (e) {
-    /* chưa có thư mục nhạc */
+    return [];
   }
+}
+function musicDir() {
+  return listMusic(MY_MUSIC).length ? MY_MUSIC : BUILTIN_MUSIC;
+}
+
+function serveMusicList(res) {
+  const files = listMusic(musicDir());
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(files));
+}
+
+/** Phát file nhạc theo từng đoạn (Range) để file dài vài chục MB vẫn tua được, không nạp cả file vào bộ nhớ. */
+function serveMusicFile(req, res, url) {
+  let name;
+  try {
+    name = decodeURIComponent(url.pathname.slice('/music/'.length));
+  } catch (e) {
+    res.writeHead(400);
+    return res.end('Bad request');
+  }
+  const dir = musicDir();
+  const file = path.join(dir, path.basename(name));
+  if (!MUSIC_RE.test(file)) {
+    res.writeHead(404);
+    return res.end('Not found');
+  }
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) {
+      res.writeHead(404);
+      return res.end('Not found');
+    }
+    const types = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac' };
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    let start = 0;
+    let end = st.size - 1;
+    if (m && (m[1] || m[2])) {
+      if (m[1]) start = Number(m[1]);
+      if (m[2]) end = m[1] ? Math.min(Number(m[2]), st.size - 1) : st.size - 1;
+      if (!m[1]) start = Math.max(0, st.size - Number(m[2]));
+    }
+    if (start > end || start >= st.size) {
+      res.writeHead(416, { 'Content-Range': 'bytes */' + st.size });
+      return res.end();
+    }
+    const partial = !!m;
+    res.writeHead(partial ? 206 : 200, {
+      'Content-Type': types[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'Accept-Ranges': 'bytes',
+      'Content-Length': end - start + 1,
+      'Cache-Control': 'no-store',
+      ...(partial ? { 'Content-Range': `bytes ${start}-${end}/${st.size}` } : {}),
+    });
+    fs.createReadStream(file, { start, end }).on('error', () => res.destroy()).pipe(res);
+  });
 }
 
 // ---------- thẻ "Kết nối app Caro Trợ Thủ" (chỉ cho trang trên chính máy này) ----------
@@ -120,6 +183,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/app-link')) return serveAppLink(req, res, url);
   if (url.pathname.startsWith('/remote') && remoteHttp.handle(req, res, url)) return;
   if (url.pathname === '/music-list') return serveMusicList(res);
+  if (url.pathname.startsWith('/music/')) return serveMusicFile(req, res, url);
   if (url.pathname.startsWith('/update/') && !applink.viaProxy(req) && updater.handle(req, res, url, { log })) return;
   if (url.pathname === '/viewers') {
     // chỉ trả cho trang chạy trên chính máy này

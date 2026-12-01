@@ -1,12 +1,7 @@
-Muon dung nhac rieng: bo file .mp3 / .ogg / .wav / .m4a vao thu muc nay (nen dung nhac khong ban quyen,
-vi TikTok co the tat tieng/chan live neu dung nhac co ban quyen).
-Co file -> game phat ngau nhien cac bai nay. Khong co file -> game tu phat nhac nen nhe tu tao.
-
-NHAC CHILL / LOFI TAP TRUNG TU TAO (mac dinh khi thu muc nay KHONG co file nhac): game tu tao nhac nen ngay trong trinh duyet
-(dan Rhodes, bass, trong lofi, pad, tieng dia than / tieng mua), 6 bai, het bai tu chuyen bai khac, co nut "Doi bai nhac" trong Bang dieu khien.
-Khong dung file nen khong dinh ban quyen. File: public/music-chill.js
-Muon dung nhac that: bo file mp3/ogg/wav/m4a vao thu muc nay (nhac CC0 hoac nhac ban co giay phep; xem HUONG-DAN muc ban 62 (nguon goi y) de biet nguon goi y).
-Nhac can ghi credit (CC-BY, itch.io...): ghi ten bai + tac gia vao phan mo ta LIVE. Nhac Pixabay / DOVA-SYNDROME chi de tren may ban, KHONG dua len GitHub cong khai.
-
-HIEN TAI thu muc nay CO 22 bai nhac CC0 nhieu the loai (5 bai lofi HoliznaCC0 + 15 bai John Oestmann: nhac game 90s, dua xe dien tu, ambient, dien anh + 2 bai Holizna khac; xem NGUON-NHAC.txt). Truoc do la 5 bai lofi CC0 (HoliznaCC0 - Winter Lofi, xem NGUON-NHAC.txt) nen game phat cac bai nay (xao tron, het bai tu sang bai khac, nut "Doi bai nhac" nhay bai ke).
-Muon dung lai nhac chill tu tao: xoa het file .ogg / .mp3 trong thu muc nay.
+BAN 67: GAME KHONG CON KEM SAN BAI NHAC NAO.
+Nhac cua ban de o thu muc:  data\nhac-cua-toi   (nam ngay trong thu muc game; game tu tao thu muc nay khi chay)
+- Bo file .mp3 / .ogg / .wav / .m4a / .aac vao do. Co nhac o do thi game CHI phat nhac do.
+- Cap nhat game khong xoa thu muc do.
+- Neu thu muc do trong thi game phat file trong thu muc nay (public\music); khong co nua thi dung nhac tu tao (6 doan lofi).
+- File dai (ban mix 1 tieng): nut "Doi bai nhac" nhay toi doan sau khoang 4-6 phut.
+Neu may ban con 22 file .ogg cu o public\music (tu ban 66) thi xoa het cung duoc; khi co nhac o data\nhac-cua-toi chung khong duoc dung.
