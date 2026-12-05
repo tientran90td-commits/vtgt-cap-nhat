@@ -10,8 +10,8 @@ android {
         applicationId 'com.caro.helper'
         minSdk 21
         targetSdk 34
-        versionCode 20
-        versionName '3.8'
+        versionCode 21
+        versionName '3.9'
     }
 
     // Ký bằng khoá CỐ ĐỊNH (trước đây mỗi lần dựng sinh khoá ngẫu nhiên nên không cài đè / cập nhật trong app được).

@@ -88,7 +88,7 @@
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('quá thời gian chờ')), 20000);
       const done = (r) => { clearTimeout(timer); resolve(r); };
-      if (window.AndroidNet) { const id = 'c' + ++netId; netWait[id] = done; try { window.AndroidNet.get(id, url); } catch (e) { clearTimeout(timer); reject(e); } return; }
+      if (window.AndroidNet) { const id = 1000000 + ++netId; netWait[id] = done; // cầu nối Java chỉ nhận số (int); dùng dải số riêng để không đụng phần Caro try { window.AndroidNet.get(id, url); } catch (e) { clearTimeout(timer); reject(e); } return; }
       fetch(url, { cache: 'no-store' }).then(async (r) => done({ status: r.status, text: await r.text() })).catch((e) => { clearTimeout(timer); reject(e); });
     });
   }
