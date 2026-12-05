@@ -1,6 +1,6 @@
 'use strict';
 /*
- * APP WINDOWS "CỜ VUA LIVE": cửa sổ điều khiển (shell.html) + chạy game bên trong (chép từ app Caro LIVE; Cờ Vua chưa có phần nối điện thoại).
+ * APP WINDOWS "CỜ VUA LIVE": cửa sổ điều khiển (shell.html) + chạy game bên trong + nối điện thoại qua tài khoản (chép từ app Caro LIVE).
  * Màn hình LIVE ưu tiên mở bằng Microsoft Edge (có giọng đọc tiếng Việt tự nhiên HoaiMy/NamMinh mà Electron không có).
  */
 const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron');
@@ -123,7 +123,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'shell.html'));
   win.on('close', (e) => {
     if (engine.state === 'off' || win.forceClose) return;
-    const c = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Tắt game và thoát', 'Ở lại'], defaultId: 1, cancelId: 1, title: 'Cờ Vua LIVE', message: 'Game đang chạy. Thoát app sẽ tắt game.' });
+    const c = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Tắt game và thoát', 'Ở lại'], defaultId: 1, cancelId: 1, title: 'Cờ Vua LIVE', message: 'Game đang chạy. Thoát app sẽ tắt game và ngắt kết nối điện thoại.' });
     if (c === 1) e.preventDefault();
   });
   win.on('closed', () => {
@@ -196,6 +196,7 @@ engine.on('state', (s) => send('engine', s));
 
 app.whenReady().then(() => {
   createWindow();
+  startRemotePolling();
 });
 app.on('before-quit', () => {
   if (win) win.forceClose = true;

@@ -42,19 +42,21 @@
     return '';
   }
 
-  async function derive(account, password) {
+  /** ns: tên game ('caro-live/v1/' mặc định = Caro LIVE; 'co-vua-live/v1/' = Cờ Vua LIVE), cùng tài khoản nhưng 2 game có hòm thư + mã riêng. */
+  async function derive(account, password, ns) {
+    const space = ns || 'caro-live/v1/';
     const bad = check(account, password);
     if (bad) throw new Error(bad);
     const base = await subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
     const bits = await subtle.deriveBits(
-      { name: 'PBKDF2', hash: 'SHA-256', iterations: ITER, salt: enc.encode('caro-live/v1/' + normAccount(account)) },
+      { name: 'PBKDF2', hash: 'SHA-256', iterations: ITER, salt: enc.encode(space + normAccount(account)) },
       base,
       96 * 8,
     );
     const u8 = new Uint8Array(bits);
     const keyBytes = u8.slice(64, 96);
     const key = await keyFrom(b64(keyBytes));
-    return { token: hex(u8.slice(0, 24)), topic: 'cl-' + hex(u8.slice(32, 48)), key, keyB64: b64(keyBytes) };
+    return { token: hex(u8.slice(0, 24)), topic: (space === 'caro-live/v1/' ? 'cl-' : 'cv-') + hex(u8.slice(32, 48)), key, keyB64: b64(keyBytes) };
   }
 
   /** Dựng lại khóa mã hóa từ chuỗi đã lưu (để máy tính không phải giữ mật khẩu). */

@@ -288,3 +288,9 @@ LOGO TEN KENH (MOI)
 - Giai nen, bam dup "Co Vua LIVE.exe". Khong can cai Node.js. Cua so app co: chon cach ket noi + ID TikTok, nut Bat dau / Dung, mo man hinh LIVE doc / ngang, bang dieu khien, nhat ky.
 - Chua co phan noi app dien thoai (Caro co, Co Vua chua co).
 - Khong chay cung luc voi app Caro LIVE (cung cong 3000).
+
+=== BAN 23: NOI APP TRO THU (STOCKFISH) TREN DIEN THOAI ===
+- App "Caro Tro Thu" (ban 3.7 tro len) co them tab "Co vua": goi y nuoc di bang Stockfish 19 (engine co vua manh nhat).
+- Noi qua Internet: app Windows Co Vua LIVE, the 3, nhap tai khoan + mat khau, bam "Bat ket noi". Tren dien thoai: tab Co vua -> Ket noi -> Tai khoan, nhap y het.
+  (Co the dung chung tai khoan voi Caro, 2 game van tach rieng.)
+- Noi qua WiFi: bang dieu khien -> the "Ket noi app Tro Thu" -> Bat ket noi qua WiFi, dong va mo lai game, nhap dia chi + ma 6 so vao app.

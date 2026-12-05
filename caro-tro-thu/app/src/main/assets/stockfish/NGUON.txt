@@ -1,0 +1,4 @@
+Stockfish 19 (ban "lite single-threaded" chay bang WebAssembly) - engine co vua ma nguon mo manh nhat.
+Ma nguon Stockfish: https://github.com/official-stockfish/Stockfish
+Ban WebAssembly: https://github.com/nmrugg/stockfish.js (npm "stockfish" 19.0.1), file stockfish-19-lite-single.js/.wasm, doi ten thanh sf.js/sf.wasm.
+Giay phep: GNU GPL v3 (xem Copying.txt). Ma nguon day du o 2 dia chi tren.

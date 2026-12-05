@@ -85,6 +85,51 @@
   </div>
 </div>
 
+<div id="viewChess" class="view">
+  <div id="ch">
+    <div class="lk-top"><span id="chChip" class="chip off">Chưa nối</span><span id="chPhase" class="mut"></span><button id="chSettings" class="small">⚙ Kết nối</button></div>
+    <div class="mode"><button id="chSrcLink" class="small primary">🎮 Nối game Cờ Vua LIVE</button><button id="chSrcMan" class="small">✍ Tự nhập</button></div>
+    <div id="chLinkBar">
+      <div class="lk-players">
+        <div id="chPX" class="pl"><img alt=""><div><div class="nm">Chưa có người</div><div class="rk">Trắng</div></div></div>
+        <div id="chPO" class="pl"><img alt=""><div><div class="nm">Chưa có người</div><div class="rk">Đen</div></div></div>
+      </div>
+      <div class="lk-me"><label>Tôi là <select id="chMe"></select></label></div>
+    </div>
+    <div id="chManBar" class="hidden lk-me">
+      <label>Tôi cầm <select id="chColor"><option value="w">Trắng (đi trước)</option><option value="b">Đen</option></select></label>
+      <label>Phong cấp <select id="chPromo"><option value="q">Hậu</option><option value="r">Xe</option><option value="b">Tượng</option><option value="n">Mã</option></select></label>
+    </div>
+    <div id="chStatus"><div id="chBig" class="big"></div><div id="chSub" class="sub"></div></div>
+    <div id="chWrap"><canvas id="chBoard"></canvas></div>
+    <div id="chActions">
+      <button id="chAlt">Gợi ý khác</button>
+      <button id="chUndo">↩ Lùi</button>
+      <button id="chNew">🔄 Ván mới</button>
+      <label class="lv">Mức nghĩ <select id="chLevel"><option value="fast">Nhanh (0,6 giây)</option><option value="mid">Vừa (1,5 giây)</option><option value="deep">Sâu (4 giây)</option></select></label>
+    </div>
+    <div id="chEngine" class="note"></div>
+  </div>
+  <div id="chConn" class="overlay hidden">
+    <div class="card">
+      <h2>🔗 Nối vào Cờ Vua LIVE</h2>
+      <div class="mode"><button id="chModeAcct" class="small primary">👤 Tài khoản</button><button id="chModeLan" class="small">🌐 Địa chỉ trực tiếp</button></div>
+      <div id="chAcctBox">
+        <div class="note">Nhập đúng tài khoản + mật khẩu bạn đặt ở thẻ 3 trong app <b>Cờ Vua LIVE</b> trên máy tính (có thể trùng tài khoản bên Caro, 2 game vẫn tách riêng).</div>
+        <label>Tài khoản<input id="chAcc" placeholder="tên tài khoản" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+        <label>Mật khẩu<input id="chPw" type="password" placeholder="mật khẩu (app không lưu mật khẩu)" autocomplete="off"></label>
+      </div>
+      <div id="chLanBox" class="hidden">
+        <div class="note">Dùng khi cùng WiFi/Tailscale. Xem địa chỉ + mã ở bảng điều khiển Cờ Vua, thẻ "Kết nối app Trợ Thủ".</div>
+        <label>Địa chỉ game<input id="chAddr" placeholder="192.168.1.5:3000" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+        <label>Mã kết nối (6 số)<input id="chCode" inputmode="numeric" maxlength="6" placeholder="123456"></label>
+      </div>
+      <div id="chConnMsg" class="note"></div>
+      <div class="row2"><button id="chGo" class="primary">Kết nối</button><button id="chConnClose">Đóng</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="viewPanel" class="view">
   <div id="pnNone" class="pad note">Chưa có địa chỉ game. Vào tab "Nối game" nhập địa chỉ trước, bảng điều khiển sẽ hiện ở đây.</div>
   <div id="pnWarn" class="pnwarn hidden"><span>Bảng điều khiển chưa nối được game (kiểm tra game đang chạy, đã bật WiFi, đúng mã 6 số).</span> <button id="pnReload">Tải lại</button></div>
@@ -96,6 +141,7 @@
   <button data-tab="viewLink" class="on">🎮 Nối game</button>
   <button data-tab="viewPanel">⚙ Điều khiển</button>
   <button data-tab="viewManual">✍ Tự nhập</button>
+  <button data-tab="viewChess">♞ Cờ vua</button>
 </nav>
 
 <script id="engine">/*ENGINE*/</script>
@@ -105,5 +151,9 @@
 <script>/*LINK*/</script>
 <script>/*TABS*/</script>
 <script>/*UPDATE*/</script>
+<script>/*CHESSLIB*/</script>
+<script>/*CHESSPIECES*/</script>
+<script>/*STOCKFISH*/</script>
+<script>/*CHESS*/</script>
 </body>
 </html>

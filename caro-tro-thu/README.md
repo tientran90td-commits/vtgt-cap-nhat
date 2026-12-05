@@ -51,6 +51,12 @@ Rapfi không biết ô cấm nên hay dựng thế cần nối qua ô đó (rồ
 bộ não nội bộ (hiểu ô cấm là tường) tính cùng thế và chấm điểm cả nước Rapfi gợi ý: nước nào kém nước tốt nhất của
 bộ não nội bộ quá một mức nhỏ thì bị loại, app đi nước của bộ não nội bộ. Không có ô cấm thì vẫn dùng thẳng Rapfi.
 
+## Bản 3.7: thêm tab ♞ Cờ vua
+- Bộ não: **Stockfish 19** (engine cờ vua mã nguồn mở mạnh nhất, bản WebAssembly "lite" ~1,8 MB nằm trong app, chạy không cần mạng). Nguồn: https://github.com/official-stockfish/Stockfish , https://github.com/nmrugg/stockfish.js (GPL-3, xem app/src/main/assets/stockfish/).
+- Nối game Cờ Vua LIVE: tài khoản + mật khẩu (thẻ 3 app Cờ Vua LIVE trên máy tính) hoặc địa chỉ WiFi + mã 6 số. Chọn "Tôi là" -> tới lượt bạn app vẽ mũi tên + ghi cách gõ (vd "53 37", "e2 e4", "mã f3"), "Gợi ý khác" xem 3 nước tốt nhất.
+- Tự nhập: chạm bàn cờ nhập nước của đối thủ ở ngoài, chọn mình cầm Trắng/Đen.
+- File riêng: www/chess-helper.js (giao diện), www/stockfish-bridge.js (bộ não), www/chess-pieces.js (vẽ quân), www/chess-lib.js (luật cờ, chess.js BSD-2). Phần Caro không đổi.
+
 ## Bản 3.6: tự cập nhật ngay trong app
 - Tab "Nối game", cuối trang: nút **🔄 Kiểm tra cập nhật**. Có bản mới thì nút đổi thành "⬆ Cập nhật lên X"; bấm một lần, app tự tải + hiện hộp Android hỏi cài đè. App cũng tự hỏi 1 lần sau khi mở.
 - Lần đầu Android hỏi quyền "Cho phép từ nguồn này" cho Caro Trợ Thủ: bật rồi bấm cập nhật lại.

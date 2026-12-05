@@ -86,6 +86,28 @@ function serveMusicList(res) {
   res.end(JSON.stringify(files));
 }
 
+// ---------- thẻ "Kết nối app Trợ Thủ" (chỉ cho trang trên chính máy này) ----------
+const applink = require('./applink');
+const remoteHttp = require('./remote-http');
+const { Remote } = require('./remote');
+function serveAppLink(req, res, url) {
+  const send = (code, obj) => {
+    res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(obj));
+  };
+  if (!applink.isLocalRequest(req)) return send(403, { ok: false });
+  if (url.pathname === '/app-link' && req.method === 'GET') return send(200, { ok: true, ...applink.info(config.port), listening: config.host });
+  if (url.pathname === '/app-link/wifi' && req.method === 'POST') {
+    applink.setWifi(url.searchParams.get('on') === '1');
+    return send(200, { ok: true, ...applink.info(config.port), listening: config.host, restart: true });
+  }
+  if (url.pathname === '/app-link/newcode' && req.method === 'POST') {
+    applink.newCode();
+    return send(200, { ok: true, ...applink.info(config.port), listening: config.host });
+  }
+  return send(404, { ok: false });
+}
+
 // ---------- HTTP ----------
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -93,12 +115,15 @@ const server = http.createServer((req, res) => {
   // --- ảnh đại diện TikTok (đi qua máy chủ để trình duyệt vẽ được lên hình 3D) ---
   if (url.pathname === '/avatar') return serveAvatar(url.searchParams.get('u'), res);
   if (url.pathname === '/demo-avatar') return serveDemoAvatar(url.searchParams.get('n'), res);
+  if (url.pathname.startsWith('/app-link')) return serveAppLink(req, res, url);
+  if (url.pathname.startsWith('/remote') && remoteHttp.handle(req, res, url)) return;
   if (url.pathname === '/music-list') return serveMusicList(res);
-  if (url.pathname.startsWith('/update/') && updater.handle(req, res, url, { log })) return;
+  if (url.pathname.startsWith('/update/') && !applink.viaProxy(req) && updater.handle(req, res, url, { log })) return;
   if (url.pathname === '/viewers') {
     // chỉ trả cho trang chạy trên chính máy này
     const host = String(req.headers.host || '').replace(/:\d+$/, '');
-    if (!['localhost', '127.0.0.1', '[::1]'].includes(host)) {
+    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(host) && !applink.viaProxy(req);
+    if (!localHost && !applink.allowHttpRemote(req, url)) {
       res.writeHead(403);
       return res.end('Forbidden');
     }
@@ -163,17 +188,8 @@ const server = http.createServer((req, res) => {
 });
 
 // ---------- WebSocket: đẩy trạng thái cho trang web ----------
-// Chỉ nhận kết nối từ trang chạy trên chính máy này (chặn trang web lạ gọi lệnh vào game)
-function originOk(origin) {
-  if (!origin) return true;
-  try {
-    const h = new URL(origin).hostname;
-    return h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
-  } catch (e) {
-    return false;
-  }
-}
-const wss = new WebSocketServer({ server, verifyClient: (info) => originOk(info.origin) });
+// Chỉ nhận kết nối từ trang trên chính máy này, hoặc app Trợ Thủ (máy khác phải có mã kết nối - xem src/applink.js)
+const wss = new WebSocketServer({ server, verifyClient: (info) => applink.allowWs(info) });
 let lastJson = '';
 let lastSent = 0;
 
@@ -190,7 +206,12 @@ function broadcast(force = false) {
   for (const c of wss.clients) if (c.readyState === 1) c.send(payload);
 }
 
-wss.on('connection', (ws) => {
+const remote = new Remote({ dataDir: path.join(__dirname, '..', 'data'), port: config.port, log });
+remoteHttp.attach(remote);
+remote.phones = () => [...wss.clients].filter((c) => c._remote && c.readyState === 1).length;
+
+wss.on('connection', (ws, req) => {
+  ws._remote = applink.viaProxy(req);
   ws.send(JSON.stringify(hub.getState()));
   ws.on('message', (data) => {
     try {
@@ -227,6 +248,7 @@ server.on('error', (e) => {
 });
 
 server.listen(config.port, config.host, () => {
+  remote.autostart().catch((e) => log('Không bật được xem từ xa:', e.message));
   console.log('');
   console.log('==============================================');
   console.log('  CỜ VUA LIVE v1.0 đã sẵn sàng!');

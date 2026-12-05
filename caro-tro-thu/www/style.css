@@ -76,3 +76,17 @@ input { font:inherit; padding:10px; border-radius:10px; border:0; background:#2a
 
 #upRow { margin-top:8px; } #upRow button { width:100%; }
 #upOut { margin-top:4px; }
+
+/* ---------- tab Cờ vua (chess-helper.js) ---------- */
+#ch { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+#ch .mode { display: flex; gap: 6px; }
+#ch .mode button { flex: 1; }
+#chWrap { display: flex; justify-content: center; }
+#chBoard { border-radius: 6px; box-shadow: 0 3px 14px rgba(0,0,0,.5); touch-action: manipulation; }
+#chStatus .big { font-size: 1.05rem; font-weight: 700; min-height: 1.4em; }
+#chStatus .big .cw { display: inline-block; background: #1e9cff; color: #fff; border-radius: 6px; padding: 1px 7px; margin: 1px 0; }
+#chStatus .sub { font-size: .85rem; opacity: .8; min-height: 1.1em; }
+#chActions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#chActions .lv { font-size: .85rem; }
+#chManBar { display: flex; gap: 10px; flex-wrap: wrap; }
+#ch .pl.turn { outline: 2px solid #ffd54a; border-radius: 8px; }
