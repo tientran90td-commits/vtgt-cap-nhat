@@ -42,6 +42,8 @@ module.exports = {
   variety: true, // nền động đổi mỗi ván + kiểu ngồi / trang phục + cử chỉ lúc chờ + hiệu ứng đi quân / thắng đổi kiểu (chống nhàm)
   farmOn: true, // CHẾ ĐỘ CÀY ĐIỂM (giống Caro): trong trận không tính điểm; hết trận có farmSeconds giây để khán giả cày điểm (bảng giữa màn hình), hết giờ chọn người lên bàn
   farmSeconds: 60, // độ dài khoảng cày điểm
+  tourSignupSeconds: 60, // GIẢI ĐẤU: số giây cày điểm để chọn người vào giải (mở giải ở bảng điều khiển, chọn 4/6/8 người)
+  tourBreakSeconds: 12, // GIẢI ĐẤU: số giây hiện sơ đồ nhánh giữa các trận
   giftPoints: true, // true = quà tặng được cộng điểm tương tác. false = quà chỉ để cảm ơn, không ảnh hưởng ai được chọn
   themeAuto: true, // mỗi ván đổi màu phòng + bàn cờ (chỉ 4 màu bàn thông dụng), tóc/áo 2 nhân vật (chống nhàm chán)
   // ===== LOGO TÊN KÊNH trên màn hình LIVE (đổi trong bảng điều khiển, không cần sửa file) =====

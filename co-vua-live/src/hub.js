@@ -168,6 +168,10 @@ class Hub {
       case 'reset':
         m.hardReset(now);
         return done({ ok: true });
+      case 'tourStart':
+        return done(m.startTour(msg.size, now));
+      case 'tourCancel':
+        return done(m.cancelTour(now));
       case 'startNow':
         return done(m.startNow(now));
       case 'skipTurn':

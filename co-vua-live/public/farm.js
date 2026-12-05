@@ -18,7 +18,8 @@ export function farmBody(s) {
 }
 
 export function renderFarm(s, now, $) {
-  const need = s.lobby ? s.lobby.need : 2;
+  const tour = (s.farm && s.farm.tour) || 0; // đang cày điểm chọn người vào GIẢI ĐẤU (N người)
+  const need = tour || (s.lobby ? s.lobby.need : 2);
   const left = Math.ceil((s.phaseEndsAt - now) / 1000);
   const waiting = s.lobby && s.lobby.waiting;
   const round = s.gameNo + ':' + s.phaseStartedAt;
@@ -37,13 +38,15 @@ export function renderFarm(s, now, $) {
     c.textContent = String(left);
     c.classList.remove('wait');
   }
-  $('farmFlash').textContent = `⏱ BẮT ĐẦU CÀY ĐIỂM · ${s.farm.secs || ''} GIÂY!`;
-  const key = JSON.stringify(s.top.map((u) => [u.id, u.points, u.name]));
+  $('farmFlash').textContent = tour ? `🏆 GIẢI ĐẤU ${tour} NGƯỜI · ${s.farm.secs || ''} GIÂY CÀY ĐIỂM!` : `⏱ BẮT ĐẦU CÀY ĐIỂM · ${s.farm.secs || ''} GIÂY!`;
+  const tag = document.querySelector('#ovFarm .farmTag');
+  if (tag) tag.textContent = tour ? `🏆 GIẢI ĐẤU · top ${tour} người nhiều điểm nhất vào giải` : '🔥 CÀY ĐIỂM · ai nhiều điểm nhất lên bàn';
+  const key = need + JSON.stringify(s.top.map((u) => [u.id, u.points, u.name]));
   if (key === lastKey) return;
   lastKey = key;
   const ol = $('farmList');
   ol.replaceChildren();
-  const rows = 6;
+  const rows = Math.max(6, tour);
   for (let i = 0; i < rows; i++) {
     const u = s.top[i];
     const li = document.createElement('li');

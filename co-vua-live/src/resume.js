@@ -17,7 +17,7 @@ const MAX_AGE_AUTO_MS = 2 * 60 * 1000; // lưu định kỳ (chỉ dùng khi b�
 const MAX_USERS = 3000;
 const AUTOSAVE_MS = 3000;
 
-const MATCH_PLAIN = ['entering', 'coinPlayers', 'coinSeats', 'gameNo', 'champion', 'booked', 'firstLobby', 'confirm', 'lastCommentAt', 'extraUsed', 'sel', 'hinted', 'phase', 'players', 'result', 'coin', 'waiting', 'lobbySecs', 'lobbyWarned', 'turn', 'timeouts', 'warned', 'rankUpInfo', 'rankDownInfo', 'signPulseUntil', 'feedList', 'feedSeq'];
+const MATCH_PLAIN = ['tour', 'tourQueued', 'entering', 'coinPlayers', 'coinSeats', 'gameNo', 'champion', 'booked', 'firstLobby', 'confirm', 'lastCommentAt', 'extraUsed', 'sel', 'hinted', 'phase', 'players', 'result', 'coin', 'waiting', 'lobbySecs', 'lobbyWarned', 'turn', 'timeouts', 'warned', 'rankUpInfo', 'rankDownInfo', 'signPulseUntil', 'feedList', 'feedSeq'];
 const MATCH_TIMES = ['phaseStartedAt', 'phaseEndsAt', 'turnStartedAt', 'turnEndsAt', 'signPulseUntil'];
 const MATCH_SETS = ['excludeNext', 'confirmFailed'];
 

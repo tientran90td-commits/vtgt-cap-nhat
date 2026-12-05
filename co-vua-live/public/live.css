@@ -222,3 +222,37 @@ body.nobg, body.nobg #stage { background: transparent; }
 .cav { width: 2.2rem; height: 2.2rem; border-radius: 50%; background-size: cover; background-position: center; border: 0.14rem solid #8a5a00; box-shadow: 0 0 0.3rem rgba(0, 0, 0, 0.45); }
 .cnm { font-weight: 800; font-size: 0.78rem; max-width: 5.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crim { position: absolute; left: 0; top: 0; backface-visibility: hidden; background: linear-gradient(90deg, #8e6100, #f0be2a 45%, #8e6100); }
+
+/* ---------- sơ đồ nhánh giải đấu (tournament.js) ---------- */
+#ovTour { background: rgba(8, 12, 26, 0.96); padding: 0.6rem 0.3rem; display: flex; flex-direction: column; }
+#ovTour .ttitle { font-weight: 900; font-size: 1.5rem; color: #ffd54a; text-align: center; letter-spacing: 0.05em; }
+#tourCount { text-align: center; font-weight: 800; font-size: 1.05rem; margin: 0.1rem 0 0.4rem; color: #fff; }
+#tourTree { flex: 1; display: flex; gap: 0.25rem; min-height: 0; }
+.tcol { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tcol.tchamp { flex: 0.8; }
+.thead { text-align: center; font-weight: 900; font-size: 0.85rem; color: #9fb4ff; margin-bottom: 0.3rem; text-transform: uppercase; }
+.tlist { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 0.3rem; }
+.tmatch { background: rgba(255, 255, 255, 0.07); border: 0.12rem solid rgba(255, 255, 255, 0.15); border-radius: 0.55rem; padding: 0.2rem; }
+.tmatch.cur { border-color: #ffd54a; box-shadow: 0 0 0.8rem rgba(255, 213, 74, 0.7); animation: tourPulse 1s ease-in-out infinite alternate; }
+.tmatch.bye { opacity: 0.75; }
+.tmatch.champ { border-color: #ffd54a; background: rgba(255, 213, 74, 0.14); }
+@keyframes tourPulse { to { box-shadow: 0 0 1.4rem rgba(255, 213, 74, 1); } }
+.tp { display: flex; align-items: center; gap: 0.3rem; padding: 0.12rem 0.15rem; min-width: 0; }
+.tav { position: relative; width: 2rem; height: 2rem; flex: 0 0 2rem; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #6a7cff, #ff7aa2); display: grid; place-items: center; }
+.tav img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tav .tini { font-weight: 900; font-size: 1rem; }
+.tav .tx { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 2rem; line-height: 1; color: #ff2a2a; text-shadow: 0 0 0.25rem #000, 0 0 0.25rem #000; background: rgba(0, 0, 0, 0.35); }
+.tname { font-weight: 800; font-size: 0.78rem; line-height: 1.05; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; flex: 1; min-width: 0; }
+.tseed { font-size: 0.62rem; font-weight: 800; color: #9fb4ff; }
+.tp.win .tav { box-shadow: 0 0 0 0.15rem #2ecc71; }
+.tp.win .tname { color: #8dffb8; }
+.tp.lose { opacity: 0.6; }
+.tp.lose .tname { text-decoration: line-through; color: #ff9a9a; }
+.tp.empty .tname, .tp.bye .tname { color: #8a93aa; font-style: italic; font-weight: 600; }
+.tnote { font-size: 0.7rem; text-align: center; color: #ffd54a; }
+.tchamp .tav { width: 2.6rem; height: 2.6rem; flex-basis: 2.6rem; box-shadow: 0 0 0 0.18rem #ffd54a; }
+.tchamp .tname { font-size: 0.95rem; color: #ffd54a; }
+#tourBadge { display: inline-block; margin-top: 0.15rem; padding: 0.1rem 0.6rem; border-radius: 1rem; background: rgba(255, 213, 74, 0.18); border: 0.1rem solid #ffd54a; color: #ffd54a; font-weight: 900; font-size: 0.9rem; }
+
+/* bỏ các dòng chữ chạy ở góc dưới bên trái (tung xu, tặng quà, nước đi…) theo yêu cầu */
+#feed { display: none !important; }

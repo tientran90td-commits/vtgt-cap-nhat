@@ -46,6 +46,13 @@
           <button id="btnForfeitO">🏳 Xử thua ĐEN</button>
           <button id="btnReset" class="danger">⟲ Ván mới</button>
         </div>
+        <div class="tourbox">
+          <b>🏆 Giải đấu loại trực tiếp</b>
+          <label>Số người <select id="tourSize"><option value="4">4 người (3 trận)</option><option value="6" selected>6 người (5 trận)</option><option value="8">8 người (7 trận)</option></select></label>
+          <button id="btnTour">🏆 Mở giải đấu</button>
+          <button id="btnTourCancel" class="danger">Hủy giải</button>
+          <div id="tourInfo" class="hint tiny">Mở giải: cày điểm 60 giây, N người nhiều điểm nhất vào giải (hạt giống theo điểm). Thua là bị loại, hòa thì đánh lại 1 ván (hòa tiếp: hạt giống cao hơn đi tiếp). Giữa các trận màn hình hiện sơ đồ nhánh. Đang có ván thì giải mở ngay sau ván đó.</div>
+        </div>
         <label class="demo">
           <input type="checkbox" id="demoToggle">
           <span><b>🧪 CHẠY DEMO</b> — khán giả ảo tự bình luận, thả tim, tặng quà (chỉ để xem thử, <b>KHÔNG bật khi đang LIVE thật</b>: tương tác giả vi phạm tiêu chuẩn TikTok)</span>

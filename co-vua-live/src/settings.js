@@ -7,7 +7,9 @@ const fs = require('fs');
 const path = require('path');
 
 const NUMBERS = {
-  farmSeconds: [10, 120], // chế độ cày điểm: số giây cày sau mỗi trận
+  farmSeconds: [10, 120],
+  tourSignupSeconds: [15, 180], // giải đấu: số giây cày điểm chọn người
+  tourBreakSeconds: [6, 60], // giải đấu: số giây xem sơ đồ nhánh giữa các trận // chế độ cày điểm: số giây cày sau mỗi trận
   lobbySeconds: [5, 300],
   nextLobbySeconds: [3, 300],
   coinSeconds: [4, 20],
