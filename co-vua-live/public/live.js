@@ -7,6 +7,7 @@ import { Scene3D, NullScene } from './scene3d.js';
 import { Director } from './director.js';
 import { BoardView } from './board.js';
 import { BoardAnim } from './board-anim.js';
+import { Tutorial } from './tutorial.js';
 import { Voice } from './voice.js';
 import { Sfx } from './sfx.js';
 import { Music } from './music.js';
@@ -26,6 +27,7 @@ const forceMuted = params.has('mute');
 
 const stage = $('stage');
 const boardView = new BoardView($('board'), 8);
+const tutorial = new Tutorial($('sceneWrap')); // đoạn hướng dẫn cách đi quân mỗi ván (tutorial.js)
 const boardAnim = new BoardAnim($('boardBox')); // thu / mở bàn cờ khi hết ván và bắt đầu ván (board-anim.js, chép từ Caro)
 let scene;
 try {
@@ -596,6 +598,7 @@ function frame(t) {
     const eff = director.effPhase;
     renderRankBoard(state, avatarSrc);
     reloadCheck(state, eff);
+    tutorial.tick(S.tutorialOn !== false, state, S.squareNumbers === true);
     boardAnim.tick(S.boardAnim !== false, eff, state.gameNo, state.phaseEndsAt - now);
     renderPlayers(state, eff, now);
     renderHint(state, eff, now);

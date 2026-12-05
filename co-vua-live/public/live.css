@@ -193,3 +193,23 @@ body.nobg, body.nobg #stage { background: transparent; }
 #promo.hidden { display: none; }
 #promo.show { animation: promoIn 0.45s ease-out both; }
 @keyframes promoIn { from { transform: translate(-50%, 1.2rem); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+/* ---------- đoạn hướng dẫn cách đi quân mỗi ván (tutorial.js) ---------- */
+#tutorial { position: absolute; left: 50%; top: 0.6rem; transform: translateX(-50%); width: 22rem; z-index: 6;
+  background: rgba(12, 18, 34, 0.93); border: 2px solid #ffd54a; border-radius: 0.9rem; padding: 0.5rem 0.7rem 0.6rem;
+  box-shadow: 0 0.4rem 1.4rem rgba(0, 0, 0, 0.6); text-align: center; pointer-events: none; }
+#tutorial header { font-weight: 900; font-size: 1rem; color: #ffd54a; letter-spacing: 0.06em; }
+#tutorial .tt { font-weight: 800; font-size: 1.05rem; margin: 0.15rem 0 0.35rem; min-height: 1.3rem; }
+#tutorial canvas { width: 100%; display: block; border-radius: 0.35rem; }
+#tutorial .cm { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.45rem; background: rgba(255,255,255,0.1);
+  border-radius: 1.2rem; padding: 0.3rem 0.7rem; text-align: left; transition: background 0.2s; }
+#tutorial .cm.sent { background: rgba(46, 204, 113, 0.28); }
+#tutorial .cm img { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: linear-gradient(135deg, #ff7aa2, #6aa8ff); }
+#tutorial .cm .nm { font-weight: 800; color: #9fb0d6; font-size: 0.9rem; }
+#tutorial .cm .tx { font-weight: 900; font-size: 1.35rem; color: #fff; letter-spacing: 0.04em; }
+#tutorial .cm .caret { width: 2px; height: 1.2rem; background: #fff; animation: ttBlink 0.8s steps(1) infinite; }
+#tutorial .cm.sent .caret { display: none; }
+#tutorial .dots { margin-top: 0.35rem; display: flex; gap: 0.3rem; justify-content: center; }
+#tutorial .dots b { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: rgba(255,255,255,0.3); }
+#tutorial .dots b.on { background: #ffd54a; }
+@keyframes ttBlink { 50% { opacity: 0; } }

@@ -313,3 +313,9 @@ LOGO TEN KENH (MOI)
 - Ngon tay la khoi lien co do thuon, do bong tron 2 ben, khop dot co nep nhan + dom sang, mong tay bong nhe.
 - Ngon tro + ngon cai kep quan, ngon giua nam sat ngon tro, ngon ap ut + ngon ut co ben duoi; mu ban tay che goc ngon nhu tay that.
 - Bong do nhat hon, tay ao co nep vai.
+
+=== BAN 27: DOAN HUONG DAN CACH DI QUAN MOI VAN ===
+- Dau moi van (luc tung dong xu) hien 1 doan ~11 giay o khung canh 3D, giong clip ngan:
+  1 binh luan duoc go ra tung chu -> ban co mini sang o di (do) roi o den (xanh) -> quan truot sang o moi -> dau tick.
+  Cac canh: go SO O "53 37" (khi bat So o) -> go "e2 e4" -> go "ma f3" -> meo them @ khi binh luan bi an "@@53 37".
+- Tat/bat: bang dieu khien, o "Doan huong dan cach di quan moi van". File: public/tutorial.js (sua noi dung o mang SCENES).
