@@ -10,11 +10,9 @@ const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
 const lerp = (a, b, k) => a + (b - a) * k;
 
-const HAND_K = 1.8; // bàn tay to gấp bấy nhiêu lần 1 ô cờ
-const SLEEVE = { X: '#e8e2d0', O: '#2b2b38' }; // tay áo theo màu quân: trắng / đen
-const SKIN = '#ffdcc6';
-const SKIN_SHADE = '#f2b99c';
-const INK = '#7a4a3c';
+const HAND_K = 1.05; // bàn tay to gấp bấy nhiêu lần 1 ô cờ (nhỏ, vừa với quân cờ)
+const SLEEVE = { X: '#d8d2c2', O: '#2b2b38' }; // tay áo theo màu quân: trắng ngà / đen
+const CUFF = { X: '#9c8f72', O: '#5a5a74' }; // viền cổ tay áo
 
 /**
  * Tư thế tay: pos 0 = ngoài bàn, 1 = ô đi, 2 = ô đến. h = độ nhấc cao, open = độ mở ngón, holding = đang kẹp quân.
@@ -42,59 +40,135 @@ export function handLifting(hand) {
   return !!hand && (hand.phase === 'down' || (hand.phase === 'lift' && hand.t >= 0.04));
 }
 
-function capsule(ctx, x1, y1, x2, y2, w, fill) {
+// màu da: sáng / tối / viền mềm (không viền đen kiểu hoạt hình)
+const SKIN_HI = '#ffe6d6';
+const SKIN_LO = '#e8a98c';
+const LINE = 'rgba(150,90,65,0.75)';
+
+/** Ngón tay / cẳng tay: đường gấp khúc qua các khớp, bề rộng thu nhỏ dần từ w0 xuống w1, có viền mềm. */
+function limb(ctx, pts, w0, w1, fill, outline = LINE) {
+  const n = pts.length - 1;
   ctx.lineCap = 'round';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = w + Math.max(1.5, w * 0.16);
+  ctx.lineJoin = 'round';
+  for (const pass of [0, 1]) {
+    for (let i = 0; i < n; i++) {
+      const w = lerp(w0, w1, (i + 0.5) / n);
+      ctx.strokeStyle = pass ? fill : outline;
+      ctx.lineWidth = pass ? w : w + Math.max(1, w * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(pts[i][0], pts[i][1]);
+      ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+      ctx.stroke();
+    }
+  }
+}
+
+/** Móng tay ở đầu ngón: hình bầu dục xoay theo hướng ngón. */
+function nail(ctx, a, b, w) {
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const x = lerp(a[0], b[0], 0.78);
+  const y = lerp(a[1], b[1], 0.78);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.fillStyle = 'rgba(255,236,232,0.95)';
+  ctx.strokeStyle = 'rgba(190,120,100,0.6)';
+  ctx.lineWidth = Math.max(0.6, w * 0.06);
   ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
+  ctx.ellipse(0, 0, w * 0.42, w * 0.3, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
-  ctx.strokeStyle = fill;
-  ctx.lineWidth = w;
+  ctx.restore();
+}
+
+/** Nếp gấp ở khớp ngón. */
+function crease(ctx, p, ang, w) {
+  ctx.save();
+  ctx.translate(p[0], p[1]);
+  ctx.rotate(ang);
+  ctx.strokeStyle = 'rgba(170,100,75,0.5)';
+  ctx.lineWidth = Math.max(0.6, w * 0.07);
   ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
+  ctx.arc(0, -w * 0.15, w * 0.3, Math.PI * 0.2, Math.PI * 0.8);
   ctx.stroke();
+  ctx.restore();
 }
 
 /**
- * Vẽ bàn tay. Gốc toạ độ = điểm KẸP (giữa 2 đầu ngón); tay chỉ về phía -y, cổ tay ở +y. u = cỡ 1 ô.
- * open: 0 = kẹp chặt .. 1 = nhả rộng.
+ * Vẽ bàn tay người (nhìn từ trên xuống, mu bàn tay). Gốc toạ độ = điểm KẸP giữa đầu ngón cái và ngón trỏ;
+ * tay chỉ về phía -y, cổ tay ở +y. u = cỡ bàn tay, u0 = cỡ 1 ô. open: 0 = kẹp chặt .. 1 = nhả rộng.
  */
 function drawHandShape(ctx, u, u0, mark, open, holding, drawHeld) {
-  const gap = lerp(0.3, 0.8, open) * u0; // nửa khoảng cách 2 đầu ngón (u0 = cỡ 1 ô, để khớp cỡ quân cờ trên bàn)
+  const gap = lerp(0.27, 0.62, open) * u0;
   const sleeve = SLEEVE[mark] || SLEEVE.X;
-  // cẳng tay + tay áo
+  const skin = ctx.createLinearGradient(-0.5 * u, 0, 0.5 * u, 0);
+  skin.addColorStop(0, SKIN_LO);
+  skin.addColorStop(0.45, SKIN_HI);
+  skin.addColorStop(1, SKIN_LO);
+
+  // cẳng tay + tay áo (ống vải thẳng) + viền cổ tay áo
+  limb(ctx, [[0.02 * u, 1.3 * u], [0.03 * u, 2.0 * u]], 0.46 * u, 0.52 * u, skin);
+  const band = (y0, y1, w0, w1, fill, line) => {
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = line;
+    ctx.lineWidth = Math.max(1, 0.03 * u);
+    ctx.beginPath();
+    ctx.moveTo(-w0 * u, y0 * u);
+    ctx.lineTo(w0 * u, y0 * u);
+    ctx.lineTo(w1 * u, y1 * u);
+    ctx.lineTo(-w1 * u, y1 * u);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  };
+  band(1.82, 3.6, 0.36, 0.42, sleeve, 'rgba(0,0,0,0.4)');
+  band(1.76, 1.92, 0.37, 0.38, CUFF[mark] || CUFF.X, 'rgba(0,0,0,0.4)');
+
+  // 3 ngón co lại (giữa, áp út, út): chỉ thấy đốt đầu gập xuống dưới lòng bàn tay
+  const curled = [[-0.06, 0.6, 0.17], [-0.24, 0.66, 0.16], [-0.4, 0.76, 0.13]];
+  for (const [x, y, w] of curled) {
+    limb(ctx, [[x * u, (y + 0.12) * u], [(x - 0.03) * u, (y - 0.12) * u], [(x - 0.02) * u, (y - 0.2) * u]], w * u, w * 0.9 * u, skin);
+    crease(ctx, [(x - 0.03) * u, (y - 0.06) * u], 0, w * u);
+  }
+
+  // mu bàn tay
   ctx.save();
-  ctx.lineCap = 'round';
-  capsule(ctx, 0.02 * u, 1.55 * u, 0.04 * u, 3.6 * u, 0.95 * u, sleeve);
-  capsule(ctx, 0.02 * u, 1.45 * u, 0.03 * u, 1.62 * u, 0.98 * u, '#ffffff'); // cổ tay áo trắng
-  ctx.restore();
-  // 3 ngón cuộn lại (sau lưng ngón trỏ)
-  capsule(ctx, -0.5 * u, 1.05 * u, -0.5 * u, 0.62 * u, 0.3 * u, SKIN_SHADE);
-  capsule(ctx, -0.3 * u, 1.1 * u, -0.34 * u, 0.58 * u, 0.3 * u, SKIN_SHADE);
-  capsule(ctx, -0.12 * u, 1.12 * u, -0.18 * u, 0.62 * u, 0.3 * u, SKIN_SHADE);
-  // lòng bàn tay
-  ctx.fillStyle = SKIN;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = Math.max(1.5, 0.07 * u);
+  ctx.fillStyle = skin;
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = Math.max(1, 0.03 * u);
   ctx.beginPath();
-  ctx.ellipse(0, 1.1 * u, 0.62 * u, 0.7 * u, 0, 0, Math.PI * 2);
+  ctx.moveTo(-0.26 * u, 1.38 * u);
+  ctx.bezierCurveTo(-0.46 * u, 1.15 * u, -0.52 * u, 0.85 * u, -0.46 * u, 0.72 * u);
+  ctx.bezierCurveTo(-0.36 * u, 0.58 * u, -0.1 * u, 0.5 * u, 0.08 * u, 0.52 * u);
+  ctx.bezierCurveTo(0.26 * u, 0.56 * u, 0.36 * u, 0.78 * u, 0.32 * u, 1.0 * u);
+  ctx.bezierCurveTo(0.3 * u, 1.18 * u, 0.28 * u, 1.3 * u, 0.26 * u, 1.38 * u);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  // quân cờ đang kẹp giữa 2 đầu ngón
-  // ngón trỏ (bên trái) và ngón cái (bên phải): đầu ngón chạm 2 mép quân cờ khi kẹp
-  capsule(ctx, -0.26 * u, 0.95 * u, -gap, 0.03 * u, 0.3 * u, SKIN);
-  capsule(ctx, 0.42 * u, 1.25 * u, gap, 0.14 * u, 0.34 * u, SKIN);
-  // quân cờ nằm giữa 2 đầu ngón (vẽ sau cùng để thấy rõ quân đang được kẹp)
-  if (holding && drawHeld) drawHeld(ctx, 0, -0.1 * u, u0 * 0.9);
-  // móng tay
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.beginPath();
-  ctx.ellipse(-gap, 0.0 * u, 0.07 * u, 0.045 * u, 0, 0, Math.PI * 2);
-  ctx.ellipse(gap, 0.12 * u, 0.08 * u, 0.05 * u, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // gân / bóng nhẹ trên mu bàn tay
+  ctx.strokeStyle = 'rgba(200,130,105,0.35)';
+  ctx.lineWidth = Math.max(0.6, 0.02 * u);
+  for (const x of [-0.24, -0.08, 0.06]) {
+    ctx.beginPath();
+    ctx.moveTo(x * u * 0.6, 1.25 * u);
+    ctx.quadraticCurveTo(x * u, 0.95 * u, x * u * 1.15, 0.66 * u);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // quân cờ đang kẹp (vẽ trước 2 ngón để ngón đè lên mép quân như đang cầm thật)
+  if (holding && drawHeld) drawHeld(ctx, 0, -0.04 * u0, u0 * 0.86);
+
+  // ngón trỏ: 3 đốt, đầu ngón chạm mép trái quân cờ
+  const idx = [[0.02 * u, 0.56 * u], [-gap * 0.55 - 0.06 * u, 0.3 * u], [-gap - 0.02 * u, 0.12 * u], [-gap, 0.0]];
+  limb(ctx, idx, 0.19 * u, 0.14 * u, skin);
+  crease(ctx, idx[1], Math.atan2(idx[2][1] - idx[1][1], idx[2][0] - idx[1][0]) + Math.PI / 2, 0.17 * u);
+  nail(ctx, idx[2], idx[3], 0.14 * u);
+  // ngón cái: mọc từ bên cổ tay, đầu ngón chạm mép phải quân cờ
+  const th = [[0.24 * u, 0.98 * u], [gap + 0.1 * u, 0.52 * u], [gap + 0.02 * u, 0.22 * u], [gap, 0.07 * u]];
+  limb(ctx, th, 0.24 * u, 0.16 * u, skin);
+  crease(ctx, th[2], Math.atan2(th[3][1] - th[2][1], th[3][0] - th[2][0]) + Math.PI / 2, 0.18 * u);
+  nail(ctx, th[2], th[3], 0.16 * u);
 }
 
 /**
@@ -116,7 +190,7 @@ export function drawHand(ctx, L, hand, px, cellCenter, drawPiece) {
   const ang = hand.m === 'X' ? 0 : Math.PI; // trắng: tay từ dưới thò lên; đen: từ trên thò xuống
   const u0 = L.cell;
   const u = u0 * HAND_K;
-  const sc = 1 + pose.h * 0.3; // tay giơ cao thì to hơn (gần ống kính)
+  const sc = 1 + pose.h * 0.18; // tay giơ cao thì to hơn (gần ống kính)
   const held = (g, cx, cy, s) => {
     g.save();
     g.rotate(-ang); // quân cờ luôn đứng thẳng dù tay quay ngược
@@ -127,7 +201,7 @@ export function drawHand(ctx, L, hand, px, cellCenter, drawPiece) {
   ctx.globalAlpha = pose.alpha;
   ctx.fillStyle = `rgba(0,0,0,${0.28 - pose.h * 0.12})`;
   ctx.beginPath();
-  ctx.ellipse(x + pose.h * u * 0.35, y + pose.h * u * 0.45 + (hand.m === 'X' ? u * 0.9 : -u * 0.9), u * 0.7 * sc, u * 1.0 * sc, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + pose.h * u * 0.35, y + pose.h * u * 0.45 + (hand.m === 'X' ? u * 0.9 : -u * 0.9), u * 0.55 * sc, u * 0.9 * sc, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.translate(x, y - pose.h * u * 0.4);
   ctx.rotate(ang);

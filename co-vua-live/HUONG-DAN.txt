@@ -304,3 +304,7 @@ LOGO TEN KENH (MOI)
 - CAP NHAT KHONG MAT VAN: game tu luu van dang choi (moi 3 giay). Ban moi chi doi giao dien -> khong mo lai game, man hinh LIVE tu lam moi luc chuyen van.
   Ban moi doi phan may chu -> game tu mo lai vai giay roi choi tiep dung cho do (nguoi choi, cac nuoc, dong ho, diem).
   Luu y: lan cap nhat LEN ban 24 nay van mo lai game 1 lan nhu cu (ban cu chua biet luu van); tu ban 24 tro di moi giu duoc van.
+
+=== BAN 25: BAN TAY GIONG TAY NGUOI HON, NHO HON ===
+- Ve lai ban tay: tay ao + vien co tay ao, mu ban tay co gan nhe, ngon cai va ngon tro (co dot, co mong) kep quan, 3 ngon con lai co lai. Mau da co sang toi, vien mem.
+- Nho hon: khoang 1 o co (truoc gan 2 o). File: public/hand2d.js.
