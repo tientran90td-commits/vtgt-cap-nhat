@@ -93,6 +93,8 @@ class Remote extends EventEmitter {
   }
 
   async enable() {
+    for (const t of this.timers) clearInterval(t); // bấm "Bật kết nối" lần nữa: không chạy trùng 2 bộ hẹn giờ
+    this.timers = [];
     this.key = await A.keyFrom(this.keys.keyB64);
     applink.setRemoteToken(this.keys.token);
     this.cfg.enabled = true;

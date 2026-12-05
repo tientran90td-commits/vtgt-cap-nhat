@@ -109,7 +109,16 @@ class Tunnel extends EventEmitter {
   start(port) {
     this.want = true;
     this.port = port;
-    if (Date.now() < this.coolUntil) return; // đang chờ Cloudflare mở lại: bấm thêm chỉ làm bị chặn lâu hơn
+    const wait = this.coolUntil - Date.now();
+    if (wait > 0) {
+      // đang chờ Cloudflare mở lại (lỗi 429): KHÔNG tạo đường truyền ngay (chỉ làm bị chặn lâu hơn),
+      // nhưng phải hẹn lại lịch tự thử (stop() trước đó đã huỷ lịch cũ) -> không bị kẹt ở "Đã tắt"
+      clearTimeout(this.timer);
+      const mins = Math.ceil(wait / 60000);
+      this.set('error', { error: `Cloudflare đang tạm giới hạn việc tạo đường truyền (lỗi 429). Tự thử lại sau khoảng ${mins} phút, bạn cứ để yên, đừng bấm lại.`, url: '' });
+      this.timer = setTimeout(() => this.launch(), wait);
+      return;
+    }
     this.launch();
   }
 

@@ -349,3 +349,7 @@ LOGO TEN KENH (MOI)
 - VIDEO AN MUNG MAC DINH TAT (giong Caro): video co san la cua nguoi khac (logo TikTok, phim hoat hinh) -> de bi bao vi pham ban quyen. Chi bat khi da thay bang video cua ban.
 - Khong ap dung tu Caro: luat cam, doi kieu ban co hoa van / den LED.
 - Ban cap nhat nay nang hon ~40 MB (9 nhan vat 3D).
+
+=== BAN 32: SUA LOI KET NOI BI KET 'DA TAT' ===
+- Truoc: Cloudflare bao 429 (tam chan) ma bam 'Bat ket noi' thi app huy lich tu thu lai va ket o 'Da tat' mai.
+- Nay: app bao 'dang tam gioi han, tu thu lai sau khoang X phut' va tu thu lai dung gio. Khong can bam lai.

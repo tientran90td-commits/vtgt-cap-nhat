@@ -485,3 +485,7 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 
 === BAN 69: BO SO O ===
 - Tinh nang SO O cua ban 68 da bo, game quay lai y het ban 67 (go toa do nn / j9 nhu cu).
+
+=== BAN 70: SUA LOI KET NOI BI KET 'DA TAT' ===
+- Truoc: Cloudflare bao 429 (tam chan) ma bam 'Bat ket noi' thi app huy lich tu thu lai va ket o 'Da tat' mai.
+- Nay: app bao 'dang tam gioi han, tu thu lai sau khoang X phut' va tu thu lai dung gio. Khong can bam lai.
