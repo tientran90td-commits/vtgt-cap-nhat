@@ -8,7 +8,6 @@
 const crypto = require('crypto');
 const { forbiddenReason, forbiddenCells } = require('./forbidden');
 const { Game, labelOf, getCoordLetters } = require('./game');
-const { getCellNumbers } = require('./cell-numbers');
 const { chooseAutoMove, chooseAutoBan } = require('./autoplay');
 const { parseMove, parsePartial, parseCommand } = require('./commands');
 const { rankInfo } = require('./rank');
@@ -488,10 +487,7 @@ class Match {
       return;
     }
 
-    // đang chờ nửa tọa độ (vừa gõ chữ cột): số 1..15 kế tiếp là HÀNG, không phải số ô
-    const pend = this.partial[mark];
-    const rowFollow = getCellNumbers() && pend && pend.kind === 'letter' && now - pend.at <= 12000 && parsePartial(text, this.cfg.boardSize);
-    const mv = rowFollow && rowFollow.kind === 'row' ? { ok: false, reason: 'none' } : parseMove(text, this.cfg.boardSize);
+    const mv = parseMove(text, this.cfg.boardSize);
     if (!mv.ok) {
       if (mv.reason === 'many') {
         this.softNote(`many:${user.id}`, `${this.players[mark].name}: chỉ gõ 1 tọa độ thôi nhé`, 6000);
@@ -946,7 +942,7 @@ class Match {
     if (!this.cfg.showHint) return null; // khung "Chỉ điểm" mặc định TẮT (muốn hiện: bật ở bảng điều khiển)
     if (this.phase === 'confirm') return { lines: ['❤ Thả tim để xác nhận lên đài'], pulse: false };
     if (this.phase !== 'playing') return null;
-    const lines = [getCellNumbers() ? '⌨ Gõ SỐ ghi trên ô muốn đi (vd 37), hoặc tọa độ nn' : '⌨ Xuất chiêu bằng tọa độ: j9 · k6 · ca 6', '👻 Bình luận không hiện? Thêm @ hoặc @@ trước (vd @@j9)'];
+    const lines = ['⌨ Xuất chiêu bằng tọa độ: j9 · k6 · ca 6', '👻 Bình luận không hiện? Thêm @ hoặc @@ trước (vd @@j9)'];
     if ((Number(this.cfg.extraTimesPerGame) || 0) > 0) lines.push('⏳ Gõ !them để xin thêm thời gian');
     lines.push('📊 Gõ !diem để xem cơ duyên (điểm) của đạo hữu');
     return { lines, pulse: now < (this.signPulseUntil || 0) };

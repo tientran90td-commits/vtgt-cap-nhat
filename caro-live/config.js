@@ -98,7 +98,6 @@ module.exports = {
   logoFrame: true, // khung nền mờ + viền quanh logo
   handOn: true, // bàn tay hiện trên bàn cờ chính khi nhân vật đặt quân (2 ngón kẹp quân cờ)
   autoSmart: true, // hết giờ thì máy đánh thay có suy nghĩ (thắng / chặn / tạo hàng, src/autoplay.js); tắt = ô ngẫu nhiên gần quân
-  cellNumbers: true, // SỐ Ô: mỗi ô trên bàn hiện 1 số (1..225), người xem chỉ gõ số đó là đi quân. Tắt = chữ nn / J9 như cũ. Vẫn gõ tọa độ cũ được.
   coordLetters: true, // tọa độ bằng CHỮ: cột và hàng đều A..O, mỗi ô 2 chữ (nn, aa, dd). Tắt = kiểu cũ J9. Gõ kiểu nào cũng nhận.
   boardAnim: true, // bàn cờ chính thu lại khi hết ván và mở ra khi bắt đầu ván (public/board-anim.js)
   boardDrift: true, // hoa anh đào / lá thu bay qua bàn cờ chính, mỗi ván một kiểu (public/board-petals.js)

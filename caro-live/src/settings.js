@@ -26,9 +26,8 @@ const NUMBERS = {
   clockSeconds: [0, 60],
   logoSize: [50, 250],
 };
-const BOOLS = ['blockBothEnds', 'forbidX', 'oBan', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showHint', 'themeAuto', 'variety', 'castOn', 'autoSmart', 'boardDrift', 'boardAnim', 'coordLetters', 'cellNumbers', 'handOn', 'ledOn', 'cellLabels', 'celebrateVideo', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
+const BOOLS = ['blockBothEnds', 'forbidX', 'oBan', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showHint', 'themeAuto', 'variety', 'castOn', 'autoSmart', 'boardDrift', 'boardAnim', 'coordLetters', 'handOn', 'ledOn', 'cellLabels', 'celebrateVideo', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
 const { setCoordLetters } = require('./game');
-const { setCellNumbers } = require('./cell-numbers');
 const LOGO_FONTS = ['default', 'arial', 'segoe', 'tahoma', 'trebuchet', 'verdana', 'georgia', 'times', 'palatino', 'impact', 'comic', 'courier'];
 const TEXTS = { logoName: 40, logoSub: 40 }; // chữ tự gõ: tối đa bấy nhiêu ký tự
 
@@ -152,7 +151,6 @@ class Settings {
       if (patch.music.skip) { this.musicSkipN++; changed.push('music.skip'); } // nút "Đổi bài": chỉ tăng bộ đếm, không cần lưu file
     }
     setCoordLetters(c.coordLetters !== false); // kiểu ghi tọa độ cho tin nhắn / MC (game.js)
-    setCellNumbers(c.cellNumbers === true, c.boardSize); // SỐ Ô (cell-numbers.js)
     if (changed.length && save) this.save();
     return changed;
   }

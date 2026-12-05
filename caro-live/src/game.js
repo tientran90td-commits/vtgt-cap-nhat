@@ -16,9 +16,7 @@ function getCoordLetters() {
   return coordLetters;
 }
 
-const cellNum = require('./cell-numbers');
 function labelOf(x, y) {
-  if (cellNum.getCellNumbers()) return String(cellNum.cellNumberOf(x, y)); // đang dùng SỐ Ô: nhãn là số trên bàn
   return coordLetters ? COLS[x] + COLS[y] : COLS[x] + (y + 1);
 }
 

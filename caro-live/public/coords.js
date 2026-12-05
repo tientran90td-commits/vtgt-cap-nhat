@@ -14,21 +14,6 @@ export function setCoordLetters(on) {
   return true;
 }
 export const coordLetters = () => letters;
-
-/* SỐ Ô (server: src/cell-numbers.js): mỗi ô 1 số, đếm từ ô TRÊN-TRÁI trên màn hình, sang phải rồi xuống hàng. Bàn 15x15: 1..225. */
-let numbers = false;
-let nsize = 15;
-/** Trả về true nếu vừa đổi (để vẽ lại chữ trong ô). */
-export function setCellNumbers(on, size) {
-  const v = on === true;
-  const s = Number(size) >= 5 ? Number(size) : 15;
-  if (v === numbers && s === nsize) return false;
-  numbers = v;
-  nsize = s;
-  return true;
-}
-export const cellNumbersOn = () => numbers;
-
 export const colText = (x) => String.fromCharCode(65 + x);
 export const rowText = (y) => (letters ? String.fromCharCode(65 + y) : String(y + 1));
-export const cellText = (x, y) => (numbers ? String((nsize - 1 - y) * nsize + x + 1) : letters ? String.fromCharCode(97 + x) + String.fromCharCode(97 + y) : String.fromCharCode(65 + x) + (y + 1));
+export const cellText = (x, y) => (letters ? String.fromCharCode(97 + x) + String.fromCharCode(97 + y) : String.fromCharCode(65 + x) + (y + 1));

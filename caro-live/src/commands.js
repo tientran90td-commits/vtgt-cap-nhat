@@ -7,7 +7,6 @@
 
 const { labelOf } = require('./game');
 const { parseLetterPair } = require('./letter-coords');
-const { parseCellNumber } = require('./cell-numbers');
 
 function stripDiacritics(s) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
@@ -50,8 +49,6 @@ function parseMoveRaw(raw, size = 15) {
   // cách viết khác (chỉ thử khi cách thường không ra): "ca 6", "j chín", "hàng 9 cột j", "đánh j 9"...
   if (!r.ok && r.reason === 'none') {
     // 2 chữ liền nhau ("nn", "aa", "ââ" gõ nhầm dấu vẫn nhận): cột rồi hàng đều là chữ (letter-coords.js)
-    const cn = parseCellNumber(raw); // chỉ gõ SỐ Ô (công tắc cellNumbers, cell-numbers.js)
-    if (cn) return { ...cn, label: labelOf(cn.x, cn.y) };
     const lp = parseLetterPair(raw, size);
     if (lp) return { ...lp, label: labelOf(lp.x, lp.y) };
     const sm = smartParse(raw, size);

@@ -12,7 +12,6 @@
  */
 
 const { getCoordLetters } = require('./game');
-const { getCellNumbers, cellNumberOf } = require('./cell-numbers');
 
 // Cách đọc tên cột bằng chữ cái tiếng Việt
 const LETTER_SOUND = {
@@ -22,7 +21,6 @@ const LETTER_SOUND = {
 const NUM_WORD = { 3: 'ba', 4: 'bốn', 5: 'năm', 6: 'sáu' };
 
 function spellCell(x, y) {
-  if (getCellNumbers()) return String(cellNumberOf(x, y)); // đang dùng SỐ Ô: đọc số trên bàn
   const letter = String.fromCharCode(65 + x);
   if (getCoordLetters()) {
     const row = String.fromCharCode(65 + y); // kiểu chữ: đọc "nờ nờ", "a a"
