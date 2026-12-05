@@ -51,6 +51,12 @@ Rapfi không biết ô cấm nên hay dựng thế cần nối qua ô đó (rồ
 bộ não nội bộ (hiểu ô cấm là tường) tính cùng thế và chấm điểm cả nước Rapfi gợi ý: nước nào kém nước tốt nhất của
 bộ não nội bộ quá một mức nhỏ thì bị loại, app đi nước của bộ não nội bộ. Không có ô cấm thì vẫn dùng thẳng Rapfi.
 
+## Bản 4.1: tab Cờ vua có đủ tính năng như Caro
+- 😜 Nhây: nước "lì" không thiệt (kém nước tốt nhất ≤ 0,8 tốt), ưu tiên nước chiếu; bấm nhiều lần để đổi, hết vòng quay về nước tốt nhất.
+- 🫧 Bong bóng nổi trên TikTok: tới lượt bạn hiện "👉 Bạn đi 53 37" (nhây thì màu tím), tới lượt đối thủ thì thu lại.
+- ⚙ Điều khiển: mở bảng điều khiển của game đang nối (Caro hoặc Cờ Vua; nối cả 2 thì theo tab vừa dùng). Cần Cờ Vua LIVE bản 30+.
+- 🔄 Nút cập nhật app ngay trong tab Cờ vua.
+
 ## Bản 3.7: thêm tab ♞ Cờ vua
 - Bộ não: **Stockfish 19** (engine cờ vua mã nguồn mở mạnh nhất, bản WebAssembly "lite" ~1,8 MB nằm trong app, chạy không cần mạng). Nguồn: https://github.com/official-stockfish/Stockfish , https://github.com/nmrugg/stockfish.js (GPL-3, xem app/src/main/assets/stockfish/).
 - Nối game Cờ Vua LIVE: tài khoản + mật khẩu (thẻ 3 app Cờ Vua LIVE trên máy tính) hoặc địa chỉ WiFi + mã 6 số. Chọn "Tôi là" -> tới lượt bạn app vẽ mũi tên + ghi cách gõ (vd "53 37", "e2 e4", "mã f3"), "Gợi ý khác" xem 3 nước tốt nhất.

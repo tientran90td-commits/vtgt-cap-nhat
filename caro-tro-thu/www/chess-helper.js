@@ -14,7 +14,7 @@
   const PHASE = { lobby: 'Đang chờ người chơi', confirm: 'Đang xác nhận người chơi', coin: 'Tung đồng xu chọn bên cầm Trắng', playing: 'Đang đánh', finished: 'Ván vừa kết thúc' };
   const FILES = 'abcdefgh';
 
-  let cfg = { src: 'link', mode: 'acct', acct: null, addr: '', code: '', level: 'mid', me: null, manualColor: 'w', manualMoves: [] };
+  let cfg = { src: 'link', mode: 'acct', acct: null, addr: '', code: '', level: 'mid', me: null, manualColor: 'w', manualMoves: [], bubble: false };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
 
@@ -22,7 +22,8 @@
   let st = null; // trạng thái game nhận được
   let board = new ChessLib.Chess(); // thế cờ đang hiện
   let lastMove = null;
-  let hint = null; // { fen, lines, idx, busy, err }
+  let hint = null; // { fen, lines, idx, nhay:{list, idx}, busy, err }
+  let panelOpen = ''; // địa chỉ bảng điều khiển Cờ Vua (chỉ khi đang nối được)
   let sel = null; // ô đang chọn (tự nhập)
   let L = null;
   let engineNote = '';
@@ -122,8 +123,10 @@
     return 'ws://' + a + '/' + (cfg.code ? '?code=' + encodeURIComponent(cfg.code) : '');
   }
   const hasTarget = () => (cfg.mode === 'acct' ? !!cfg.acct : !!cfg.addr);
+  const fireLink = () => { try { window.dispatchEvent(new Event('caro-link-state')); } catch (e) {} };
   function disconnect() {
     clearTimeout(retry);
+    if (panelOpen) { panelOpen = ''; fireLink(); }
     connSeq++;
     if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} ws = null; }
   }
@@ -138,10 +141,12 @@
       httpBase = url.replace(/^ws/, 'http').replace(/\/\?.*$|\/$/, '');
       let w;
       try { w = ws = new WebSocket(url); } catch (e) { chip('off', 'Địa chỉ không đúng'); return; }
-      w.onopen = () => { everOpen = true; failCount = 0; chip('on', 'Đã nối Cờ Vua LIVE'); showConn(false); };
+      w.onopen = () => { everOpen = true; failCount = 0; panelOpen = httpBase + '/' + (url.includes('?code=') ? '?code=' + url.split('?code=')[1] : ''); fireLink(); chip('on', 'Đã nối Cờ Vua LIVE'); showConn(false); };
       w.onmessage = (e) => { if (w !== ws) return; try { st = JSON.parse(e.data); } catch (err) { return; } onState(); };
       w.onclose = () => {
         if (w !== ws) return;
+        panelOpen = '';
+        fireLink();
         failCount++;
         chip('off', 'Mất kết nối, đang thử lại…');
         if (!everOpen) showConn(true, cfg.mode === 'acct' ? 'Tìm thấy máy tính nhưng chưa nối được. Kiểm tra app Cờ Vua LIVE trên máy tính đang chạy và thẻ 3 báo "đã có thể nối vào". Điện thoại tự thử lại.' : 'Chưa nối được. Kiểm tra: game đang chạy? cùng WiFi? đã bật "kết nối qua WiFi" trong bảng điều khiển Cờ Vua rồi mở lại game? đúng mã 6 số?');
@@ -214,13 +219,14 @@
     const fen = board.fen();
     if (wantHint()) {
       if (!hint || hint.fen !== fen) {
-        hint = { fen, lines: [], idx: 0, busy: true };
+        hint = { fen, lines: [], idx: 0, nhay: { list: [], idx: -1 }, busy: true };
         const h = hint;
-        StockfishBridge.think({ fen, ms: LEVELS[cfg.level] || 1500, multi: 3 }, (err, r) => {
+        StockfishBridge.think({ fen, ms: LEVELS[cfg.level] || 1500, multi: 5 }, (err, r) => {
           if (hint !== h) return;
           if (err && err.message === 'bị thay') { hint = null; setTimeout(refresh, 50); return; } // việc bị việc khác chen ngang: hỏi lại
           h.busy = false;
-          if (err) h.err = err.message; else h.lines = r.lines;
+          if (err) h.err = err.message;
+          else { h.lines = r.lines.slice(0, 3); h.nhay.list = nhayList(r.lines); }
           draw();
           status();
         });
@@ -229,7 +235,29 @@
     draw();
     status();
   }
-  function curLine() { return hint && hint.lines.length ? hint.lines[hint.idx % hint.lines.length] : null; }
+  function curLine() {
+    if (hint && hint.nhay && hint.nhay.idx >= 0 && hint.nhay.list[hint.nhay.idx]) return hint.nhay.list[hint.nhay.idx];
+    return hint && hint.lines.length ? hint.lines[hint.idx % hint.lines.length] : null;
+  }
+  const isNhay = () => !!(hint && hint.nhay && hint.nhay.idx >= 0);
+  /**
+   * NƯỚC NHÂY: nước "lì" làm đối thủ khó chịu mà mình KHÔNG thiệt: không phải nước tốt nhất nhưng kém nó không quá 0,8 tốt
+   * (đang thắng chiếu hết thì vẫn phải còn chiếu hết). Ưu tiên nước CHIẾU, rồi nước giữ quân (không đổi quân).
+   */
+  function nhayList(lines) {
+    if (!lines || lines.length < 2) return [];
+    const val = (l) => (l.mate != null ? (l.mate > 0 ? 100000 - l.mate : -100000 - l.mate) : l.cp);
+    const best = val(lines[0]);
+    const out = [];
+    for (const l of lines.slice(1)) {
+      if (l.mate != null && lines[0].mate != null && lines[0].mate > 0 && !(l.mate > 0)) continue;
+      if (best - val(l) > 80) continue;
+      let mv = null;
+      try { mv = new ChessLib.Chess(board.fen()).move({ from: l.move.slice(0, 2), to: l.move.slice(2, 4), promotion: l.move[4] || undefined }); } catch (e) { continue; }
+      out.push({ ...l, score: (mv.san.includes('+') ? 2 : 0) + (mv.captured ? 0 : 1) });
+    }
+    return out.sort((a, b) => b.score - a.score);
+  }
   function uciInfo(u) {
     const from = u.slice(0, 2);
     const to = u.slice(2, 4);
@@ -261,6 +289,7 @@
     return who + ' (' + (v > 0 ? '+' : '') + v.toFixed(1) + ')';
   }
   function status() {
+    setTimeout(afterStatus, 0);
     const big = $('chBig');
     const sub = $('chSub');
     const mine = cfg.src === 'manual' ? true : !!myMark();
@@ -278,9 +307,56 @@
     const l = curLine();
     if (!l) { big.textContent = ''; sub.textContent = ''; return; }
     const ways = typeText(l.move);
-    big.innerHTML = (mine ? 'Nên đi: ' : 'Bên đang đi nên đi: ') + '<b>' + ways.map((w) => '<span class="cw">' + w + '</span>').join(' hoặc ') + '</b>';
-    sub.textContent = evalText(l) + (hint.lines.length > 1 ? ' · gợi ý ' + ((hint.idx % hint.lines.length) + 1) + '/' + hint.lines.length : '');
+    big.innerHTML = (isNhay() ? '😜 Nhây: ' : mine ? 'Nên đi: ' : 'Bên đang đi nên đi: ') + '<b>' + ways.map((w) => '<span class="cw">' + w + '</span>').join(' hoặc ') + '</b>';
+    sub.textContent = evalText(l) + (isNhay() ? ' · nhây ' + (hint.nhay.idx + 1) + '/' + hint.nhay.list.length : hint.lines.length > 1 ? ' · gợi ý ' + ((hint.idx % hint.lines.length) + 1) + '/' + hint.lines.length : '');
+    big.classList.toggle('nhay', isNhay());
   }
+
+  // ---------------------------------------------------------------- nút nhây + BONG BÓNG NỔI (chỉ app Android: AndroidBubble)
+  function afterStatus() {
+    const ready = hint && !hint.busy && !hint.err && wantHint();
+    $('chNhay').disabled = !(ready && hint.nhay.list.length);
+    $('chNhay').textContent = isNhay() ? '😜 Nhây ' + (hint.nhay.idx + 1) + '/' + hint.nhay.list.length : '😜 Nhây';
+    $('chAlt').disabled = !(ready && hint.lines.length > 1);
+    syncBubble();
+  }
+  let lastBubble = '';
+  function bubbleSend(kind, small, big) {
+    const nb = window.AndroidBubble;
+    if (!nb || !cfg.bubble) return;
+    const key = kind + '|' + small + '|' + big;
+    if (key === lastBubble) return;
+    lastBubble = key;
+    try { if (kind === 'idle') nb.idle(); else nb.show(small, big, kind); } catch (e) {}
+  }
+  function syncBubble() {
+    if (!window.AndroidBubble || !cfg.bubble) return;
+    const mine = cfg.src === 'manual' || !!myMark();
+    if (active && mine && wantHint()) {
+      if (!hint || hint.busy) return bubbleSend('info', 'Stockfish đang nghĩ…', '⏳');
+      const l = curLine();
+      if (l) return bubbleSend(isNhay() ? 'nhay' : 'me', isNhay() ? '😜 Nhây: bạn đi' : '👉 Bạn đi', typeText(l.move)[0]);
+    }
+    bubbleSend('idle', '', '');
+  }
+  function toggleBubble() {
+    const nb = window.AndroidBubble;
+    if (!nb) return;
+    if (cfg.bubble) {
+      bubbleSend('idle', '', '');
+      cfg.bubble = false;
+      save();
+      try { nb.disable(); } catch (e) {}
+    } else {
+      let r = 'fail';
+      try { r = nb.enable(); } catch (e) {}
+      if (r === 'ok') { cfg.bubble = true; lastBubble = ''; save(); }
+      else { $('chBig').textContent = 'Cần cấp quyền cho bong bóng'; $('chSub').textContent = 'Màn hình cài đặt vừa mở: bật "Hiển thị trên các ứng dụng khác" cho Caro Trợ Thủ, rồi quay lại bấm 🫧 lần nữa.'; }
+    }
+    bubbleLabel();
+    syncBubble();
+  }
+  function bubbleLabel() { $('chBubble').textContent = '🫧 Bong bóng: ' + (cfg.bubble ? 'Bật' : 'Tắt'); }
 
   // ---------------------------------------------------------------- vẽ bàn cờ
   function draw() {
@@ -466,7 +542,25 @@
     draw();
     refresh();
   });
-  $('chAlt').addEventListener('click', () => { if (hint && hint.lines.length > 1) { hint.idx++; draw(); status(); } });
+  $('chAlt').addEventListener('click', () => { if (hint && hint.lines.length > 1) { if (hint.nhay) hint.nhay.idx = -1; hint.idx++; draw(); status(); } });
+  $('chNhay').addEventListener('click', () => {
+    if (!hint || hint.busy || !hint.nhay.list.length) return;
+    hint.nhay.idx++;
+    if (hint.nhay.idx >= hint.nhay.list.length) hint.nhay.idx = -1; // bấm hết vòng: quay về nước tốt nhất
+    draw();
+    status();
+  });
+  if (window.AndroidBubble) {
+    $('chBubble').classList.remove('hidden');
+    if (cfg.bubble) { let r = 'fail'; try { r = window.AndroidBubble.enable(); } catch (e) {} if (r !== 'ok') cfg.bubble = false; }
+    bubbleLabel();
+  }
+  $('chBubble').addEventListener('click', toggleBubble);
+  // nút cập nhật: dùng chung bộ cập nhật của app (update.js, nút ở tab Nối game)
+  $('chUpdate').addEventListener('click', () => { const b = $('lkUpdate'); if (b && !b.disabled) b.click(); });
+  const mirrorUpd = () => { const b = $('lkUpdate'); const o = $('upOut'); if (b) $('chUpdate').textContent = b.textContent; if (o) $('chUpOut').textContent = o.textContent; };
+  try { new MutationObserver(mirrorUpd).observe(document.getElementById('upRow').parentNode, { subtree: true, childList: true, characterData: true }); } catch (e) {}
+  setTimeout(mirrorUpd, 2500);
   $('chColor').addEventListener('change', () => { cfg.manualColor = $('chColor').value; save(); hint = null; sel = null; refresh(); });
   $('chUndo').addEventListener('click', () => { cfg.manualMoves.pop(); save(); manualBoard(); refresh(); });
   $('chNew').addEventListener('click', () => { cfg.manualMoves = []; save(); manualBoard(); refresh(); });
@@ -476,5 +570,5 @@
   if (tabBtn) tabBtn.addEventListener('click', () => setTimeout(() => { activate(); draw(); }, 40));
 
   // cho kiểm tra tự động
-  window.ChessHelper = { activate, state: () => ({ fen: board.fen(), hint, cfg, st }), setSrc };
+  window.ChessHelper = { activate, state: () => ({ fen: board.fen(), hint, cfg, st }), setSrc, panelUrl: () => panelOpen, hasTarget: () => cfg.src === 'link' && hasTarget() };
 })();

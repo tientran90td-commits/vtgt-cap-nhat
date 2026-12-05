@@ -95,7 +95,7 @@
     }
     const ms = Math.max(200, Math.min(20000, Number(opts.ms) || 1500));
     job = { cb, lines: {}, depth: 0, timer: setTimeout(() => send('stop'), ms + 4000) };
-    send('setoption name MultiPV value ' + Math.max(1, Math.min(4, opts.multi || 3)));
+    send('setoption name MultiPV value ' + Math.max(1, Math.min(5, opts.multi || 3)));
     send('position fen ' + opts.fen);
     send('go movetime ' + ms);
   };
