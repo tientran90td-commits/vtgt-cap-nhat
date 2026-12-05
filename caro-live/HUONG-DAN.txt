@@ -498,3 +498,12 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 === BAN 72: CHONG LECH KHUNG ===
 - Man hinh LIVE chan phong to (cham 2 ngon tren touchpad, Ctrl + lan chuot, Ctrl + +/-) va moi giay tu canh lai khung. File: public/layout-guard.js.
 - Cua so phat mo bang Edge them che do tat phong to cham ngon (can dong cua so phat cu roi bam mo lai).
+
+20) GIAI DAU LOAI TRUC TIEP (4 / 6 / 8 NGUOI)
+   - Bang dieu khien -> o "Giai dau loai truc tiep": chon so nguoi -> bam "Mo giai dau".
+   - Khan gia co 60 giay cay diem (doi duoc trong cai dat: tourSignupSeconds). N nguoi nhieu diem nhat vao giai, xep hat giong theo diem.
+     Giai 6 nguoi: hat giong 1 va 2 duoc mien dau vong dau.
+   - Giua cac tran man hinh hien SO DO NHANH: anh dai dien tung nguoi, ai THUA bi gach DAU X DO len anh va mo di,
+     tran sap danh nhap nhay vang. Nghi giua tran 12 giay (tourBreakSeconds).
+   - Hoa: danh lai 1 van. Hoa tiep: hat giong cao hon di tiep. Go dau hang / het gio = thua.
+   - Dang co van thi giai mo ngay sau van do. Bam "Huy giai" de quay ve choi thuong.

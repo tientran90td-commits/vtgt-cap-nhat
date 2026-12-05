@@ -65,6 +65,12 @@ $('btnAddTime').onclick = () => cmd('addTime', { seconds: 15 });
 $('btnForfeitX').onclick = () => confirm('Xử thua người chơi ✕ ?') && cmd('forfeit', { mark: 'X' });
 $('btnForfeitO').onclick = () => confirm('Xử thua người chơi ○ ?') && cmd('forfeit', { mark: 'O' });
 $('btnReset').onclick = () => confirm('Bắt đầu lại từ đầu (xoá ván đang chơi)?') && cmd('reset');
+// GIẢI ĐẤU (server: src/tournament.js)
+$('btnTour').onclick = () => {
+  const n = Number($('tourSize').value);
+  if (confirm(`Mở giải đấu ${n} người? Khán giả có 60 giây cày điểm, ${n} người nhiều điểm nhất vào giải.`)) cmd('tourStart', { size: n });
+};
+$('btnTourCancel').onclick = () => confirm('Hủy giải đấu đang chạy? (quay về chơi thường)') && cmd('tourCancel');
 $('demoToggle').onchange = (e) => cmd('demo', { on: e.target.checked });
 
 // ------------------------------------------------------------ gõ thử
@@ -322,7 +328,21 @@ $('scriptAll').onclick = () => {
 
 // ------------------------------------------------------------ hiển thị chung
 const PHASE = { lobby: 'Chọn người chơi', confirm: 'Chờ thả tim xác nhận', coin: 'Tung đồng xu', playing: 'Đang đấu', finished: 'Kết quả ván' };
+function renderTourInfo(s) {
+  const t = s.tour;
+  let txt = '';
+  if (s.tourQueued) txt = `⏳ Giải ${s.tourQueued} người sẽ mở ngay sau ván này.`;
+  else if (t && t.stage === 'signup') txt = `🔥 Đang cày điểm chọn ${t.size} người vào giải…`;
+  else if (t && t.stage === 'running') {
+    txt = `🏆 Đang đấu giải ${t.size} người${t.curName ? ' · ' + t.curName : ''}.`;
+  } else if (t && t.stage === 'done' && t.champion) txt = `👑 ${t.champion.name} vô địch giải đấu!`;
+  $('btnTour').disabled = !!(t || s.tourQueued);
+  $('btnTourCancel').disabled = !(t || s.tourQueued);
+  if (txt) $('tourInfo').textContent = txt;
+}
+
 function render(s) {
+  renderTourInfo(s);
   const tt = $('chipTt');
   const c = s.connection || {};
   if (s.demo) {

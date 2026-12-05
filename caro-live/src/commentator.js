@@ -114,6 +114,22 @@ class Commentator {
     this.say('lobbyWarn', { ten: names.join(' và '), ten1: names[0], ten2: names[1] || '' }, { at: now });
   }
 
+  tourOpen(size, secs, now) {
+    this.say('tourOpen', { so: size, giay: secs }, { at: now, prio: 3 });
+  }
+
+  tourBracket(seeds, now) {
+    this.say('tourBracket', { so: seeds.length, ten1: this.nm(seeds[0], 'hạt giống số một'), ten2: this.nm(seeds[1], 'hạt giống số hai') }, { at: now, prio: 3 });
+  }
+
+  tourNext(name, a, b, now) {
+    this.say('tourNext', { vong: name, ten1: this.nm(a, 'người chơi một'), ten2: this.nm(b, 'người chơi hai') }, { at: now + 800, prio: 3 });
+  }
+
+  tourChampion(u, now) {
+    this.say('tourChampion', { ten: this.nm(u, 'nhà vô địch') }, { at: now + 2500, prio: 3 });
+  }
+
   picked(champion, chosen, now) {
     if (champion) {
       this.say(

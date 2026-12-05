@@ -86,3 +86,6 @@ label input[type=number], label select { margin-top: 3px; }
 .vwstreaks { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .vwstreaks label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .vwstreaks input { width: 80px; }
+
+.tourbox { margin-top: 10px; padding: 10px; border: 1px solid #ffd54a55; border-radius: 10px; background: #ffd54a11; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tourbox #tourInfo { flex-basis: 100%; }

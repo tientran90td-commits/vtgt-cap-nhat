@@ -13,6 +13,7 @@ import { pickSkin } from './board-skins.js';
 import { Voice } from './voice.js';
 import { Sfx } from './sfx.js';
 import { CoinFx } from './coin.js';
+import { renderTour, tourBadge } from './tournament.js'; // sơ đồ nhánh giải đấu
 import { Music } from './music.js';
 import { Fx } from './fx.js';
 import { Celebrate } from './celebrate.js';
@@ -451,14 +452,17 @@ function renderOverlay(s, eff, now) {
   const resEl = $('ovResult');
   let which = '';
   farmBody(s);
-  if (eff === 'lobby') which = farmOn(s) ? 'farm' : 'lobby';
+  if (eff === 'lobby') which = s.tour && s.tour.stage === 'running' ? 'tour' : farmOn(s) ? 'farm' : 'lobby';
   else if (eff === 'confirm') which = 'confirm';
   else if (eff === 'coin') which = 'coin';
   else if (eff === 'finished' && director.resultReady) which = 'result';
   if (which !== 'coin') coinFx.stop();
+  tourBadge(s);
   ov.classList.toggle('hidden', !which);
   lobbyEl.classList.toggle('hidden', which !== 'lobby');
   $('ovFarm').classList.toggle('hidden', which !== 'farm');
+  $('ovTour').classList.toggle('hidden', which !== 'tour');
+  if (which === 'tour') renderTour(s, $, avatarSrc);
   cfEl.classList.toggle('hidden', which !== 'confirm');
   coinEl.classList.toggle('hidden', which !== 'coin');
   resEl.classList.toggle('hidden', which !== 'result');

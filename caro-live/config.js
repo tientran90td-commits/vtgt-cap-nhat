@@ -36,6 +36,8 @@ module.exports = {
   oBanAfter: 2, // luật "O cấm 1 ô" cấm sau nước thứ mấy của X (1 = sau nước đầu, 2 = X đi 2 quân rồi mới cấm, 3...)
   farmOn: false, // true = chế độ "cày điểm": trong trận không tính điểm; hết trận có khoảng farmSeconds giây để khán giả cày điểm (bảng giữa màn hình), hết giờ chọn người lên đài
   farmSeconds: 35, // độ dài khoảng cày điểm (30-40 giây là hợp lý)
+  tourSignupSeconds: 60, // GIẢI ĐẤU: số giây cày điểm để chọn người vào giải (mở giải ở bảng điều khiển, chọn 4/6/8 người)
+  tourBreakSeconds: 12, // GIẢI ĐẤU: số giây hiện sơ đồ nhánh giữa các trận
   giftPoints: true, // true = quà tặng được cộng điểm tương tác (để dễ được chọn lên bàn). false = quà chỉ để cảm ơn, không ảnh hưởng ai được chọn (an toàn nhất)
   forbidX: false, // true = LUẬT CẤM cho quân đi trước (X): không được đánh vào ô tạo 3-3, 4-4 hoặc hàng dài hơn 5 (xem src/forbidden.js)
 

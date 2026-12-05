@@ -12,6 +12,8 @@ const NUMBERS = {
   coinSeconds: [4, 20],
   turnSeconds: [8, 180],
   farmSeconds: [10, 120], // chế độ cày điểm: số giây cày sau mỗi trận
+  tourSignupSeconds: [15, 180], // giải đấu: số giây cày điểm chọn người
+  tourBreakSeconds: [6, 60], // giải đấu: số giây xem sơ đồ nhánh giữa các trận
   oBanAfter: [1, 3], // luật "O cấm 1 ô": cấm sau nước thứ mấy của X
   extraTimeSeconds: [5, 120],
   extraTimesPerGame: [0, 5],

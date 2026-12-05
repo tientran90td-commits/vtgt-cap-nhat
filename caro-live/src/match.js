@@ -6,6 +6,7 @@
  * Người chơi đánh cờ bằng cách bình luận tọa độ, ví dụ: j9, k6.
  */
 const crypto = require('crypto');
+const T = require('./tournament'); // giải đấu loại trực tiếp (tournament.js)
 const { forbiddenReason, forbiddenCells } = require('./forbidden');
 const { Game, labelOf, getCoordLetters } = require('./game');
 const { chooseAutoMove, chooseAutoBan } = require('./autoplay');
@@ -52,6 +53,8 @@ class Match {
     this.hinted = false;
     this.signPulseUntil = 0;
     this.onPromo = null; // (dự phòng) hub gắn vào: hiện khung nhắc trên màn hình live
+    this.tour = null; // giải đấu đang chạy (tournament.js) hoặc null
+    this.tourQueued = 0; // chủ phòng bấm mở giải khi đang có ván: mở ngay sau ván đó
 
     this.enterLobby(Date.now());
   }
@@ -169,9 +172,21 @@ class Match {
 
   // ---------- chuyển pha ----------
   enterLobby(now, next = false) {
+    // ---- GIẢI ĐẤU (tournament.js)
+    if (this.tour && this.tour.stage === 'done') this.tour = null; // giải vừa xong: quay lại chơi thường
+    if (this.tourQueued) {
+      this.tour = T.create(this.tourQueued);
+      this.tourQueued = 0;
+      this.champion = null;
+      this.booked = null;
+      this.excludeNext.clear();
+      this.entering = {};
+    }
+    const tourSignup = !!(this.tour && this.tour.stage === 'signup');
+    if (this.tour && this.tour.stage === 'running') return this.tourBreak(now);
     // next = vừa hết ván: tự sang ván kế tiếp với vòng chờ ngắn hơn
-    const farm = !!this.cfg.farmOn; // chế độ "cày điểm": vòng chờ = khoảng cày điểm, xóa bảng điểm cũ, bắt đầu tính điểm lại từ 0
-    const secs = farm ? Math.max(10, Number(this.cfg.farmSeconds) || 35) : next && this.cfg.autoNextGame !== false ? this.cfg.nextLobbySeconds : this.cfg.lobbySeconds;
+    const farm = !!this.cfg.farmOn || tourSignup; // chế độ "cày điểm": vòng chờ = khoảng cày điểm, xóa bảng điểm cũ, bắt đầu tính điểm lại từ 0
+    const secs = tourSignup ? Math.max(15, Number(this.cfg.tourSignupSeconds) || 60) : farm ? Math.max(10, Number(this.cfg.farmSeconds) || 35) : next && this.cfg.autoNextGame !== false ? this.cfg.nextLobbySeconds : this.cfg.lobbySeconds;
     this.lobbySecs = secs;
     this.farmRound = farm;
     if (farm) this.interaction.resetPoints();
@@ -193,11 +208,14 @@ class Match {
     this.turn = 'X';
     this.turnStartedAt = now;
     this.turnEndsAt = now;
-    if (farm) {
+    if (tourSignup) {
+      this.feed(`🏆 GIẢI ĐẤU ${this.tour.size} NGƯỜI! ${secs} giây cày điểm: ${this.tour.size} đạo hữu nhiều điểm nhất vào giải`, 'info');
+      this.voice.tourOpen(this.tour.size, secs, now);
+    } else if (farm) {
       this.feed(`⏱ BẮT ĐẦU CÀY ĐIỂM! ${secs} giây: bình luận, thả tim, chia sẻ để lên bảng, người dẫn đầu sẽ lên đài`, 'info');
       this.voice.farmStart(this.firstLobby, now, secs);
     } else this.voice.lobbyStart(this.firstLobby, now, secs);
-    if (secs >= 18) this.voice.howTo(now, 10000);
+    if (secs >= 18 && !tourSignup) this.voice.howTo(now, 10000);
     this.firstLobby = false;
   }
 
@@ -301,6 +319,117 @@ class Match {
     return { ok: true };
   }
 
+  // ---------- GIẢI ĐẤU ----------
+  /** Chủ phòng mở giải (4/6/8 người). Đang có ván thì mở ngay sau ván đó. */
+  startTour(size, now) {
+    if (this.tour) return { ok: false, error: 'Đang có giải đấu, hãy hủy giải cũ trước' };
+    const n = [4, 6, 8].includes(Number(size)) ? Number(size) : 6;
+    if (this.phase === 'playing' || this.phase === 'coin') {
+      this.tourQueued = n;
+      this.feed(`🏆 Giải đấu ${n} người sẽ mở ngay sau ván này!`, 'info');
+      return { ok: true, queued: true };
+    }
+    this.tourQueued = n;
+    this.enterLobby(now);
+    return { ok: true };
+  }
+
+  cancelTour(now) {
+    if (!this.tour && !this.tourQueued) return { ok: false, error: 'Không có giải đấu nào' };
+    this.tour = null;
+    this.tourQueued = 0;
+    this.feed('🏆 Chủ phòng đã hủy giải đấu', 'info');
+    if (this.phase === 'lobby' || this.phase === 'confirm') this.enterLobby(now);
+    return { ok: true };
+  }
+
+  /** Hết giờ cày điểm của giải: lấy N người nhiều điểm nhất, xếp nhánh. */
+  tourSeed(now) {
+    const min = this.cfg.minPointsToPlay;
+    const list = this.interaction.top(this.tour.size, { min, filter: (u) => !(this.isHost(u) && !this.cfg.hostCanPlay) });
+    if (!T.seed(this.tour, list)) {
+      this.waiting = true; // chưa đủ 2 người: chờ thêm
+      return;
+    }
+    const t = this.tour;
+    this.feed(`🏆 Danh sách giải đấu (${t.seeds.length} người): ${t.seeds.map((u) => '#' + u.seed + ' ' + u.name).join(', ')}`, 'info');
+    this.voice.tourBracket(t.seeds, now);
+    this.tourBreak(now);
+  }
+
+  /** Nghỉ giữa các trận: màn hình hiện sơ đồ nhánh ~12 giây rồi đánh trận kế. */
+  tourBreak(now) {
+    const nx = T.next(this.tour);
+    if (!nx) {
+      this.tour = null;
+      return this.enterLobby(now);
+    }
+    T.begin(this.tour, nx.r, nx.i);
+    const name = T.matchName(this.tour, nx.r, nx.i);
+    const secs = Math.max(6, Number(this.cfg.tourBreakSeconds) || 12);
+    this.lobbySecs = secs;
+    this.farmRound = false;
+    this.interaction.frozen = true;
+    this.phase = 'lobby';
+    this.players = { X: null, O: null };
+    this.game.reset();
+    this.result = null;
+    this.coin = null;
+    this.coinPlayers = null;
+    this.coinSeats = null;
+    this.ban = { cell: null, picking: false };
+    this.waiting = false;
+    this.confirm = null;
+    this.lobbyWarned = true;
+    this.champion = null;
+    this.entering = {};
+    this.phaseStartedAt = now;
+    this.phaseEndsAt = now + secs * 1000;
+    this.turnStartedAt = now;
+    this.turnEndsAt = now;
+    this.feed(`🏆 ${name}: ${nx.a.name} gặp ${nx.b.name}`, 'info');
+    this.voice.tourNext(name, nx.a, nx.b, now);
+  }
+
+  /** Hết giờ nghỉ: vào trận (bỏ qua thả tim, tung đồng xu chọn bên đi trước). */
+  tourPlay(now) {
+    const c = this.tour.cur;
+    const m = c && this.tour.rounds[c.r][c.i];
+    if (!m) return this.tourBreak(now);
+    const find = (u) => this.interaction.users.get(u.id) || u;
+    this.startCoin({ list: [find(m.a), find(m.b)], entering: {} }, now);
+  }
+
+  /** Ván trong giải vừa xong: ghi kết quả vào nhánh. winner = người thắng, null = hòa. */
+  tourResult(winner, now) {
+    const c = this.tour && this.tour.cur;
+    if (!c) return;
+    const name = T.matchName(this.tour, c.r, c.i);
+    const r = T.record(this.tour, winner ? winner.id : null);
+    this.champion = null;
+    this.excludeNext.clear();
+    if (this.result) this.result.streak = 0;
+    if (r.replay) {
+      T.begin(this.tour, c.r, c.i);
+      this.feed(`🏆 ${name} hòa: đánh lại 1 ván (hòa tiếp thì hạt giống cao hơn đi tiếp)`, 'info');
+      if (this.result) this.result.note = 'Hòa: đánh lại 1 ván';
+      return;
+    }
+    if (!r.done) return;
+    if (this.tour.stage === 'done') {
+      const ch = this.tour.champion;
+      if (this.result) {
+        this.result.note = `👑 ${ch.name} VÔ ĐỊCH GIẢI ĐẤU!`;
+        this.result.tourChampion = { name: ch.name, avatar: ch.avatar };
+      }
+      this.feed(`👑 ${ch.name} VÔ ĐỊCH GIẢI ĐẤU ${this.tour.size} NGƯỜI!`, 'win');
+      this.voice.tourChampion(ch, now);
+    } else {
+      if (this.result) this.result.note = `${r.winner.name} vào vòng trong${r.byDraw ? ' (hòa 2 ván, hạt giống cao hơn đi tiếp)' : ''}, ${r.loser.name} bị loại`;
+      this.feed(`🏆 ${name}: ${r.winner.name} đi tiếp, ${r.loser.name} bị loại`, 'info');
+    }
+  }
+
   startCoin(c, now) {
     const chosen = c.list;
     let p1;
@@ -319,7 +448,7 @@ class Match {
       p2 = chosen[1];
       this.entering = {};
     }
-    this.voice.picked(this.champion, chosen, now);
+    if (!this.tour) this.voice.picked(this.champion, chosen, now); // giải đấu đã đọc "trận tiếp: A gặp B" rồi
 
     this.gameNo += 1;
     this.game.reset();
@@ -809,6 +938,7 @@ class Match {
     this.feed(this.result.text, 'win', mark);
     this.voice.win(s.winner, s.loser, { type: 'win', streak: s.streak, steppedDown: s.steppedDown, rankDown: !!this.result.rankDown }, now);
     this.announceRankUp(now);
+    if (this.tour) this.tourResult(s.winner, now);
     this.finishCommon(now);
   }
 
@@ -830,6 +960,7 @@ class Match {
       now
     );
     this.announceRankUp(now);
+    if (this.tour) this.tourResult(s.winner, now);
     this.finishCommon(now);
   }
 
@@ -855,6 +986,7 @@ class Match {
     this.excludeNext = new Set([this.players.X.id, this.players.O.id]);
     this.feed(this.result.text, 'win');
     this.voice.draw(now);
+    if (this.tour) this.tourResult(null, now);
     this.finishCommon(now);
   }
 
@@ -870,7 +1002,7 @@ class Match {
 
   // ---------- nhịp thời gian ----------
   tick(now = Date.now()) {
-    this.interaction.frozen = !!this.cfg.farmOn && this.phase !== 'lobby'; // chế độ cày điểm: chỉ tính điểm trong vòng chờ sau trận
+    this.interaction.frozen = (!!this.cfg.farmOn || !!this.tour) && !(this.phase === 'lobby' && (!this.tour || this.tour.stage === 'signup')); // cày điểm / giải đấu: chỉ tính điểm lúc cày
     switch (this.phase) {
       case 'lobby': {
         const left = this.phaseEndsAt - now;
@@ -879,6 +1011,14 @@ class Match {
           this.voice.lobbyWarning(this.chooseCandidates().list, now);
         }
         if (left <= 0) {
+          if (this.tour && this.tour.stage === 'signup') {
+            this.tourSeed(now);
+            break;
+          }
+          if (this.tour && this.tour.stage === 'running') {
+            this.tourPlay(now);
+            break;
+          }
           const c = this.chooseCandidates();
           if (c.ok) this.beginSelection(c, now);
           else this.waiting = true;
@@ -995,7 +1135,9 @@ class Match {
       champion: this.champion ? { name: this.champion.name, streak: this.champion.streak } : null,
       booked: this.bookedList() ? this.bookedList().map((u) => u.name) : null,
       lobby: { need: c.need, waiting: this.waiting, preview },
-      farm: this.cfg.farmOn ? { on: true, active: this.phase === 'lobby', secs: this.lobbySecs } : null,
+      farm: this.cfg.farmOn || (this.tour && this.tour.stage === 'signup') ? { on: true, active: this.phase === 'lobby' && !(this.tour && this.tour.stage !== 'signup'), secs: this.lobbySecs, tour: this.tour && this.tour.stage === 'signup' ? this.tour.size : 0 } : null,
+      tour: T.view(this.tour),
+      tourQueued: this.tourQueued || 0,
       confirm: this.phase === 'confirm' && this.confirm ? this.confirmView() : null,
       sign: this.signView(now),
       top,
