@@ -20,7 +20,8 @@ const REPUBLISH_MS = 5 * 60 * 1000; // gửi lại địa chỉ định kỳ (nt
 const HEALTH_EVERY_MS = 20 * 1000; // cứ 20 giây tự gọi thử chính đường hầm từ bên ngoài
 const HEALTH_GRACE_MS = 40 * 1000; // vừa mở xong cần vài chục giây để mạng Cloudflare nhận địa chỉ mới
 const HEALTH_FAILS = 3; // cloudflared báo MẤT kết nối liên tiếp bấy nhiêu lần (~1 phút) thì dựng lại đường hầm
-const FALLBACK_AFTER_MS = 60 * 1000; // Cloudflare chưa lên được sau bấy lâu mà đã có mã zrok -> bật đường dự phòng zrok
+const FALLBACK_AFTER_MS = 60 * 1000; // đường chính chưa lên được sau bấy lâu -> bật đường dự phòng
+// ĐƯỜNG CHÍNH: đã dán mã zrok -> zrok là đường chính, Cloudflare dự phòng. Chưa có mã zrok -> chỉ dùng Cloudflare.
 const DELAY_AFTER_URL_MS = 4000; // địa chỉ mới cần vài giây để mạng Cloudflare nhận
 
 class Remote extends EventEmitter {
@@ -99,7 +100,8 @@ class Remote extends EventEmitter {
     applink.setRemoteToken(this.keys.token);
     this.cfg.enabled = true;
     this.pubError = '';
-    this.tunnel.start(this.port);
+    if (this.zrokFirst()) this.zrok.start(this.port);
+    else this.tunnel.start(this.port);
     this.timers.push(setInterval(() => this.publish().catch(() => {}), REPUBLISH_MS));
     this.timers.push(setInterval(() => this.health().catch(() => {}), HEALTH_EVERY_MS));
     this.cfBadSince = Date.now();
@@ -147,37 +149,55 @@ class Remote extends EventEmitter {
     }
   }
 
-  /** Địa chỉ đang dùng được: ưu tiên Cloudflare, nếu không có thì zrok (dự phòng). */
-  cur() {
-    const t = this.tunnel;
-    if (t.state === 'online' && t.url) return { src: 'cloudflare', url: t.url };
-    const z = this.zrok;
-    if (z.state === 'online' && z.url) return { src: 'zrok', url: z.url };
-    return null;
+  /** true = zrok là đường chính (đã có mã zrok). */
+  zrokFirst() {
+    return this.zrok.hasToken();
   }
 
-  /** Cloudflare mãi không lên mà đã có mã zrok -> bật zrok; Cloudflare lên rồi -> tắt zrok cho đỡ tốn. */
+  /** Địa chỉ đang dùng được: ưu tiên đường chính, nếu không có thì đường dự phòng. */
+  cur() {
+    const t = this.tunnel;
+    const z = this.zrok;
+    const cf = t.state === 'online' && t.url ? { src: 'cloudflare', url: t.url } : null;
+    const zr = z.state === 'online' && z.url ? { src: 'zrok', url: z.url } : null;
+    return this.zrokFirst() ? zr || cf : cf || zr;
+  }
+
+  /**
+   * Đường chính mãi không lên -> bật đường dự phòng; đường chính lên lại -> tắt đường dự phòng cho đỡ tốn.
+   * Có mã zrok: chính = zrok, dự phòng = Cloudflare. Không có mã zrok: chỉ có Cloudflare.
+   */
   fallback(now = Date.now()) {
     if (!this.cfg.enabled) return;
-    if (this.tunnel.state === 'online') {
+    const zf = this.zrokFirst();
+    const main = zf ? this.zrok : this.tunnel;
+    const backup = zf ? this.tunnel : this.zrok;
+    if (!main.want) main.start(this.port); // vừa thêm / xoá mã zrok: bật đường chính mới
+    if (main.state === 'online') {
       this.cfBadSince = 0;
-      if (this.zrok.want) {
+      if (backup.want) {
         setTimeout(() => {
-          if (this.tunnel.state === 'online') this.zrok.stop();
+          if (main.state === 'online' && backup.want) backup.stop();
         }, 15000);
       }
       return;
     }
     if (!this.cfBadSince) this.cfBadSince = now;
-    if (now - this.cfBadSince >= FALLBACK_AFTER_MS && this.zrok.hasToken() && !this.zrok.want) {
-      this.log('Cloudflare chưa lên được, chuyển sang đường dự phòng zrok…');
-      this.zrok.start(this.port);
+    if (now - this.cfBadSince >= FALLBACK_AFTER_MS && !backup.want && (zf || this.zrok.hasToken())) {
+      this.log(zf ? 'zrok chưa lên được, chuyển sang đường dự phòng Cloudflare…' : 'Cloudflare chưa lên được, chuyển sang đường dự phòng zrok…');
+      backup.start(this.port);
     }
   }
 
   setZrokToken(token) {
     const has = this.zrok.setToken(token);
     if (!has) this.zrok.stop();
+    if (this.cfg.enabled) {
+      // đổi đường chính ngay: có mã -> bật zrok (Cloudflare tự tắt khi zrok lên); xoá mã -> bật lại Cloudflare
+      this.cfBadSince = Date.now();
+      if (has) this.zrok.start(this.port);
+      else this.tunnel.start(this.port);
+    }
     this.emit('status', this.status());
     return this.status();
   }
@@ -214,20 +234,24 @@ class Remote extends EventEmitter {
     const t = this.tunnel.info();
     const z = this.zrok.info();
     const c = this.cur();
-    let tunnel = t.state;
-    let url = t.url;
-    let error = t.error;
-    let progress = t.progress;
-    let via = 'cloudflare';
-    if (c && c.src === 'zrok') {
+    const zf = this.zrokFirst();
+    const main = zf ? z : t;
+    const other = zf ? t : z;
+    let tunnel = main.state;
+    let url = main.url;
+    let error = main.error;
+    let progress = main.progress;
+    let via = zf ? 'zrok' : 'cloudflare';
+    if (c) {
       tunnel = 'online';
       url = c.url;
       error = '';
-      via = 'zrok';
-    } else if (this.zrok.want && t.state !== 'online') {
-      // đang chạy đường dự phòng: nói rõ cả hai bên
-      if (z.state !== 'off') tunnel = z.state;
-      progress = z.state === 'downloading' ? z.progress : progress;
+      via = c.src;
+    } else {
+      // chưa có đường nào lên: nói rõ cả hai bên (nếu đang chạy cả hai)
+      if (main.state === 'off' && other.state !== 'off') tunnel = other.state;
+      if (tunnel === 'off' && this.cfg.enabled) tunnel = 'starting';
+      progress = main.state === 'downloading' ? main.progress : other.state === 'downloading' ? other.progress : progress;
       error = [t.error && 'Cloudflare: ' + t.error, z.error && 'zrok: ' + z.error].filter(Boolean).join(' | ');
     }
     return {

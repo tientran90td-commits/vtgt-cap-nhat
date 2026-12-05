@@ -57,8 +57,8 @@
     </div>
     <div id="rStat" class="stat"></div>
     <details class="zrok">
-      <summary>Đường dự phòng zrok (tùy chọn, dùng khi Cloudflare bị chặn/lỗi)</summary>
-      <p class="muted small">Đăng ký miễn phí tại <b>myzrok.io</b>, đăng nhập vào <b>api-v2.zrok.io</b>, bấm "Getting Started Wizard" và chép mã ở bước "zrok2 enable ..." (đoạn chữ + số sau chữ enable). Dán vào đây. Khi Cloudflare không lên được sau khoảng 1 phút, app tự chuyển sang zrok.</p>
+      <summary>Đường zrok (dán mã zrok thì zrok là ĐƯỜNG CHÍNH, Cloudflare thành dự phòng)</summary>
+      <p class="muted small">Đăng ký miễn phí tại <b>myzrok.io</b>, đăng nhập vào <b>api-v2.zrok.io</b>, bấm "Getting Started Wizard" và chép mã ở bước "zrok2 enable ..." (đoạn chữ + số sau chữ enable). Dán vào đây và bấm Lưu mã: từ đó app dùng zrok làm đường chính; zrok lỗi quá khoảng 1 phút thì tự chuyển sang Cloudflare. Xóa mã = quay về chỉ dùng Cloudflare.</p>
       <div class="row">
         <input id="zt" placeholder="Mã zrok (khoảng 12 ký tự)" autocomplete="off" spellcheck="false">
         <button id="zSave">Lưu mã</button>

@@ -41,7 +41,7 @@ function setRemote() {
     return setPill();
   }
   const T = { downloading: `Đang tải thành phần kết nối lần đầu (${rem.progress || 0}%)…`, starting: 'Đang mở đường truyền Internet…', online: 'Đường truyền đã mở', error: 'Đường truyền lỗi, đang thử lại…', off: 'Đã tắt' };
-  let h = `Tài khoản: <b>${esc(rem.account)}</b><br>${T[rem.tunnel] || rem.tunnel}${rem.via === 'zrok' && rem.tunnel === 'online' ? ' (đang dùng đường dự phòng zrok)' : ''}`;
+  let h = `Tài khoản: <b>${esc(rem.account)}</b><br>${T[rem.tunnel] || rem.tunnel}${rem.tunnel === 'online' ? (rem.via === 'zrok' ? ' (qua zrok)' : ' (qua Cloudflare)') : ''}`;
   if (rem.tunnel === 'online') h += rem.published ? '<br>✅ Điện thoại đã có thể nối vào (nhập đúng tài khoản + mật khẩu).' : '<br>Đang báo địa chỉ cho điện thoại…';
   if (rem.phones) h += `<br>📱 Đang có <b>${rem.phones}</b> điện thoại kết nối`;
   if (rem.error) h += `<br><span style="color:#ff9a9a">${esc(rem.error)}</span>`;
@@ -53,7 +53,7 @@ function setRemote() {
 function setZrok() {
   const z = $('zStat');
   if (zMsg) z.innerHTML = zMsg;
-  else z.textContent = rem && rem.zrokSet ? 'Đã có mã zrok. Dự phòng sẽ tự bật khi cần.' : 'Chưa có mã zrok.';
+  else z.textContent = rem && rem.zrokSet ? 'Đã có mã zrok: zrok là đường chính, Cloudflare dự phòng.' : 'Chưa có mã zrok.';
 }
 
 let zMsg = '';

@@ -48,7 +48,7 @@
   // ---------- tìm máy tính qua tài khoản ----------
   // Máy tính để lại địa chỉ (đã mã hóa) trong "hòm thư" ntfy; ở đây lấy về và giải mã bằng khóa tính từ tài khoản + mật khẩu.
   const MAILBOX = window.CARO_MAILBOX || 'https://ntfy.sh'; // (CARO_MAILBOX chỉ dùng khi kiểm tra tự động)
-  const URL_OK = window.CARO_MAILBOX ? /^https:\/\/[\w.-]+$/ : /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i;
+  const URL_OK = window.CARO_MAILBOX ? /^https:\/\/[\w.-]+$/ : /^https:\/\/[a-z0-9-]+\.(?:trycloudflare\.com|shares?\.zrok\.io)$/i; // Cloudflare hoặc zrok (zrok là đường chính khi máy tính có mã zrok)
   let netId = 0;
   const netWait = {};
   window.__netDone = (id, status, text) => { const f = netWait[id]; if (f) { delete netWait[id]; f({ status, text }); } };

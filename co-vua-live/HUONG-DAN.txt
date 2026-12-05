@@ -353,3 +353,8 @@ LOGO TEN KENH (MOI)
 === BAN 32: SUA LOI KET NOI BI KET 'DA TAT' ===
 - Truoc: Cloudflare bao 429 (tam chan) ma bam 'Bat ket noi' thi app huy lich tu thu lai va ket o 'Da tat' mai.
 - Nay: app bao 'dang tam gioi han, tu thu lai sau khoang X phut' va tu thu lai dung gio. Khong can bam lai.
+
+=== BAN 33: ZROK LA DUONG CHINH ===
+- Da dan ma zrok (the 3 app tren may tinh): app dung zrok lam duong ket noi chinh cho dien thoai; zrok loi qua ~1 phut thi tu bat Cloudflare du phong, zrok len lai thi tat Cloudflare.
+- Chua co ma zrok: van dung Cloudflare nhu cu. Xoa ma zrok = quay ve Cloudflare.
+- App Tro Thu tren dien thoai can ban 4.2 tro len (phan Caro moi nhan dia chi zrok).
