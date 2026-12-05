@@ -15,7 +15,7 @@ const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { listenGuard } = require('./tunnel-guard');
 
-const URL_RE = /https:\/\/[a-z0-9-]+\.shares?\.zrok\.io/i;
+const URL_RE = /https:\/\/[a-z0-9-]+\.shares?\.zrok\.io/i; // vd https://abc123.share.zrok.io (zrok 2) hoặc .shares.zrok.io (zrok 1)
 const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
 const RELEASES = 'https://api.github.com/repos/openziti/zrok/releases/latest';
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 16);
@@ -216,14 +216,14 @@ class Zrok extends EventEmitter {
       p.stderr.on('data', take);
       const giveUp = setTimeout(() => {
         if (this.proc === p && !this.url) {
-          this.tail.push('quá 60 giây vẫn chưa có địa chỉ');
+          this.tail.push('quá 2 phút vẫn chưa có địa chỉ');
           try {
             p.kill();
           } catch (e) {
             /* đã tắt */
           }
         }
-      }, 60000);
+      }, 120000);
       p.on('error', (e) => {
         clearTimeout(giveUp);
         this.cleanup();
@@ -236,6 +236,9 @@ class Zrok extends EventEmitter {
         const why = [...this.tail].reverse().find((l) => /error|fail|denied|unauthor|not enabled|invalid|limit|quota|refused|timeout/i.test(l)) || this.tail[this.tail.length - 1] || '';
         if (/not enabled|unauthor|invalid token|environment/i.test(why)) this.write({ token: this.read().token }); // bắt enable lại ở lần sau
         this.emit('log', `zrok dừng (mã ${code})${why ? ': ' + why.slice(0, 160) : ''}`);
+        // ghi lại vài dòng cuối do chính zrok in ra (để biết lý do thật khi lỗi)
+        const said = this.tail.filter((l) => !/^quá 2 phút/.test(l)).slice(-3);
+        this.emit('log', said.length ? 'zrok in ra: ' + said.map((l) => l.slice(0, 200)).join(' || ') : 'zrok không in ra dòng nào (có thể bị tường lửa / phần mềm diệt virus chặn zrok2.exe).');
         this.fail(`zrok dừng (mã ${code})${why ? ': ' + why.slice(0, 90) : ''}`);
       });
     } catch (e) {

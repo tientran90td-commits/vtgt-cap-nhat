@@ -328,3 +328,6 @@ LOGO TEN KENH (MOI)
   "Di ma cung vay: 63, 46."
   "Neu binh luan khong hien, hoac khong di quan duoc, hay them dau a cong o phia truoc. Vi du, a cong a cong, 53, 37."
 - Luu y: neu ban da tu sua cau "Giai thich cach choi" trong muc Sua thoai, cau do giu nguyen (van con e4 / ma f3) - hay sua lai bang so.
+
+=== BAN 29: ZROK GHI RO LY DO LOI ===
+- Duong du phong zrok cho toi 2 phut (truoc 1 phut). Neu zrok loi, nhat ky ghi them dong "zrok in ra: ..." (chinh zrok bao gi) de biet nguyen nhan.
