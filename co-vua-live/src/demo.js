@@ -18,7 +18,7 @@ const FAKE = [
   ['trungkien', 'Trung Kiên'],
   ['phuongthao', 'Phương Thảo'],
 ];
-const CHAT = ['hay quá', 'cố lên', 'e4 đi', 'đi mã f3 đi', 'xem vui ghê', 'chặn lại đi', 'ai thắng vậy', '🔥🔥', 'haha', 'đỉnh quá'];
+const CHAT = ['hay quá', 'cố lên', '53 37 đi', 'đi 63 46 đi', 'xem vui ghê', 'chặn lại đi', 'ai thắng vậy', '🔥🔥', 'haha', 'đỉnh quá'];
 const GIFTS = [
   ['Hoa hồng', 1],
   ['Hoa hồng', 1],

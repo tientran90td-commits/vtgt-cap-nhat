@@ -241,7 +241,7 @@
     const { from, to, mv } = uciInfo(u);
     const ways = [];
     const nums = cfg.src === 'link' && st && st.settings && st.settings.squareNumbers;
-    if (nums) ways.push(sqNum(from) + ' ' + sqNum(to));
+    if (nums) return [sqNum(from) + ' ' + sqNum(to)]; // game dùng số ô: CHỈ hướng dẫn bằng số
     ways.push(from + ' ' + to + (mv && mv.promotion && mv.promotion !== 'q' ? ' ' + VN[mv.promotion] : ''));
     if (mv) {
       if (mv.flags.includes('k')) ways.push('nhập thành ngắn');

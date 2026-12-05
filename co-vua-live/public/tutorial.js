@@ -1,7 +1,8 @@
 /*
  * ĐOẠN HƯỚNG DẪN NGẮN MỖI VÁN (~11 giây): hiện ở khung cảnh 3D lúc tung đồng xu / đầu ván.
  * Giống một clip nhỏ: 1 bình luận được gõ ra từng chữ ("53 37"), bàn cờ mini sáng ô đi -> ô đến, quân trượt sang ô mới.
- * Các cảnh: (1) gõ SỐ Ô (chỉ khi game bật "Số ô")  (2) gõ ký hiệu "e2 e4"  (3) gõ tên quân "mã f3"  (4) mẹo thêm @.
+ * Bật "Số ô": chỉ hướng dẫn bằng SỐ ("53 37", đi mã "63 46", mẹo "@@53 37"). Tắt "Số ô": dùng tên ô ("e2 e4", "mã f3").
+ * Mỗi cảnh có LỜI ĐỌC (say) đọc bằng giọng điều phối viên đúng lúc cảnh bắt đầu.
  * Chỉ VẼ, không đụng luật chơi. Tắt/bật: ô "Đoạn hướng dẫn cách đi quân mỗi ván" (setting tutorialOn).
  * Muốn đổi nội dung: sửa mảng SCENES bên dưới.
  */
@@ -11,14 +12,25 @@ const FILES = 'abcdefgh';
 const num = (sq) => (8 - Number(sq[1])) * 8 + FILES.indexOf(sq[0]) + 1;
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
-// mỗi cảnh: tiêu đề, chữ gõ trong bình luận, nước đi minh họa, thời lượng (giây)
+// mỗi cảnh: tiêu đề, chữ gõ trong bình luận, nước đi minh họa, thời lượng (giây), lời đọc
 function scenes(numbers) {
-  const out = [];
-  if (numbers) out.push({ title: 'Gõ SỐ của ô đi rồi ô đến', text: '53 37', mv: ['e2', 'e4', 'p'], dur: 3.6, nums: true });
-  out.push({ title: 'Hoặc gõ tên ô: ô đi rồi ô đến', text: 'e2 e4', mv: ['e2', 'e4', 'p'], dur: 3.2 });
-  out.push({ title: 'Hoặc gõ tên quân + ô đến', text: 'mã f3', mv: ['g1', 'f3', 'n'], dur: 3.2 });
-  out.push({ title: 'Bình luận bị ẩn? Thêm @ phía trước', text: numbers ? '@@53 37' : '@@e2 e4', mv: ['e2', 'e4', 'p'], dur: 3, nums: numbers });
-  return out;
+  if (numbers) {
+    return [
+      { title: 'Gõ SỐ ô có quân, rồi SỐ ô muốn đến', text: '53 37', mv: ['e2', 'e4', 'p'], dur: 7.2, nums: true, delay: 3.4,
+        say: 'Cách đi quân: tới lượt, bạn bình luận số của ô có quân, rồi số của ô muốn đến. Ví dụ, năm mươi ba, ba mươi bảy.' },
+      { title: 'Đi mã cũng vậy', text: '63 46', mv: ['g1', 'f3', 'n'], dur: 4, nums: true,
+        say: 'Đi mã cũng vậy: sáu mươi ba, bốn mươi sáu.' },
+      { title: 'Không bình luận / không đi quân được? Thêm @ ở trước', text: '@@53 37', mv: ['e2', 'e4', 'p'], dur: 8, nums: true, delay: 3.6,
+        say: 'Nếu bình luận không hiện, hoặc không đi quân được, hãy thêm dấu a còng ở phía trước. Ví dụ, a còng a còng, năm mươi ba, ba mươi bảy.' },
+    ];
+  }
+  return [
+    { title: 'Gõ tên ô đi rồi ô đến', text: 'e2 e4', mv: ['e2', 'e4', 'p'], dur: 6, delay: 2.8,
+      say: 'Cách đi quân: tới lượt, bạn bình luận tên ô có quân, rồi tên ô muốn đến. Ví dụ, e hai, e bốn.' },
+    { title: 'Hoặc gõ tên quân + ô đến', text: 'mã f3', mv: ['g1', 'f3', 'n'], dur: 3.8, say: 'Hoặc gõ tên quân và ô đến, ví dụ mã f ba.' },
+    { title: 'Không bình luận / không đi quân được? Thêm @ ở trước', text: '@@e2 e4', mv: ['e2', 'e4', 'p'], dur: 8, delay: 3.6,
+      say: 'Nếu bình luận không hiện, hoặc không đi quân được, hãy thêm dấu a còng ở phía trước. Ví dụ, a còng a còng, e hai, e bốn.' },
+  ];
 }
 
 // bàn cờ mini: chỉ 4 hàng dưới (hàng 1-4) cho to, rõ
@@ -27,7 +39,10 @@ const START = { a1: 'r', b1: 'n', c1: 'b', d1: 'q', e1: 'k', f1: 'b', g1: 'n', h
 for (const f of FILES) START[f + '2'] = 'p';
 
 export class Tutorial {
-  constructor(host) {
+  /** say(text): hàm đọc lời hướng dẫn (live.js nối vào giọng đọc). */
+  constructor(host, say = null) {
+    this.say = say;
+    this.spokeIdx = -1;
     this.el = document.createElement('div');
     this.el.id = 'tutorial';
     this.el.className = 'hidden';
@@ -52,6 +67,7 @@ export class Tutorial {
       this.total = this.list.reduce((a, c) => a + c.dur, 0);
       this.t0 = now;
       this.on = true;
+      this.spokeIdx = -1;
       this.el.classList.remove('hidden');
       this.el.querySelector('.dots').innerHTML = this.list.map(() => '<b></b>').join('');
     }
@@ -62,6 +78,10 @@ export class Tutorial {
     let acc = 0;
     let i = 0;
     while (i < this.list.length - 1 && t > acc + this.list[i].dur) acc += this.list[i++].dur;
+    if (i !== this.spokeIdx) {
+      this.spokeIdx = i;
+      if (this.say && this.list[i].say) this.say(this.list[i].say);
+    }
     this.draw(this.list[i], i, t - acc);
     this.el.style.opacity = String(Math.min(1, t * 3, (this.total - t) * 3));
   }
@@ -72,7 +92,8 @@ export class Tutorial {
     this.el.classList.add('hidden');
   }
 
-  draw(sc, idx, t) {
+  draw(sc, idx, t0) {
+    const t = t0 - (sc.delay || 0); // delay: chờ giọng đọc nói tới "ví dụ" rồi mới gõ
     const el = this.el;
     el.querySelector('.tt').textContent = sc.title;
     // gõ bình luận từng chữ

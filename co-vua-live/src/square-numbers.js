@@ -28,6 +28,10 @@ function numberOfSquare(sq) {
   if (f < 0 || !(r >= 1 && r <= 8)) return 0;
   return (8 - r) * 8 + f + 1;
 }
+/** Tên ô để HIỆN / ĐỌC: đang dùng số ô -> "53", không -> "e2". */
+function label(sq) {
+  return on && sq ? String(numberOfSquare(sq)) : sq;
+}
 /** Đuôi " (ô 53)" gắn vào tin nhắn khi đang dùng số ô; không dùng thì rỗng. */
 function tag(sq) {
   return on && sq ? ` (ô ${numberOfSquare(sq)})` : '';
@@ -49,4 +53,4 @@ function convert(text) {
   return b ? a + ' ' + b : text;
 }
 
-module.exports = { setSquareNumbers, getSquareNumbers, squareOfNumber, numberOfSquare, tag, convert };
+module.exports = { setSquareNumbers, getSquareNumbers, squareOfNumber, numberOfSquare, label, tag, convert };

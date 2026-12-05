@@ -319,3 +319,12 @@ LOGO TEN KENH (MOI)
   1 binh luan duoc go ra tung chu -> ban co mini sang o di (do) roi o den (xanh) -> quan truot sang o moi -> dau tick.
   Cac canh: go SO O "53 37" (khi bat So o) -> go "e2 e4" -> go "ma f3" -> meo them @ khi binh luan bi an "@@53 37".
 - Tat/bat: bang dieu khien, o "Doan huong dan cach di quan moi van". File: public/tutorial.js (sua noi dung o mang SCENES).
+
+=== BAN 28: CHI HUONG DAN BANG SO + LOI DOC HUONG DAN ===
+- Khi bat "So o" (mac dinh): bo het huong dan kieu chu kem so (e4, ma f3). Dong nhac tren cung, bien bao, tin nhan, MC doc nuoc di ("ma toi o 46"), cau giai thich cach choi, doan huong dan deu dung SO.
+  Bo nhan a-h, 1-8 quanh ban (ban co gian ra kin khung). Nguoi xem go kieu cu van di duoc, chi la khong huong dan kieu do nua.
+- Doan huong dan dau van co LOI DOC (giong dieu phoi vien), hinh khop voi loi:
+  "Cach di quan: toi luot, ban binh luan so cua o co quan, roi so cua o muon den. Vi du, 53, 37."
+  "Di ma cung vay: 63, 46."
+  "Neu binh luan khong hien, hoac khong di quan duoc, hay them dau a cong o phia truoc. Vi du, a cong a cong, 53, 37."
+- Luu y: neu ban da tu sua cau "Giai thich cach choi" trong muc Sua thoai, cau do giu nguyen (van con e4 / ma f3) - hay sua lai bang so.

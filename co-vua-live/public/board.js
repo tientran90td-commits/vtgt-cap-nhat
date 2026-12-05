@@ -25,8 +25,17 @@ function lum(hex) {
   return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
 }
 
+// nhãn a-h / 1-8 quanh bàn: TẮT khi game dùng số ô (chỉ hướng dẫn bằng số, tránh người xem gõ nhầm kiểu chữ)
+let edgeLabels = true;
+/** Trả true nếu vừa đổi (cần vẽ lại bàn 2D + 3D). */
+export function setEdgeLabels(on) {
+  if (edgeLabels === !!on) return false;
+  edgeLabels = !!on;
+  return true;
+}
+
 export function layout(px, size = 8) {
-  const label = px * 0.055;
+  const label = edgeLabels ? px * 0.055 : 0; // không có nhãn a-h, 1-8 thì bàn giãn ra kín khung
   const pad = px * 0.012;
   const cell = (px - label - pad * 2) / size;
   return { px, size, cell, gx0: label + pad, gy0: pad, label, pad };
@@ -116,16 +125,18 @@ export function paintBoardBase(ctx, px, size = 8, cellLabels = false) {
 
   if (cellLabels) paintCellLabels(ctx, L);
 
-  ctx.fillStyle = PAL.label;
-  ctx.font = `800 ${Math.round(L.cell * 0.46)}px system-ui, Arial, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let x = 0; x < size; x++) {
-    ctx.fillText(FILES[x], L.gx0 + (x + 0.5) * L.cell, L.gy0 + gw + L.label * 0.52);
-  }
-  ctx.textAlign = 'right';
-  for (let y = 0; y < size; y++) {
-    ctx.fillText(String(y + 1), L.gx0 - L.pad - 2, L.gy0 + (size - 1 - y + 0.5) * L.cell + 1);
+  if (edgeLabels) {
+    ctx.fillStyle = PAL.label;
+    ctx.font = `800 ${Math.round(L.cell * 0.46)}px system-ui, Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let x = 0; x < size; x++) {
+      ctx.fillText(FILES[x], L.gx0 + (x + 0.5) * L.cell, L.gy0 + gw + L.label * 0.52);
+    }
+    ctx.textAlign = 'right';
+    for (let y = 0; y < size; y++) {
+      ctx.fillText(String(y + 1), L.gx0 - L.pad - 2, L.gy0 + (size - 1 - y + 0.5) * L.cell + 1);
+    }
   }
   return L;
 }

@@ -3,7 +3,7 @@
  * DIỄN BIẾN TRẬN ĐẤU (máy trạng thái):
  *   lobby (đua tương tác)  ->  confirm (2 người được chọn THẢ TIM xác nhận)  ->  coin (tung đồng xu)
  *   ->  playing (đánh cờ)  ->  finished (kết quả)  ->  lobby ...
- * Người chơi đi cờ vua bằng cách bình luận nước đi, ví dụ: e4, Nf3, mã f3, e2e4. X = quân trắng, O = quân đen.
+ * Người chơi đi cờ vua bằng cách bình luận nước đi: số ô đi rồi số ô đến (vd 53 37, xem square-numbers.js), hoặc e2 e4, mã f3. X = quân trắng, O = quân đen.
  */
 const crypto = require('crypto');
 const { ChessGame, PIECE_VN } = require('./game');
@@ -296,7 +296,7 @@ class Match {
     this.timeouts = { X: 0, O: 0 };
     this.extraUsed = { X: 0, O: 0 };
     this.beginTurn('X', now);
-    this.feed(`▶ Bắt đầu! Gõ nước đi như e4, Nf3, mã f3 hoặc e2e4`, 'info');
+    this.feed(sqn.getSquareNumbers() ? '▶ Bắt đầu! Gõ số ô có quân rồi số ô muốn đến, vd 53 37' : '▶ Bắt đầu! Gõ nước đi như e2 e4 hoặc mã f3', 'info');
     this.voice.start(this.players.X, now);
   }
 
@@ -403,19 +403,19 @@ class Match {
     switch (mv.reason) {
       case 'select':
         this.sel[mark] = { from: mv.from, targets: mv.targets, at: now };
-        this.feed(`${name} chọn ${mv.from}${sqn.tag(mv.from)}`, 'info', mark);
+        this.feed(`${name} chọn ${sqn.getSquareNumbers() ? 'ô ' : ''}${sqn.label(mv.from)}`, 'info', mark);
         break;
       case 'ambiguous':
-        this.softNote(`amb:${user.id}`, `${name}: ${mv.to} có ${mv.options.length} quân đi được - gõ \`${mv.options.map((o) => o.say).join('\` hoặc \`')}\``, 9000);
+        this.softNote(`amb:${user.id}`, `${name}: ${sqn.label(mv.to)} có ${mv.options.length} quân đi được - gõ \`${mv.options.map((o) => (sqn.getSquareNumbers() ? sqn.label(o.from) + ' ' + sqn.label(o.to) : o.say)).join('\` hoặc \`')}\``, 9000);
         break;
       case 'illegal':
-        this.softNote(`ill:${user.id}`, `${name}: "${mv.text}" không đi được${this.game.inCheck() ? ' (vua đang bị chiếu!)' : ''}`, 6000);
+        this.softNote(`ill:${user.id}`, `${name}: "${sqn.getSquareNumbers() ? String(text).replace(/@+/g, '').trim().slice(0, 20) : mv.text}" không đi được${this.game.inCheck() ? ' (vua đang bị chiếu!)' : ''}`, 6000);
         break;
       case 'empty':
-        this.softNote(`emp:${user.id}`, `${name}: không có quân nào của bạn đi được tới ${mv.sq}${sqn.tag(mv.sq)}`, 6000);
+        this.softNote(`emp:${user.id}`, `${name}: không có quân nào của bạn đi được tới ${sqn.getSquareNumbers() ? 'ô ' : ''}${sqn.label(mv.sq)}`, 6000);
         break;
       case 'stuck':
-        this.softNote(`stk:${user.id}`, `${name}: quân ở ${mv.sq}${sqn.tag(mv.sq)} chưa đi được, chọn quân khác`, 6000);
+        this.softNote(`stk:${user.id}`, `${name}: quân ở ${sqn.getSquareNumbers() ? 'ô ' : ''}${sqn.label(mv.sq)} chưa đi được, chọn quân khác`, 6000);
         break;
       default:
         break;
@@ -435,7 +435,7 @@ class Match {
 
   /** Mô tả nước đi bằng tiếng Việt: "mã g1 → f3" */
   moveText(m) {
-    const verb = m.castle ? (m.castle === 'k' ? 'nhập thành ngắn' : 'nhập thành dài') : `${PIECE_VN[m.piece]} ${m.from} → ${m.to}`;
+    const verb = m.castle ? (m.castle === 'k' ? 'nhập thành ngắn' : 'nhập thành dài') : `${PIECE_VN[m.piece]} ${sqn.label(m.from)} → ${sqn.label(m.to)}`;
     const cap = m.captured ? ` (ăn ${PIECE_VN[m.captured]})` : '';
     const promo = m.promo ? ` phong ${PIECE_VN[m.promo]}` : '';
     return `${verb}${cap}${promo}${m.mate ? ' ♚ chiếu hết' : m.check ? ' + chiếu' : ''}`;
@@ -736,7 +736,7 @@ class Match {
     if (!p) return;
     this.hinted = true;
     this.signPulseUntil = now + 12000; // biển báo ở góc màn hình nhấp nháy (không nói thành tiếng)
-    this.feed(`💬 ${p.name}: bình luận không hiện? Thêm @ hoặc @@ trước nước đi (vd @@e4)`, 'warn', this.turn);
+    this.feed(`💬 ${p.name}: bình luận không hiện? Thêm @ hoặc @@ trước nước đi (vd ${sqn.getSquareNumbers() ? '@@53 37' : '@@e2 e4'})`, 'warn', this.turn);
   }
 
   /** Nội dung biển báo nhỏ ở góc màn hình live. */
@@ -744,7 +744,7 @@ class Match {
     if (this.cfg.showSign === false) return null;
     if (this.phase === 'confirm') return { lines: ['❤ Thả tim để xác nhận tham gia'], pulse: false };
     if (this.phase !== 'playing') return null;
-    const lines = [sqn.getSquareNumbers() ? '⌨ Gõ SỐ Ô: ô đi rồi ô đến, vd 53 37 (hoặc e4, mã f3)' : '⌨ Gõ nước đi: e4 · Nf3 · mã f3 · e2e4', '👻 Bình luận không hiện? Thêm @ hoặc @@ trước (vd @@e4)'];
+    const lines = [sqn.getSquareNumbers() ? '⌨ Gõ số ô có quân rồi số ô muốn đến, vd 53 37' : '⌨ Gõ nước đi: e2 e4 · mã f3', sqn.getSquareNumbers() ? '👻 Bình luận không hiện? Thêm @@ phía trước (vd @@53 37)' : '👻 Bình luận không hiện? Thêm @ hoặc @@ trước (vd @@e2 e4)'];
     if (this.game.inCheck()) lines.unshift('⚠ Vua đang bị chiếu!');
     if ((Number(this.cfg.extraTimesPerGame) || 0) > 0) lines.push('⏳ Gõ !them để xin thêm giờ');
     lines.push('📊 Gõ !diem để xem hạng của bạn');

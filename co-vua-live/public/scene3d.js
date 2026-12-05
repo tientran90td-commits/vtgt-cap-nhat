@@ -320,8 +320,14 @@ export class Scene3D {
     this.frameMat.color.set(r.frame3d);
     paintWood(this.tableCanvas.getContext('2d'), 512, 512, 5, r.table[0], r.table[1]);
     this.tableTex.needsUpdate = true;
-    paintBoardBase(this.boardCanvas.getContext('2d'), this.boardCanvas.width, this.size, false);
+    this.layout = paintBoardBase(this.boardCanvas.getContext('2d'), this.boardCanvas.width, this.size, false);
     this.boardTex.needsUpdate = true;
+    // bố cục ô có thể đổi (bỏ / hiện nhãn a-h, 1-8): đặt lại quân đang nằm trên bàn cho đúng ô
+    for (const [sq, mesh] of this.pieces) {
+      const w = this.sqWorld(sq);
+      mesh.position.x = w.x;
+      mesh.position.z = w.z;
+    }
     this.chars.X.recolor(t.X);
     this.chars.O.recolor(t.O);
   }

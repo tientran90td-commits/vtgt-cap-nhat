@@ -199,7 +199,7 @@ body.nobg, body.nobg #stage { background: transparent; }
   background: rgba(12, 18, 34, 0.93); border: 2px solid #ffd54a; border-radius: 0.9rem; padding: 0.5rem 0.7rem 0.6rem;
   box-shadow: 0 0.4rem 1.4rem rgba(0, 0, 0, 0.6); text-align: center; pointer-events: none; }
 #tutorial header { font-weight: 900; font-size: 1rem; color: #ffd54a; letter-spacing: 0.06em; }
-#tutorial .tt { font-weight: 800; font-size: 1.05rem; margin: 0.15rem 0 0.35rem; min-height: 1.3rem; }
+#tutorial .tt { font-weight: 800; font-size: 0.98rem; line-height: 1.2; margin: 0.15rem 0 0.35rem; min-height: 1.3rem; }
 #tutorial canvas { width: 100%; display: block; border-radius: 0.35rem; }
 #tutorial .cm { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.45rem; background: rgba(255,255,255,0.1);
   border-radius: 1.2rem; padding: 0.3rem 0.7rem; text-align: left; transition: background 0.2s; }

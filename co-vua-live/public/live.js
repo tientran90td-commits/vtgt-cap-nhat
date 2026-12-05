@@ -5,7 +5,7 @@
 import { connect } from './net.js';
 import { Scene3D, NullScene } from './scene3d.js';
 import { Director } from './director.js';
-import { BoardView } from './board.js';
+import { BoardView, setEdgeLabels } from './board.js';
 import { BoardAnim } from './board-anim.js';
 import { Tutorial } from './tutorial.js';
 import { Voice } from './voice.js';
@@ -27,7 +27,7 @@ const forceMuted = params.has('mute');
 
 const stage = $('stage');
 const boardView = new BoardView($('board'), 8);
-const tutorial = new Tutorial($('sceneWrap')); // đoạn hướng dẫn cách đi quân mỗi ván (tutorial.js)
+const tutorial = new Tutorial($('sceneWrap'), (text) => voice.push({ role: 'mc', text, prio: 2 })); // đoạn hướng dẫn cách đi quân mỗi ván (tutorial.js)
 const boardAnim = new BoardAnim($('boardBox')); // thu / mở bàn cờ khi hết ván và bắt đầu ván (board-anim.js, chép từ Caro)
 let scene;
 try {
@@ -357,7 +357,7 @@ function renderHint(s, eff, now) {
     if (director.busy || !p) html = `<b>${escapeHtml(name || '…')}</b> đang đi quân…`;
     else {
       const left = Math.max(0, Math.ceil((s.turnEndsAt - now) / 1000));
-      html = `Lượt của <b>${escapeHtml(name)}</b> • còn <b>${left}s</b> • gõ nước đi như <b>e4</b>, <b>Nf3</b>, <b>mã f3</b>`;
+      html = `Lượt của <b>${escapeHtml(name)}</b> • còn <b>${left}s</b> • ${s.settings && s.settings.squareNumbers ? 'gõ <b>số ô đi</b> rồi <b>số ô đến</b>, vd <b>53 37</b>' : 'gõ nước đi như <b>e2 e4</b>, <b>mã f3</b>'}`;
     }
   } else if (eff === 'finished' && s.result) html = escapeHtml(s.result.text);
   if (el.dataset.h !== html) {
@@ -531,6 +531,8 @@ function themeTick(s) {
   if (!s || s.gameNo === undefined) return;
   const auto = s.settings ? s.settings.themeAuto !== false : true;
   const key = forcedTheme !== null ? 'f' + forcedTheme : auto ? 'a' + s.gameNo : 'c';
+  const edge = !(s.settings && s.settings.squareNumbers); // dùng số ô: bỏ nhãn a-h, 1-8 quanh bàn
+  if (setEdgeLabels(edge)) themeKey = null;
   if (key === themeKey) return;
   themeKey = key;
   const t = forcedTheme !== null ? themeForGame(0, forcedTheme) : auto ? themeForGame(s.gameNo) : classicTheme();

@@ -12,6 +12,7 @@
  */
 
 // Cách đọc tên cột bằng chữ cái tiếng Việt
+const sqn = require('./square-numbers');
 const LETTER_SOUND = {
   A: 'a', B: 'bê', C: 'xê', D: 'đê', E: 'e', F: 'ép', G: 'gờ', H: 'hát', I: 'i', J: 'di',
   K: 'ca', L: 'lờ', M: 'mờ', N: 'nờ', O: 'o',
@@ -22,12 +23,13 @@ const DIGIT_WORD = ['', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 
 const PIECE_SAY = { p: 'tốt', n: 'mã', b: 'tượng', r: 'xe', q: 'hậu', k: 'vua' };
 /** "f3" -> "f ba" (để giọng đọc đọc đúng) */
 function spellSq(sq) {
+  if (sqn.getSquareNumbers()) return `ô ${sqn.numberOfSquare(sq)}`; // đang dùng số ô: đọc "ô 37"
   return `${sq[0]} ${DIGIT_WORD[Number(sq[1])] || sq[1]}`;
 }
 /** Nước đi dạng lời nói: "mã ăn f ba, chiếu" */
 function spellMove(m) {
   if (m.castle) return m.castle === 'k' ? 'nhập thành ngắn' : 'nhập thành dài';
-  let t = `${PIECE_SAY[m.piece]} ${m.captured ? 'ăn' : 'đi'} ${spellSq(m.to)}`;
+  let t = `${PIECE_SAY[m.piece]} ${m.captured ? 'ăn' : sqn.getSquareNumbers() ? 'tới' : 'đi'} ${spellSq(m.to)}`; // "mã tới ô 46"
   if (m.promo) t += `, phong ${PIECE_SAY[m.promo]}`;
   if (m.mate) t += ', chiếu hết';
   else if (m.check) t += ', chiếu';
