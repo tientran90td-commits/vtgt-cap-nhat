@@ -6,7 +6,7 @@ import { connect } from './net.js';
 import { Scene3D, NullScene } from './scene3d.js';
 import { Director } from './director.js';
 import { BoardView } from './board.js';
-import { setCoordLetters } from './coords.js';
+import { setCoordLetters, setCellNumbers } from './coords.js';
 import { themeForGame, classicTheme, applyTheme } from './theme.js';
 import { pickSkin } from './board-skins.js';
 import { Voice } from './voice.js';
@@ -594,7 +594,8 @@ function frame(t) {
   fx.varietyOn = variety;
   document.body.classList.toggle('noFloat', !variety); // bảng cảnh giới trôi lên xuống (rank.css)
   boardView.labelsOn = !(state && state.settings && state.settings.cellLabels === false);
-  if (setCoordLetters(!(state && state.settings && state.settings.coordLetters === false))) {
+  const numChanged = setCellNumbers(!!(state && state.settings && state.settings.cellNumbers === true), state && state.settings && state.settings.boardSize);
+  if (setCoordLetters(!(state && state.settings && state.settings.coordLetters === false)) || numChanged) {
     // đổi kiểu ghi tọa độ (chữ <-> J9): vẽ lại viền bàn, chữ trong ô, bàn 3D
     themeKey = null;
     boardView.buildLabels();

@@ -7,7 +7,7 @@
 import { paintSkinBase, drawLed, drawSkinFx } from './board-skins.js';
 import { drawHand } from './hand2d.js';
 import { BoardDrift } from './board-petals.js';
-import { colText, rowText, cellText, coordLetters } from './coords.js';
+import { colText, rowText, cellText, coordLetters, cellNumbersOn } from './coords.js';
 
 export const COLORS = { X: '#ff4d4f', O: '#2f9bff', gold: '#ffd54a' };
 
@@ -236,7 +236,7 @@ export class BoardView {
       for (let x = 0; x < this.size; x++) {
         const { cx, cy } = cellCenter(L, x, y);
         const t = cellText(x, y).toUpperCase();
-        if (coordLetters()) {
+        if (coordLetters() && !cellNumbersOn()) {
           const w = g.measureText(t[0]).width;
           const w2 = g.measureText(t[1]).width;
           const x0 = cx - (w + w2) / 2;
@@ -248,6 +248,19 @@ export class BoardView {
           g.fillStyle = ROW;
           g.fillText(t[1], x0 + w, cy);
           g.textAlign = 'center';
+        } else if (cellNumbersOn()) {
+          // SỐ Ô: số nhỏ nằm ở GÓC TRÊN-TRÁI của ô (không che quân), chữ đậm + viền dày nên vẫn đọc rõ
+          g.save();
+          g.font = `900 ${Math.max(8, Math.round(L.cell * 0.31))}px system-ui, "Segoe UI", Arial, sans-serif`;
+          g.textAlign = 'left';
+          g.textBaseline = 'top';
+          g.lineWidth = Math.max(2.5, L.cell * 0.15);
+          const tx = cx - L.cell / 2 + L.cell * 0.07;
+          const ty = cy - L.cell / 2 + L.cell * 0.05;
+          g.strokeText(t, tx, ty);
+          g.fillStyle = COL;
+          g.fillText(t, tx, ty);
+          g.restore();
         } else {
           g.strokeText(t, cx, cy);
           g.fillStyle = COL;
@@ -267,7 +280,7 @@ export class BoardView {
     if (this.labelsOn && this.labelLayer) {
       ctx.drawImage(this.labelLayer, 0, 0);
       // ô đã có quân: xóa tọa độ (chép lại nền gốc của ô) để quân hiện rõ
-      const h = L.cell * 0.4;
+      const h = L.cell * (cellNumbersOn() ? 0.5 : 0.4); // số ô nằm ở góc nên xóa cả ô
       for (const m of view.moves) {
         const p = cellCenter(L, m.x, m.y);
         ctx.drawImage(this.base, p.cx - h, p.cy - h, h * 2, h * 2, p.cx - h, p.cy - h, h * 2, h * 2);

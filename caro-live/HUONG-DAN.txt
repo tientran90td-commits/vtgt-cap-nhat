@@ -482,3 +482,12 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - File dai (mix 1 tieng): nut "Doi bai nhac" nhay toi doan sau khoang 4-6 phut.
 - Cac file .ogg cu o public\music (neu con tu ban 66) co the xoa; chung khong con duoc dung khi da co nhac o data\nhac-cua-toi.
 - Chi dung nhac ban co quyen phat tren LIVE.
+
+=== BAN 68: SO O - NGUOI XEM GO SO LA DI QUAN ===
+- Moi o tren ban co 1 SO nho o goc tren-trai cua o (chu dam, co vien nen doc ro). So 1 = o tren-trai cua ban, dem sang phai roi xuong hang duoi, so 225 = o duoi-phai.
+- Nguoi xem chi can go so do (vi du 37) la di quan. Cung nhan: "#37", "o 37", "di 37 nhe". Van go toa do kieu cu (nn, j9) duoc nhu thuong.
+- Go so o nguoi nao chua toi luot, o da co quan, hoac so ngoai 1..225 thi game BO QUA im lang (khong bao loi, vi nguoi xem hay go so lung tung trong binh luan).
+- Neu vua go chu cot ("j") roi go "9" thi tinh la hang 9 (o j9), khong phai o so 9.
+- Tin nhan, MC doc to, bien bao deu goi o bang SO khi cong tac nay bat.
+- Tat / bat: bang dieu khien, o "SO O cho nguoi xem di quan de". Bo tick = tro ve chu nn / J9 nhu cu. File xu ly rieng: src/cell-numbers.js.
+- App Caro Tro Thu chua doi: goi y trong app van la toa do chu, chua hien so o.
