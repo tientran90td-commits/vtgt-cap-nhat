@@ -308,3 +308,8 @@ LOGO TEN KENH (MOI)
 === BAN 25: BAN TAY GIONG TAY NGUOI HON, NHO HON ===
 - Ve lai ban tay: tay ao + vien co tay ao, mu ban tay co gan nhe, ngon cai va ngon tro (co dot, co mong) kep quan, 3 ngon con lai co lai. Mau da co sang toi, vien mem.
 - Nho hon: khoang 1 o co (truoc gan 2 o). File: public/hand2d.js.
+
+=== BAN 26: BAN TAY GIONG TAY THAT HON ===
+- Ngon tay la khoi lien co do thuon, do bong tron 2 ben, khop dot co nep nhan + dom sang, mong tay bong nhe.
+- Ngon tro + ngon cai kep quan, ngon giua nam sat ngon tro, ngon ap ut + ngon ut co ben duoi; mu ban tay che goc ngon nhu tay that.
+- Bong do nhat hon, tay ao co nep vai.
