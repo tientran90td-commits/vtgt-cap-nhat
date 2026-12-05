@@ -1,0 +1,43 @@
+name: Build Co Vua LIVE Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'co-vua-live/**'
+      - '.github/scripts/build-covua-win.py'
+      - '.github/workflows/co-vua-live-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cài thư viện game (chỉ bản chạy thật)
+        working-directory: co-vua-live
+        run: npm ci --omit=dev --no-audit --no-fund
+
+      - name: Tải Electron cho Windows
+        run: curl -fsSL -o electron-win.zip https://github.com/electron/electron/releases/download/v33.4.11/electron-v33.4.11-win32-x64.zip
+
+      - name: Ghép gói app Windows
+        run: python3 .github/scripts/build-covua-win.py co-vua-live electron-win.zip CoVuaLIVE-Windows.zip
+
+      - name: Đăng lên Releases (link tải cố định)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: co-vua-live-windows
+          name: Co Vua LIVE - app Windows (bản mới nhất)
+          body: |
+            Tải CoVuaLIVE-Windows.zip, giải nén ra ổ đĩa, bấm đúp "Co Vua LIVE.exe". Xem DOC-TRUOC-KHI-CHAY.txt trong gói.
+          files: CoVuaLIVE-Windows.zip
+          make_latest: false

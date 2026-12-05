@@ -282,3 +282,9 @@ LOGO TEN KENH (MOI)
 - Ve lai toan bo quan co 2D theo kieu Staunton: tot, ma, tuong, xe, hau, vua co dang that hon (ma co mat + bom, hau co vuong mien 5 mui, vua co thanh gia), to bong khoi tru sang toi, bong do duoi chan, vien sang manh. Quan trang mau ngà, quan den mau than anh xanh.
 - Ban co (man hinh doc) to hon khoang 7% (36 -> 38,4), quan cung to hon 4%. Man hinh ngang giu nguyen (da kin chieu cao).
 - File ve quan: public/chesspiece2d.js (chi sua file nay neu muon doi dang quan).
+
+=== BAN 22: APP WINDOWS (GIONG CARO LIVE) ===
+- Tai: https://github.com/tientran90td-commits/vtgt-cap-nhat/releases/download/co-vua-live-windows/CoVuaLIVE-Windows.zip
+- Giai nen, bam dup "Co Vua LIVE.exe". Khong can cai Node.js. Cua so app co: chon cach ket noi + ID TikTok, nut Bat dau / Dung, mo man hinh LIVE doc / ngang, bang dieu khien, nhat ky.
+- Chua co phan noi app dien thoai (Caro co, Co Vua chua co).
+- Khong chay cung luc voi app Caro LIVE (cung cong 3000).

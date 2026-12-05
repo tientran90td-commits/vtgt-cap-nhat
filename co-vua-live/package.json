@@ -2,7 +2,7 @@
   "name": "covua-live-tiktok",
   "version": "1.0.0",
   "description": "Game Cờ vua cho TikTok LIVE: người xem bình luận nước đi (e4, Nf3, mã f3) để đi cờ",
-  "main": "src/server.js",
+  "main": "electron/main.js",
   "scripts": {
     "start": "node src/server.js",
     "demo": "node src/server.js --demo"
