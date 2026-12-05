@@ -294,6 +294,7 @@ class Hub {
 
   getState(now = Date.now()) {
     const s = this.match.getState(now);
+    s.rev = require('./updater').rev(); // số hiệu bản giao diện: đổi thì màn hình LIVE tự tải lại (live.js)
     s.recent = this.chatLog;
     s.demo = !!this.cfg.demo; // đang chạy chế độ thử (khán giả ảo)
     s.crowd = this.crowd(now);

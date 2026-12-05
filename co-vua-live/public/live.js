@@ -6,6 +6,7 @@ import { connect } from './net.js';
 import { Scene3D, NullScene } from './scene3d.js';
 import { Director } from './director.js';
 import { BoardView } from './board.js';
+import { BoardAnim } from './board-anim.js';
 import { Voice } from './voice.js';
 import { Sfx } from './sfx.js';
 import { Music } from './music.js';
@@ -25,6 +26,7 @@ const forceMuted = params.has('mute');
 
 const stage = $('stage');
 const boardView = new BoardView($('board'), 8);
+const boardAnim = new BoardAnim($('boardBox')); // thu / mở bàn cờ khi hết ván và bắt đầu ván (board-anim.js, chép từ Caro)
 let scene;
 try {
   scene = new Scene3D($('three'), 8);
@@ -108,10 +110,23 @@ function applyLayout() {
 window.addEventListener('resize', applyLayout);
 applyLayout();
 
+// ---------------------------------------------------------------- tự làm mới sau cập nhật
+// Có bản giao diện mới (s.rev đổi): đợi lúc không có ván đang đánh (sảnh chờ / vừa hết ván) rồi mới tải lại trang,
+// nhiều nhất 3 phút thì tải luôn. Ván cờ nằm ở máy chủ nên tải lại trang không làm mất ván.
+let liveRev = null;
+let revSeenAt = 0;
+function reloadCheck(s, eff) {
+  if (liveRev == null || s.rev == null || s.rev === liveRev) return;
+  if (!revSeenAt) revSeenAt = Date.now();
+  const calm = (eff === 'lobby' || eff === 'finished' || eff === 'confirm') && !(voice && voice.current);
+  if (calm || Date.now() - revSeenAt > 180000) location.reload();
+}
+
 // ---------------------------------------------------------------- dữ liệu
 connect(
   (s) => {
     const first = !state;
+    if (first) liveRev = s.rev;
     state = s;
     offset = s.serverNow - Date.now();
     if (first) for (const c of s.cues) spoken.add(c.id); // không đọc lại thoại cũ khi mở trang
@@ -570,12 +585,18 @@ function frame(t) {
   renderLogo(state);
   dv.select = state && state.select && !director.busy && director.effPhase === 'playing' ? state.select : null;
   themeTick(state);
+  const S = (state && state.settings) || {};
+  boardView.handOn = S.handOn !== false;
+  boardView.driftOn = S.boardDrift !== false;
+  if (state && state.gameNo !== undefined) boardView.drift.setGame(state.gameNo); // mỗi ván một kiểu hoa / lá
   boardView.draw(dv, time);
   scene.render();
   if (state) {
     const now = director.nowServer();
     const eff = director.effPhase;
     renderRankBoard(state, avatarSrc);
+    reloadCheck(state, eff);
+    boardAnim.tick(S.boardAnim !== false, eff, state.gameNo, state.phaseEndsAt - now);
     renderPlayers(state, eff, now);
     renderHint(state, eff, now);
     renderOverlay(state, eff, now);

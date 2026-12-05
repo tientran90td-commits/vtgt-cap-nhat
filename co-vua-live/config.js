@@ -38,7 +38,7 @@ module.exports = {
   crowdMax: 10, // số khán giả (tên + ảnh đại diện) hiện thành nhân vật đứng quanh phòng, 0 = tắt
   celebrateOn: true, // có người thắng -> phát video ăn mừng (public/media/celebrate.mp4): có tiếng ngay, 4 giây sau mới hiện hình thế chỗ 2 nhân vật
   celebrateMinSeconds: Number(process.env.CARO_CELEB_MIN) || (fast ? 0 : 28), // màn hình kết quả giữ ít nhất bấy nhiêu giây để video chạy hết (video ~10,4 giây + vài giây quân cuối còn đang đặt xuống)
-  themeAuto: true, // mỗi ván đổi màu bàn cờ, màu phòng, tóc/áo 2 nhân vật (chống nhàm chán)
+  themeAuto: true, // mỗi ván đổi màu phòng + bàn cờ (chỉ 4 màu bàn thông dụng), tóc/áo 2 nhân vật (chống nhàm chán)
   // ===== LOGO TÊN KÊNH trên màn hình LIVE (đổi trong bảng điều khiển, không cần sửa file) =====
   logoOn: true,
   logoName: 'Trần Quỳnh Chi',
@@ -49,6 +49,9 @@ module.exports = {
   logoBold: true,
   logoItalic: false,
   logoFrame: true, // khung nền mờ + viền quanh logo
+  handOn: true, // bàn tay hiện trên bàn cờ chính khi nhân vật đi quân (public/hand2d.js)
+  boardDrift: true, // hoa / lá bay trên bàn cờ chính (public/board-petals.js)
+  boardAnim: true, // bàn cờ thu lại khi hết ván, mở ra khi bắt đầu ván (public/board-anim.js)
   squareNumbers: true, // SỐ Ô: 64 ô đánh số 1..64 (a8 = 1 ... h1 = 64), đi quân bằng 2 số, vd 53 37 = e2 e4. Tắt = chỉ ký hiệu cờ như cũ. Vẫn gõ e4, Nf3, mã f3 được.
   showCellLabels: true, // ghi ký hiệu (a1, e4...) mờ mờ trong từng ô để người xem biết gõ gì
 

@@ -48,6 +48,15 @@ function get(url, hops = 6) {
   });
 }
 
+/** File cần KHỞI ĐỘNG LẠI game mới có hiệu lực (phần máy chủ). Chỉ đổi public/ + tài liệu thì không cần. */
+function needsRestart(rel) {
+  if (rel.startsWith('public/')) return false;
+  if (rel === 'version.json' || /\.(txt|md|bat|sh)$/i.test(rel)) return false;
+  return true;
+}
+let assetsRev = 0; // tăng khi cập nhật giao diện không cần khởi động lại -> màn hình LIVE tự tải lại (live.js)
+const rev = () => localInfo().version * 1000 + assetsRev;
+
 function localInfo() {
   try {
     const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
@@ -137,7 +146,7 @@ async function apply(log) {
       if (r.status !== 0) npmNote = 'Không cài được thư viện mới tự động; hãy chạy lại CAI-MOI-TRUONG.bat.';
     }
   } catch (e) { /* bỏ qua */ }
-  return { changed: changed.length, files: changed.slice(0, 30), version: Number(newInfo.version) || 0, backup: changed.length ? backupDir : '', note: npmNote };
+  return { changed: changed.length, files: changed.slice(0, 30), more: changed.slice(30), version: Number(newInfo.version) || 0, backup: changed.length ? backupDir : '', note: npmNote };
 }
 
 let busy = false;
@@ -160,10 +169,17 @@ function handle(req, res, url, opts = {}) {
     busy = true;
     apply(opts.log).then((r) => {
       send(200, { ok: true, ...r });
-      if (r.changed > 0) {
-        opts.log && opts.log(`Đã cập nhật ${r.changed} file lên bản ${r.version}. Tự khởi động lại…`);
+      if (r.changed > 0 && r.files.concat(r.more || []).some(needsRestart)) {
+        // đổi phần máy chủ: tự mở lại, ván đang chơi được giữ nguyên (resume.js)
+        opts.log && opts.log(`Đã cập nhật ${r.changed} file lên bản ${r.version}. Tự mở lại game (ván đang chơi được giữ nguyên)…`);
         setTimeout(() => process.exit(3), 800);
-      } else busy = false;
+      } else {
+        if (r.changed > 0) {
+          assetsRev++;
+          opts.log && opts.log(`Đã cập nhật ${r.changed} file lên bản ${r.version}. Không cần mở lại game; màn hình LIVE tự làm mới lúc chuyển ván.`);
+        }
+        busy = false;
+      }
     }).catch((e) => { busy = false; send(200, { ok: false, error: e.message }); });
     return true;
   }
@@ -171,4 +187,4 @@ function handle(req, res, url, opts = {}) {
   return true;
 }
 
-module.exports = { handle, check, apply, unzip, localInfo };
+module.exports = { handle, check, apply, unzip, localInfo, rev, needsRestart };

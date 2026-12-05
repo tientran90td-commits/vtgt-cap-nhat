@@ -6,6 +6,8 @@
  */
 import { FILES, sqXY, xySq, colorOf, boardFromMoves, kingSquare } from './chessmodel.js';
 import { drawPiece } from './chesspiece2d.js';
+import { drawHand, handLifting } from './hand2d.js';
+import { BoardDrift } from './board-petals.js';
 
 export const COLORS = { X: '#ffd166', O: '#6aa8ff', gold: '#ffd54a' };
 // Bảng màu bàn cờ hiện tại (theme.js đổi qua setBoardPalette mỗi ván)
@@ -144,6 +146,9 @@ export class BoardView {
     this.cache = { n: -1, board: null, key: '' };
     this.popKey = '';
     this.popT = 0;
+    this.drift = new BoardDrift(); // hoa anh đào / lá thu bay qua bàn (board-petals.js, chép từ Caro)
+    this.driftOn = true;
+    this.handOn = true;
   }
 
   resize(cssPx) {
@@ -245,7 +250,10 @@ export class BoardView {
       this.popT = t;
     }
     const pop = Math.max(0, 1 - (t - this.popT) / 0.3);
+    const hand = this.handOn !== false ? view.hand : null;
+    const lifted = handLifting(hand) ? xySq(hand.from.x, hand.from.y) : '';
     for (const [sq, p] of board) {
+      if (sq === lifted) continue; // quân đang được bàn tay nhấc lên
       const { x, y } = sqXY(sq);
       const c = cellCenter(L, x, y);
       const isLast = last && sq === last.to;
@@ -272,5 +280,7 @@ export class BoardView {
         }
       }
     }
+    if (this.driftOn !== false) this.drift.draw(ctx, this.px, t); // hoa / lá bay ngang bàn (board-petals.js)
+    if (hand) drawHand(ctx, L, hand, this.px, cellCenter, drawPiece); // bàn tay kẹp quân đi cờ (hand2d.js)
   }
 }

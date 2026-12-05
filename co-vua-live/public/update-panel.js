@@ -13,21 +13,21 @@ async function check(quiet) {
     $('updVer').textContent = 'bản ' + r.current;
     hasNew = r.hasNew;
     $('updGo').classList.toggle('hidden', !r.hasNew);
-    if (r.hasNew) say(`Có bản mới: ${r.latest} (bạn đang dùng ${r.current}). ${r.notes ? 'Nội dung: ' + r.notes + '. ' : ''}Bấm "Cập nhật ngay" — game sẽ tự khởi động lại khoảng 10 giây.`);
+    if (r.hasNew) say(`Có bản mới: ${r.latest} (bạn đang dùng ${r.current}). ${r.notes ? 'Nội dung: ' + r.notes + '. ' : ''}Bấm "Cập nhật ngay" — ván đang chơi được giữ nguyên, không cần tắt game.`);
     else if (!quiet) say(`Bạn đang dùng bản mới nhất (${r.current}).`);
   } catch (e) { if (!quiet) say('Không kết nối được máy chủ game.'); }
 }
 
 async function apply() {
   if (!hasNew) return;
-  if (!confirm('Game sẽ tự khởi động lại (khoảng 10 giây). Nếu đang LIVE thì màn hình sẽ bị gián đoạn một lúc. Cập nhật bây giờ?')) return;
+  if (!confirm('Cập nhật bây giờ? Ván đang chơi, điểm và bảng xếp hạng được giữ nguyên. Nếu bản mới đổi phần máy chủ, game tự mở lại vài giây rồi chơi tiếp đúng chỗ dở.')) return;
   $('updGo').classList.add('hidden');
   say('Đang tải và cập nhật…');
   try {
     const r = await (await fetch('/update/apply', { method: 'POST' })).json();
     if (!r.ok) { say('Lỗi: ' + r.error); $('updGo').classList.remove('hidden'); return; }
     if (!r.changed) { say('Không có gì thay đổi.'); return; }
-    say(`Đã cập nhật ${r.changed} file lên bản ${r.version}${r.note ? '. ' + r.note : ''}. Đang khởi động lại…`);
+    say(`Đã cập nhật ${r.changed} file lên bản ${r.version}${r.note ? '. ' + r.note : ''}. Đang áp dụng (ván đang chơi được giữ nguyên)…`);
     waitBack();
   } catch (e) { say('Mất kết nối khi cập nhật — nếu game vừa tắt, chạy lại CHAY-GAME.bat.'); }
 }

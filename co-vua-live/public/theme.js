@@ -92,8 +92,17 @@ export function classicTheme() {
 }
 
 /** Áp dụng lên bàn cờ 2D (boardView) và cảnh 3D (scene). */
+// Màu BÀN CỜ chỉ lấy từ các kiểu bàn cờ thông dụng, dễ nhìn (không hồng / tím / đỏ, không hiệu ứng). Mỗi ván đổi 1 kiểu.
+export const PLAIN_BOARDS = [
+  { light: '#ecd7ae', dark: '#a8794f', frame: ['#7a4a22', '#5a3414'], label: '#f6e2bd' }, // gỗ
+  { light: '#eeeed2', dark: '#769656', frame: ['#4f6a3c', '#37502a'], label: '#e9f2d8' }, // xanh lá (kiểu chess.com)
+  { light: '#dee3e6', dark: '#8ca2ad', frame: ['#4d5f6b', '#36444e'], label: '#e8eef2' }, // xanh xám (kiểu lichess)
+  { light: '#f0d9b5', dark: '#b58863', frame: ['#6b4a2b', '#4d341d'], label: '#f6e6cc' }, // nâu kem
+];
+
 export function applyTheme(theme, boardView, scene) {
-  setBoardPalette(theme.board);
+  const i = Math.max(0, THEMES.indexOf(theme));
+  setBoardPalette(PLAIN_BOARDS[i % PLAIN_BOARDS.length]);
   if (boardView && boardView.setTheme) boardView.setTheme();
   if (scene && scene.setTheme) scene.setTheme(theme);
 }

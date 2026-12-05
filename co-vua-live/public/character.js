@@ -6,6 +6,8 @@
  *   place (nghĩ ra ý -> nhấc quân -> đặt xuống -> rút tay), win (nhảy mừng), lose (gục xuống), shrug (hòa).
  */
 import * as THREE from './vendor/three.module.js';
+import { IdleEmotes, applyEmote } from './idle-emotes.js'; // cử chỉ lúc chờ (chép từ Caro LIVE)
+import { NaturalMotion } from './natural.js'; // thở, lắc đầu, liếc, chớp mắt (chép từ Caro LIVE)
 import { attachModel } from './rig.js';
 import { getAvatar } from './avatar.js';
 import { makePieceMesh, makeChessPiece } from './pieces.js';
@@ -263,6 +265,8 @@ export class Character {
     this.tagName = '';
     this.tagPop = 0;
     this.phase = Math.random() * 6;
+    this.idleEmotes = new IdleEmotes(); // cử chỉ lúc chờ
+    this.natural = new NaturalMotion(); // thở, lắc đầu, liếc, nhúc nhích tay (natural.js)
     this.heldVisible = false;
     this.lookYaw = 0;
     // do seatmotion.js điều khiển khi nhân vật đứng dậy / đi lại
@@ -295,6 +299,7 @@ export class Character {
 
   /** Thay nhân vật dựng sẵn bằng model .glb có xương (xem rig.js). */
   useModel(gltfScene) {
+    if (this.natural) this.natural.setPersonality((gltfScene.userData && gltfScene.userData.castKey) || '');
     return attachModel(this, gltfScene);
   }
 
@@ -895,8 +900,21 @@ export class Character {
         const f = Math.sin(this.fidgetT * 0.7) > 0.6 ? Math.sin(this.fidgetT * 5) * 0.03 : 0;
         goals[0] = this.rel(0.62, 0.075 + Math.max(0, f), 0.6);
         mouth = 'smile';
+        // cử chỉ lúc chờ (idle-emotes.js): vẫy tay, vươn vai, vỗ tay... mỗi lần một kiểu
+        const em = this.emotesOn === false || this.placing ? null : this.idleEmotes.step(dt);
+        if (em) {
+          const o = { goals, speeds, head, lean: leanGoal, mouth, jump, browRaise, squint };
+          applyEmote(this, em, time, o);
+          speeds = o.speeds;
+          leanGoal = o.lean;
+          mouth = o.mouth;
+          jump = o.jump;
+          browRaise = o.browRaise;
+          squint = o.squint;
+        }
       }
     }
+    if (this.mode !== 'idle' && this.mode !== undefined && this.mode !== '' && this.idleEmotes) this.idleEmotes.reset();
 
     // ---- chuỗi đặt cờ (ghi đè tay phải)
     const p = this.placing;
@@ -964,6 +982,24 @@ export class Character {
       }
     }
 
+    // ---- chuyển động tự nhiên (natural.js): cộng số rất nhỏ vào đầu / thân / tay
+    if (this.natural && this.emotesOn !== false) {
+      const still = this.mode === 'idle' && !this.placing;
+      const n = this.natural.step(dt, time, still ? 1 : 0.4);
+      head.x += n.hx;
+      head.y += n.hy;
+      head.z += n.hz;
+      leanGoal += n.lean;
+      if (still) {
+        goals[0].x += n.hand[0];
+        goals[0].y += n.hand[1];
+        goals[0].z += n.hand[2];
+        goals[1].x += n.hand2[0];
+        goals[1].y += n.hand2[1];
+        goals[1].z += n.hand2[2];
+      }
+    }
+
     // ---- chuyển động mượt
     this.leanGoal = leanGoal;
     this.lean = damp(this.lean, this.leanGoal, 5, dt);
@@ -1010,7 +1046,7 @@ export class Character {
     this.blinkTimer -= dt;
     if (this.blinkTimer <= 0) {
       this.blink = 1;
-      this.blinkTimer = 2 + Math.random() * 3.5;
+      this.blinkTimer = this.natural && this.emotesOn !== false ? this.natural.nextBlink() : 2 + Math.random() * 3.5;
     }
     this.blink = Math.max(0, this.blink - dt * 7);
     const closed = Math.max(this.blink, squint);

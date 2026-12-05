@@ -36,6 +36,8 @@ const demo = wantDemo || (!useTikFinity && !config.tiktokUsername);
 config.demo = demo;
 
 const hub = new Hub(config);
+const resume = require('./resume');
+resume.start(hub, path.join(__dirname, '..', 'data', 'dang-choi.json'), log); // giữ ván đang chơi khi cập nhật / khởi động lại
 
 
 // ---------- ảnh đại diện + nhạc nền ----------

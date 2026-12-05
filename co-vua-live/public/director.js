@@ -147,6 +147,14 @@ export class Director {
       }
     }
 
+    // bàn tay trên bàn cờ 2D theo đúng giai đoạn đi quân của nhân vật (hand2d.js)
+    const pl = this.current ? chars[this.current.m].placing : null;
+    if (pl) {
+      const f = sqXY(this.current.from);
+      const tt = sqXY(this.current.to);
+      this.view.hand = { m: this.current.m, from: f, to: tt, p: this.current.p, c: this.current.m === 'X' ? 'w' : 'b', phase: pl.phase, t: pl.t };
+    } else this.view.hand = null;
+
     // 2) chọn cử động + góc quay theo giai đoạn
     const busy = !!this.current || this.queue.length > 0;
     let eff = s.phase;

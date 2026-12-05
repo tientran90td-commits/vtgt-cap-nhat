@@ -294,3 +294,13 @@ LOGO TEN KENH (MOI)
 - Noi qua Internet: app Windows Co Vua LIVE, the 3, nhap tai khoan + mat khau, bam "Bat ket noi". Tren dien thoai: tab Co vua -> Ket noi -> Tai khoan, nhap y het.
   (Co the dung chung tai khoan voi Caro, 2 game van tach rieng.)
 - Noi qua WiFi: bang dieu khien -> the "Ket noi app Tro Thu" -> Bat ket noi qua WiFi, dong va mo lai game, nhap dia chi + ma 6 so vao app.
+
+=== BAN 24: HIEU UNG TU CARO + CAP NHAT KHONG DUNG GAME ===
+- Ban tay tren ban co: nhan vat di quan thi 1 ban tay tho vao, kep quan o o di, nhac sang o den, dat xuong roi rut ve (trang tu duoi, den tu tren). Tat/bat: "Ban tay hien tren ban co chinh".
+- Hoa / la bay tren ban co (moi van 1 kieu). Tat/bat: "Hoa / la bay tren ban co chinh".
+- Ban co thu lai khi het van, mo ra khi bat dau van. Tat/bat: "Ban co thu lai...".
+- Nhan vat: cu chi luc cho (vay tay, vuon vai, vo tay, gai dau, ngap...) + tho, liec mat, chop mat tu nhien.
+- Mau ban co: moi van doi giua 4 mau thong dung de nhin (go, xanh la, xanh xam, nau kem), khong hieu ung.
+- CAP NHAT KHONG MAT VAN: game tu luu van dang choi (moi 3 giay). Ban moi chi doi giao dien -> khong mo lai game, man hinh LIVE tu lam moi luc chuyen van.
+  Ban moi doi phan may chu -> game tu mo lai vai giay roi choi tiep dung cho do (nguoi choi, cac nuoc, dong ho, diem).
+  Luu y: lan cap nhat LEN ban 24 nay van mo lai game 1 lan nhu cu (ban cu chua biet luu van); tu ban 24 tro di moi giu duoc van.
