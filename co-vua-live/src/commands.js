@@ -185,8 +185,10 @@ function tryText(text, legal, sel, game) {
   return { ok: false, reason: 'illegal', text: illegalText || tokens.join(' ') };
 }
 
+const { convert: numbersToSquares } = require('./square-numbers');
+
 function parseChessMove(raw, game, sel) {
-  const base = cleanText(raw);
+  const base = numbersToSquares(cleanText(raw)); // SỐ Ô (square-numbers.js): "53 37" -> "e2 e4"; công tắc tắt thì giữ nguyên
   if (!base) return { ok: false, reason: 'none' };
   const legal = game.legalMoves();
   // A: bỏ hẳn dấu @ (@@e4 -> e4)   B: coi @abc là nhắc tên người khác

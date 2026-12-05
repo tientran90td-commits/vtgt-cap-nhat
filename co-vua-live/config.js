@@ -49,6 +49,7 @@ module.exports = {
   logoBold: true,
   logoItalic: false,
   logoFrame: true, // khung nền mờ + viền quanh logo
+  squareNumbers: true, // SỐ Ô: 64 ô đánh số 1..64 (a8 = 1 ... h1 = 64), đi quân bằng 2 số, vd 53 37 = e2 e4. Tắt = chỉ ký hiệu cờ như cũ. Vẫn gõ e4, Nf3, mã f3 được.
   showCellLabels: true, // ghi ký hiệu (a1, e4...) mờ mờ trong từng ô để người xem biết gõ gì
 
   // ===== CHỌN NGƯỜI CHƠI =====

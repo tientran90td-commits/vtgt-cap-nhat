@@ -24,7 +24,8 @@ const NUMBERS = {
   clockSeconds: [0, 60],
   logoSize: [50, 250],
 };
-const BOOLS = ['winnerStays', 'hostCanPlay', 'autoNextGame', 'showSign', 'showCellLabels', 'themeAuto', 'celebrateOn', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
+const { setSquareNumbers } = require('./square-numbers');
+const BOOLS = ['winnerStays', 'hostCanPlay', 'autoNextGame', 'showSign', 'showCellLabels', 'squareNumbers', 'themeAuto', 'celebrateOn', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
 const LOGO_FONTS = ['default', 'arial', 'segoe', 'tahoma', 'trebuchet', 'verdana', 'georgia', 'times', 'palatino', 'impact', 'comic', 'courier'];
 const TEXTS = { logoName: 40, logoSub: 40 }; // chữ tự gõ: tối đa bấy nhiêu ký tự
 
@@ -34,6 +35,7 @@ class Settings {
     this.file = file;
     this.timer = null;
     if (!process.env.CARO_FAST) this.load();
+    setSquareNumbers(cfg.squareNumbers === true); // SỐ Ô (square-numbers.js)
   }
 
   load() {
@@ -134,6 +136,7 @@ class Settings {
         if (Number.isFinite(n) && c.music.volume !== n) { c.music.volume = n; changed.push('music.volume'); }
       }
     }
+    setSquareNumbers(c.squareNumbers === true);
     if (changed.length && save) this.save();
     return changed;
   }

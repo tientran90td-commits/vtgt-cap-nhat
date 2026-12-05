@@ -566,6 +566,7 @@ function frame(t) {
   director.update(dt, time);
   const dv = director.view;
   dv.labels = state && state.settings ? state.settings.showCellLabels !== false : true;
+  dv.sqNumbers = !!(state && state.settings && state.settings.squareNumbers === true); // SỐ Ô (board.js)
   renderLogo(state);
   dv.select = state && state.select && !director.busy && director.effPhase === 'playing' ? state.select : null;
   themeTick(state);

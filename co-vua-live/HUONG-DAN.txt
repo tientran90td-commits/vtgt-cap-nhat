@@ -269,3 +269,11 @@ LOGO TEN KENH (MOI)
   Luu y: kieu chu phai co san tren may tinh dang chay LIVE (cac kieu tren deu co san tren Windows). Chu co dau tieng Viet hien tot nhat voi Arial, Segoe UI, Tahoma, Georgia, Times.
 
 - (Cap nhat) Cac muc Logo nam trong THE RIENG "Logo ten kenh", ngay duoi the "Thong bao cho nguoi xem" o dau trang bang dieu khien (khong phai tim trong Cai dat van dau nua).
+
+=== BAN 20: SO O - DI QUAN BANG 2 SO ===
+- 64 o co duoc danh so nho o goc tren-trai cua o (chu dam co vien, doc ro): 1 = o tren-trai (a8), dem sang phai roi xuong hang duoi, 64 = o duoi-phai (h1). Vi du e4 = 37, e2 = 53.
+- Di quan bang 2 so: o di roi o den, vi du  53 37  = e2 -> e4. Cung nhan "53-37", "di 53 37 nhe".
+- Go 2 lan cung duoc: go  53  (chon quan, hien cac o di duoc) roi go  37 . Hoac chi go o den (37) khi chi co 1 quan di toi do.
+- Van go kieu cu (e4, Nf3, ma f3) binh thuong. So khong hop le (65, 999...) bi bo qua.
+- Tin nhan "chon e2", "khong co quan di duoc toi..." co them (o 53). Bien bao goc man hinh nhac cach go so.
+- Tat / bat: bang dieu khien, o "SO O". Bo tick = tro ve ky hieu mo a1, e4 nhu cu. File xu ly rieng: src/square-numbers.js.

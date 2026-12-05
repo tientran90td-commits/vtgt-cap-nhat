@@ -8,6 +8,7 @@
 const crypto = require('crypto');
 const { ChessGame, PIECE_VN } = require('./game');
 const { parseChessMove, parseCommand } = require('./commands');
+const sqn = require('./square-numbers');
 const { rankInfo } = require('./rank');
 
 const other = (m) => (m === 'X' ? 'O' : 'X');
@@ -402,7 +403,7 @@ class Match {
     switch (mv.reason) {
       case 'select':
         this.sel[mark] = { from: mv.from, targets: mv.targets, at: now };
-        this.feed(`${name} chọn ${mv.from}`, 'info', mark);
+        this.feed(`${name} chọn ${mv.from}${sqn.tag(mv.from)}`, 'info', mark);
         break;
       case 'ambiguous':
         this.softNote(`amb:${user.id}`, `${name}: ${mv.to} có ${mv.options.length} quân đi được - gõ \`${mv.options.map((o) => o.say).join('\` hoặc \`')}\``, 9000);
@@ -411,10 +412,10 @@ class Match {
         this.softNote(`ill:${user.id}`, `${name}: "${mv.text}" không đi được${this.game.inCheck() ? ' (vua đang bị chiếu!)' : ''}`, 6000);
         break;
       case 'empty':
-        this.softNote(`emp:${user.id}`, `${name}: không có quân nào của bạn đi được tới ${mv.sq}`, 6000);
+        this.softNote(`emp:${user.id}`, `${name}: không có quân nào của bạn đi được tới ${mv.sq}${sqn.tag(mv.sq)}`, 6000);
         break;
       case 'stuck':
-        this.softNote(`stk:${user.id}`, `${name}: quân ở ${mv.sq} chưa đi được, chọn quân khác`, 6000);
+        this.softNote(`stk:${user.id}`, `${name}: quân ở ${mv.sq}${sqn.tag(mv.sq)} chưa đi được, chọn quân khác`, 6000);
         break;
       default:
         break;
@@ -743,7 +744,7 @@ class Match {
     if (this.cfg.showSign === false) return null;
     if (this.phase === 'confirm') return { lines: ['❤ Thả tim để xác nhận tham gia'], pulse: false };
     if (this.phase !== 'playing') return null;
-    const lines = ['⌨ Gõ nước đi: e4 · Nf3 · mã f3 · e2e4', '👻 Bình luận không hiện? Thêm @ hoặc @@ trước (vd @@e4)'];
+    const lines = [sqn.getSquareNumbers() ? '⌨ Gõ SỐ Ô: ô đi rồi ô đến, vd 53 37 (hoặc e4, mã f3)' : '⌨ Gõ nước đi: e4 · Nf3 · mã f3 · e2e4', '👻 Bình luận không hiện? Thêm @ hoặc @@ trước (vd @@e4)'];
     if (this.game.inCheck()) lines.unshift('⚠ Vua đang bị chiếu!');
     if ((Number(this.cfg.extraTimesPerGame) || 0) > 0) lines.push('⏳ Gõ !them để xin thêm giờ');
     lines.push('📊 Gõ !diem để xem hạng của bạn');

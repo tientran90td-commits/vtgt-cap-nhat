@@ -64,7 +64,7 @@ export function paintWood(ctx, w, h, seed = 7, light = '#cf955a', dark = '#a8692
 }
 
 /** Ký hiệu mờ ở góc trên-trái của từng ô (a1, e4...). Vẽ SAU quân cờ để không bị che. */
-export function paintCellLabels(ctx, L) {
+export function paintCellLabels(ctx, L, numbers = false) {
   const size = L.size;
   ctx.font = `800 ${Math.round(L.cell * 0.23)}px system-ui, Arial, sans-serif`;
   ctx.textAlign = 'left';
@@ -73,6 +73,23 @@ export function paintCellLabels(ctx, L) {
     for (let x = 0; x < size; x++) {
       const dark = (x + y) % 2 === 0;
       const bg = dark ? PAL.dark : PAL.light;
+      if (numbers) {
+        // SỐ Ô (server: src/square-numbers.js): số 1..64 đếm từ ô trên-trái; chữ đậm + viền nên đọc rõ trên mọi màu ô
+        const n = (size - 1 - y) * size + x + 1;
+        const tx = L.gx0 + x * L.cell + L.cell * 0.07;
+        const ty = L.gy0 + (size - 1 - y) * L.cell + L.cell * 0.04;
+        ctx.save();
+        ctx.font = `900 ${Math.round(L.cell * 0.27)}px system-ui, Arial, sans-serif`;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(2.5, L.cell * 0.09);
+        const darkBg = lum(bg) < 0.62;
+        ctx.strokeStyle = darkBg ? 'rgba(15,8,0,0.9)' : 'rgba(255,248,230,0.95)';
+        ctx.fillStyle = darkBg ? '#ffe14d' : '#7a1500';
+        ctx.strokeText(String(n), tx, ty);
+        ctx.fillText(String(n), tx, ty);
+        ctx.restore();
+        continue;
+      }
       ctx.fillStyle = lum(bg) < 0.62 ? 'rgba(255,248,235,0.8)' : 'rgba(40,24,10,0.68)';
       ctx.fillText(FILES[x] + (y + 1), L.gx0 + x * L.cell + L.cell * 0.07, L.gy0 + (size - 1 - y) * L.cell + L.cell * 0.04);
     }
@@ -146,8 +163,9 @@ export class BoardView {
     this.base = null;
   }
 
-  repaintBase(labels) {
+  repaintBase(labels, nums = false) {
     this.labels = labels;
+    this.nums = nums;
     this.base = document.createElement('canvas');
     this.base.width = this.px;
     this.base.height = this.px;
@@ -157,7 +175,7 @@ export class BoardView {
       this.top = document.createElement('canvas');
       this.top.width = this.px;
       this.top.height = this.px;
-      paintCellLabels(this.top.getContext('2d'), this.L);
+      paintCellLabels(this.top.getContext('2d'), this.L, nums);
     }
   }
 
@@ -173,8 +191,9 @@ export class BoardView {
    */
   draw(view, t = 0) {
     if (!this.px) return;
-    const labels = view.labels !== false;
-    if (!this.base || this.labels !== labels) this.repaintBase(labels);
+    const nums = view.sqNumbers === true;
+    const labels = view.labels !== false || nums; // số ô hiện kể cả khi tắt ký hiệu mờ
+    if (!this.base || this.labels !== labels || this.nums !== nums) this.repaintBase(labels, nums);
     const ctx = this.ctx;
     const L = this.L;
     ctx.drawImage(this.base, 0, 0);
