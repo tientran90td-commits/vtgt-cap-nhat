@@ -103,6 +103,10 @@ class Commentator {
   }
 
   // ----- điều phối viên -----
+  farmStart(first, now, secs) {
+    this.say(first ? 'welcome' : 'farmStart', { giay: secs }, { at: now });
+  }
+
   lobbyStart(first, now, secs) {
     this.say(first ? 'welcome' : 'lobbyStart', { giay: secs || this.cfg.lobbySeconds }, { at: now });
   }
@@ -137,6 +141,15 @@ class Commentator {
   }
 
   // ----- trọng tài -----
+  coinToss(now) {
+    this.say('coinToss', {}, { at: now + 1200 });
+  }
+
+  /** Đồng xu đã dừng: đọc ai cầm quân Trắng (đi trước). */
+  coinResult(xUser, oUser, now) {
+    this.say('coinResult', { ten1: this.nm(xUser, 'người chơi trắng'), ten2: this.nm(oUser, 'người chơi đen') }, { at: now, prio: 3 });
+  }
+
   coin(xUser, oUser, now, flipMs) {
     this.say('coinToss', {}, { at: now + 1200 });
     this.say(

@@ -7,6 +7,7 @@
  * Vào bàn : đi từ mép phòng tới -> quay mặt vào bàn -> kéo ghế -> ngồi xuống.
  */
 import * as THREE from './vendor/three.module.js';
+import { STYLES, STYLE_NAMES, PLATFORM_H } from './seat-styles.js';
 
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
@@ -63,8 +64,26 @@ export class SeatMotion {
     this.state = 'seated'; // seated | leaving | away | arriving
     this.t = 0;
     this.desired = true;
+    this.cycle = false; // có người MỚI ngồi thay chỗ này: người cũ đứng dậy đi ra, người mới đi vào ngồi
+    this.holding = false; // đang đợi đổi người: giữ bảng tên cũ cho đến khi người mới bước vào
     this.phase = 0; // pha bước chân
     this.legs = buildLegs(ch);
+    // kiểu ngồi (seat-styles.js): trọng số từng kiểu, đổi mượt trong ~1 giây
+    this.sw = { chair: 1, seiza: 0, cross: 0 };
+    this.styleTo = 'chair';
+    ch.styleW = this.sw;
+  }
+
+  /** Đổi kiểu ngồi: 'chair' | 'seiza' | 'cross'. instant = đổi ngay không chuyển mượt. */
+  setStyle(name, instant = false) {
+    if (!STYLES[name]) name = 'chair';
+    this.styleTo = name;
+    if (instant) for (const n of STYLE_NAMES) this.sw[n] = n === name ? 1 : 0;
+  }
+
+  /** Mức "kiểu Nhật" hiện tại (0 = ghế .. 1 = sàn chiếu). */
+  get jp() {
+    return STYLE_NAMES.reduce((a, n) => a + this.sw[n] * STYLES[n].platform, 0);
   }
 
   /** Góc quay để mặt hướng về phía lối ra (xoay 1/4 vòng gần nhất). */
@@ -91,6 +110,13 @@ export class SeatMotion {
     if (present && this.state === 'away') this.setState('seated');
   }
 
+  /** Có người khác thay vào chỗ này (đổi người giữa các trận): diễn cảnh người cũ rời bàn rồi người mới đi vào. */
+  replace() {
+    if (this.state === 'away') return; // ghế đang trống: người mới tự đi vào
+    this.cycle = true;
+    this.holding = true;
+  }
+
   setState(s) {
     this.state = s;
     this.t = 0;
@@ -104,12 +130,16 @@ export class SeatMotion {
   update(dt, time) {
     const ch = this.ch;
     // đã chọn đúng trạng thái ổn định thì mới bắt đầu động tác mới
-    if (this.state === 'seated' && !this.desired) {
+    if (this.state === 'seated' && (!this.desired || this.cycle)) {
+      this.cycle = false;
       this.setState('leaving');
       ch.placing = null;
       ch.setHeld(false);
     } else if (this.state === 'away' && this.desired) {
+      this.holding = false;
       this.setState('arriving');
+    } else if (this.state === 'away') {
+      this.holding = false;
     }
     this.t += dt;
     const T = SEAT_TIMES;
@@ -167,6 +197,16 @@ export class SeatMotion {
       legsK = 1;
     }
 
+    // ---- kiểu ngồi: trộn trọng số, tính độ hạ thân và mặt sàn dưới chân
+    const kS = Math.min(1, dt * 3);
+    for (const n of STYLE_NAMES) this.sw[n] += ((n === this.styleTo ? 1 : 0) - this.sw[n]) * kS;
+    const jp = this.jp;
+    const drop = STYLE_NAMES.reduce((a, n) => a + this.sw[n] * STYLES[n].drop, 0);
+    const edge = clamp01((Math.abs(x) - 3.3) / 0.7); // bước xuống khỏi sàn chiếu khi đi ra mép phòng
+    const platK = jp * (1 - ease(edge));
+    ch.floorY = -1.95 + PLATFORM_H * platK; // mặt sàn dưới chân (trang phục dùng)
+    ch.seatY = lerp(drop, PLATFORM_H * platK, legsK);
+
     // ---- áp dụng
     const root = ch.root;
     root.position.x = x;
@@ -184,6 +224,7 @@ export class SeatMotion {
     ch.walkDriving = driving;
     ch.walkPhase = this.phase;
     ch.walkAmp = walkAmp;
+    ch.walkLegsK = legsK; // mức đứng của chân (0 ngồi .. 1 đứng): model 3D thật dùng để duỗi chân
     ch.walkLean = lean;
     if (driving) {
       ch.mode = 'walk';
@@ -193,7 +234,11 @@ export class SeatMotion {
 
   applyChair(k, show) {
     const dz = this.sign * CHAIR_PULL * k;
-    for (const c of this.chair) c.m.position.z = c.z0 + dz;
+    const jp = this.jp;
+    for (const c of this.chair) {
+      c.m.position.z = c.z0 + dz;
+      if (c.m.userData) c.m.visible = c.m.userData.jp ? jp > 0.5 : jp <= 0.5; // ghế (lưng ghế, đế) hay đệm ngồi zabuton
+    }
   }
 
   applyLegs(legsK, walkAmp, time) {

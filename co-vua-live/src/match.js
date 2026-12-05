@@ -20,6 +20,10 @@ const brief = (u) => ({
 });
 
 const COIN_FLIP_MS = 3400; // khớp với hiệu ứng đồng xu ở giao diện
+// Tung đồng xu (giống Caro): đồng xu bay/quay (chưa ai biết kết quả) -> hết COIN_DRAW_MS mới BỐC mặt ngửa/sấp
+// -> đồng xu rơi và dừng trong COIN_LAND_MS -> lúc đó mới công bố ai cầm Trắng (đi trước). Khớp với public/coin.js.
+const COIN_DRAW_MS = 2600;
+const COIN_LAND_MS = 1500;
 
 class Match {
   constructor(cfg, interaction, stats, commentator) {
@@ -37,7 +41,10 @@ class Match {
     this.gameNo = 0;
     this.champion = null; // { ...player, streak }
     this.excludeNext = new Set();
-    this.booked = null; // cặp đã HẸN TRƯỚC cho ván kế tiếp: { ids:[a,b], confirmLike }
+    this.booked = null; // cặp đã HẸN TRƯỚC cho ván kế tiếp: { ids:[a,b], confirmLike, streaks }
+    this.entering = {}; // chuỗi thắng của từng người LÚC VÀO ván hiện tại: { id: số ván } (ghép tay có thể tự đặt)
+    this.coinPlayers = null; // 2 người đang tung đồng xu (chưa chia Trắng / Đen)
+    this.coinSeats = null;
     this.firstLobby = true;
     this.confirm = null; // { slots:[{user,done}], round, warned } trong pha xác nhận thả tim
     this.confirmFailed = new Set();
@@ -100,8 +107,8 @@ class Match {
     const uniq = [...new Set(Array.isArray(ids) ? ids.map(String) : [])];
     const list = uniq.map((id) => this.interaction.users.get(id)).filter(Boolean);
     if (uniq.length !== 2 || list.length !== 2) return { ok: false, msg: 'Cần chọn đúng 2 người (người này phải đã tương tác trong live).' };
-    this.booked = { ids: uniq, confirmLike: !!opt.confirmLike };
-    this.feed(`📌 Đã hẹn trước: đạo hữu ${list[0].name} và ${list[1].name} sẽ đấu ván kế tiếp`, 'info');
+    this.booked = { ids: uniq, confirmLike: !!opt.confirmLike, streaks: this.cleanStreaks(uniq, opt.streaks) };
+    this.feed(`📌 Đã hẹn trước: ${list[0].name} và ${list[1].name} sẽ đấu ván kế tiếp${this.streakNote(list, this.booked.streaks)}`, 'info');
     return { ok: true };
   }
 
@@ -134,8 +141,12 @@ class Match {
   // ---------- chuyển pha ----------
   enterLobby(now, next = false) {
     // next = vừa hết ván: tự sang ván kế tiếp với vòng chờ ngắn hơn
-    const secs = next && this.cfg.autoNextGame !== false ? this.cfg.nextLobbySeconds : this.cfg.lobbySeconds;
+    const farm = !!this.cfg.farmOn; // chế độ "cày điểm" (chép từ Caro): vòng chờ = khoảng cày điểm, xóa điểm cũ, tính lại từ 0
+    const secs = farm ? Math.max(10, Number(this.cfg.farmSeconds) || 60) : next && this.cfg.autoNextGame !== false ? this.cfg.nextLobbySeconds : this.cfg.lobbySeconds;
     this.lobbySecs = secs;
+    this.farmRound = farm;
+    if (farm) this.interaction.resetPoints();
+    this.interaction.frozen = false;
     this.phase = 'lobby';
     this.players = { X: null, O: null };
     this.game.reset();
@@ -150,17 +161,22 @@ class Match {
     this.turn = 'X';
     this.turnStartedAt = now;
     this.turnEndsAt = now;
-    this.voice.lobbyStart(this.firstLobby, now, secs);
+    if (farm) {
+      this.feed(`⏱ BẮT ĐẦU CÀY ĐIỂM! ${secs} giây: bình luận, thả tim, chia sẻ để lên bảng, người dẫn đầu sẽ lên bàn`, 'info');
+      this.voice.farmStart(this.firstLobby, now, secs);
+    } else this.voice.lobbyStart(this.firstLobby, now, secs);
     if (secs >= 18) this.voice.howTo(now, 10000);
     this.firstLobby = false;
   }
 
   /** Chọn xong người chơi: nếu bật xác nhận thì sang pha "thả tim", không thì tung đồng xu luôn. */
   beginSelection(c, now) {
+    if (this.cfg.farmOn) this.interaction.frozen = true; // hết khoảng cày điểm: ngưng tính điểm cho tới sau trận
     let confirmLike = this.cfg.confirmSeconds > 0;
     if (c.booked) {
       // tới lượt cặp đã hẹn: bỏ chuỗi thắng cũ, dùng lịch hẹn một lần
       confirmLike = !!(this.booked && this.booked.confirmLike) && this.cfg.confirmSeconds > 0;
+      c.entering = this.makeEntering(c.list, this.booked && this.booked.streaks); // tính TRƯỚC khi bỏ người giữ bàn cũ
       this.champion = null;
       this.excludeNext.clear();
       this.booked = null;
@@ -176,10 +192,17 @@ class Match {
     this.waiting = false;
     this.phaseStartedAt = now;
     this.phaseEndsAt = now + secs * 1000;
+    const slots = c.list.map((u) => ({ user: u, done: this.isHost(u) })); // chủ phòng không cần thả tim
+    // ván mới: NGƯỜI GIỮ BÀN cũng phải thả tim xác nhận (không thả thì mất bàn, người khác vào thay)
+    if (this.champion && !c.list.some((u) => u.id === this.champion.id)) {
+      const cu = this.interaction.users.get(this.champion.id) || this.champion;
+      slots.unshift({ user: cu, done: this.isHost(cu), champion: true });
+    }
     this.confirm = {
-      slots: c.list.map((u) => ({ user: u, done: this.isHost(u) })), // chủ phòng không cần thả tim
+      slots,
       round: 1,
       warned: false,
+      entering: c.entering || null,
     };
     const pending = this.confirm.slots.filter((x) => !x.done).map((x) => x.user);
     const names = c.list.map((u) => u.name).join(' và ');
@@ -202,9 +225,11 @@ class Match {
   checkConfirmed(now) {
     if (this.phase !== 'confirm' || !this.confirm) return;
     if (!this.confirm.slots.every((x) => x.done)) return;
-    const list = this.confirm.slots.map((x) => x.user);
+    // người giữ bàn đã thả tim: giữ nguyên cách ghép cũ (người giữ bàn + 1 người mới), startCoin tự thêm người giữ bàn
+    const list = this.confirm.slots.filter((x) => !(x.champion && this.champion && x.user.id === this.champion.id)).map((x) => x.user);
+    const entering = this.confirm.entering || undefined;
     this.confirm = null;
-    this.startCoin({ list }, now);
+    this.startCoin({ list, entering }, now);
   }
 
   /** Hết giờ xác nhận: người chưa thả tim mất suất, mời người kế tiếp thay. */
@@ -212,6 +237,12 @@ class Match {
     const cf = this.confirm;
     const failed = cf.slots.filter((x) => !x.done);
     for (const f of failed) {
+      if (f.champion && this.champion && f.user.id === this.champion.id) {
+        // người giữ bàn không thả tim: mất bàn, chuỗi thắng về 0, người khác vào thay ô này
+        this.feed(`⏰ Người giữ bàn ${f.user.name} không thả tim nên nhường bàn`, 'warn');
+        this.champion = null;
+        f.champion = false;
+      }
       this.confirmFailed.add(f.user.id);
       this.interaction.zero(f.user.id); // phải tương tác lại từ đầu mới được chọn
     }
@@ -255,29 +286,47 @@ class Match {
     const chosen = c.list;
     let p1;
     let p2;
-    if (this.champion) {
+    if (c.entering) {
+      // ghép tay / hẹn trước: đủ 2 người, chuỗi thắng do chủ phòng đặt (hoặc giữ nguyên của người đang giữ bàn)
+      p1 = chosen[0];
+      p2 = chosen[1];
+      this.entering = { ...c.entering };
+    } else if (this.champion) {
       p1 = this.champion;
       p2 = chosen[0];
+      this.entering = { [this.champion.id]: this.champion.streak };
     } else {
       p1 = chosen[0];
       p2 = chosen[1];
+      this.entering = {};
     }
-    const heads = crypto.randomInt(2) === 0;
-    const xp = heads ? p1 : p2;
-    const op = heads ? p2 : p1;
-
     this.voice.picked(this.champion, chosen, now);
 
     this.gameNo += 1;
     this.game.reset();
     this.result = null;
-    this.players = { X: brief(xp), O: brief(op) };
+    // CHƯA chia X/O: kết quả đồng xu được bốc ngẫu nhiên ở drawCoin() sau khi đồng xu đã bay một lúc
+    this.players = { X: null, O: null };
+    this.coinPlayers = [p1, p2];
+    this.coinSeats = null;
+    const drawMs = Math.max(1200, Math.min(COIN_DRAW_MS, this.cfg.coinSeconds * 1000 - COIN_LAND_MS - 700));
     this.coin = {
-      face: heads ? 'heads' : 'tails',
-      heads: { name: brief(p1).name },
-      tails: { name: brief(p2).name },
-      first: { mark: 'X', name: brief(xp).name },
+      face: null, // 'heads' | 'tails' - có sau drawMs
+      first: null, // { mark: 'X', name } - có sau revealMs
+      revealed: false,
+      heads: brief(p1),
+      tails: brief(p2),
+      drawMs,
+      revealMs: drawMs + COIN_LAND_MS,
     };
+    if (c.entering) {
+      // hiện "chuỗi thắng" trên màn hình cho người đang có chuỗi cao nhất
+      const best = [p1, p2].sort((a, b) => (this.entering[b.id] || 0) - (this.entering[a.id] || 0))[0];
+      const n = this.entering[best.id] || 0;
+      this.champion = n > 0 ? { ...brief(best), streak: n } : null;
+      const note = this.streakNote([p1, p2], this.entering);
+      if (note && this.cfg.winnerStays) this.feed(`🔥 Chuỗi thắng giữ nguyên${note}`, 'info');
+    }
     this.interaction.resetPoints();
     this.excludeNext.clear();
     this.stats.recordGame(p1);
@@ -286,8 +335,62 @@ class Match {
     this.phase = 'coin';
     this.phaseStartedAt = now;
     this.phaseEndsAt = now + this.cfg.coinSeconds * 1000;
+    this.voice.coinToss(now);
+  }
+  /** Bốc ngẫu nhiên mặt đồng xu (ngửa = người thứ nhất đi trước, sấp = người thứ hai). Chỉ gọi khi đồng xu đã bay xong phần quay. */
+  drawCoin() {
+    const c = this.coin;
+    if (!c || c.face !== null || !this.coinPlayers) return;
+    const [p1, p2] = this.coinPlayers;
+    const heads = crypto.randomInt(2) === 0;
+    c.face = heads ? 'heads' : 'tails';
+    this.coinSeats = heads ? [p1, p2] : [p2, p1];
+  }
+  /** Đồng xu đã dừng hẳn: bây giờ mới chia X/O và công bố. */
+  revealCoin(now) {
+    const c = this.coin;
+    if (!c || c.revealed || c.face === null || !this.coinSeats) return;
+    const [xp, op] = this.coinSeats;
+    this.players = { X: brief(xp), O: brief(op) };
+    c.first = { mark: 'X', name: this.players.X.name };
+    c.revealed = true;
     this.feed(`🪙 Tung đồng xu: ${this.players.X.name} cầm quân TRẮNG (đi trước)`, 'info');
-    this.voice.coin(this.players.X, this.players.O, now, COIN_FLIP_MS);
+    this.voice.coinResult(this.players.X, this.players.O, now);
+  }
+  /** Bốc + công bố ngay (hết giờ pha tung xu, hoặc kiểm thử). */
+  settleCoin(now = Date.now()) {
+    this.drawCoin();
+    this.revealCoin(now);
+  }
+  /** Đã ngồi vào bàn (hoặc đang tung đồng xu giành quyền đi trước) - dùng để không vẽ họ lẫn vào khán giả. */
+  seated(userId) {
+    return this.markOf(userId) || (this.coinPlayers && this.coinPlayers.some((u) => u.id === userId) && this.phase === 'coin' ? 'X' : null);
+  }
+  /** Chuỗi thắng lúc vào ván: số chủ phòng đặt; không đặt thì GIỮ NGUYÊN chuỗi hiện có (người đang giữ bàn). */
+  makeEntering(list, preset) {
+    const out = {};
+    for (const u of list) {
+      const n = preset && preset[u.id] !== undefined ? preset[u.id] : this.champion && this.champion.id === u.id ? this.champion.streak : 0;
+      if (n > 0) out[u.id] = n;
+    }
+    return out;
+  }
+  /** Làm sạch số ván thắng liên tiếp do chủ phòng nhập: chỉ giữ người trong cặp, số nguyên 0-50. Bỏ trống = tự động. */
+  cleanStreaks(ids, raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const id of ids) {
+      const v = raw[id];
+      if (v === undefined || v === null || v === '') continue;
+      const n = Math.floor(Number(v));
+      if (Number.isFinite(n)) out[id] = Math.max(0, Math.min(50, n));
+    }
+    return out;
+  }
+  streakNote(list, preset) {
+    const ent = this.makeEntering(list, preset);
+    const parts = list.filter((u) => ent[u.id] > 0).map((u) => `${u.name} đang thắng ${ent[u.id]} ván liên tiếp`);
+    return parts.length ? ` (${parts.join('; ')})` : '';
   }
 
   startPlaying(now) {
@@ -498,12 +601,13 @@ class Match {
     const list = uniq.map((id) => this.interaction.users.get(id)).filter(Boolean);
     if (uniq.length !== 2 || list.length !== 2) return { ok: false, msg: 'Cần chọn đúng 2 người (người này phải đã tương tác trong live).' };
     if ((this.phase === 'playing' || this.phase === 'coin') && !opt.force) return { ok: false, msg: 'Đang có ván. Hãy xác nhận dừng ván trước khi chọn người mới.' };
+    const entering = this.makeEntering(list, this.cleanStreaks(uniq, opt.streaks)); // tính trước khi bỏ người giữ bàn cũ
     this.champion = null;
     this.excludeNext.clear();
     this.enterLobby(now);
-    this.feed(`🎯 Chủ phòng chọn ${list[0].name} và ${list[1].name} đấu với nhau`, 'info');
-    if (opt.confirmLike && this.cfg.confirmSeconds > 0) this.startConfirm({ list }, now);
-    else this.startCoin({ list }, now);
+    this.feed(`🎯 Chủ phòng chọn ${list[0].name} và ${list[1].name} đấu với nhau${this.streakNote(list, entering)}`, 'info');
+    if (opt.confirmLike && this.cfg.confirmSeconds > 0) this.startConfirm({ list, entering }, now);
+    else this.startCoin({ list, entering }, now);
     return { ok: true };
   }
 
@@ -585,7 +689,7 @@ class Match {
     let streak = 1;
     let steppedDown = false;
     if (this.cfg.winnerStays) {
-      streak = (this.champion && this.champion.id === winner.id ? this.champion.streak : 0) + 1;
+      streak = (this.entering[winner.id] || 0) + 1; // chuỗi lúc vào ván (kể cả do chủ phòng đặt) + ván vừa thắng
       if (this.cfg.maxWinStreak > 0 && streak >= this.cfg.maxWinStreak) {
         steppedDown = true;
         this.champion = null;
@@ -674,6 +778,7 @@ class Match {
 
   hardReset(now) {
     this.champion = null;
+    this.entering = {};
     this.excludeNext.clear();
     this.gameNo += 1;
     this.feed('♻ Chủ phòng đã làm mới trận đấu', 'info');
@@ -683,6 +788,7 @@ class Match {
 
   // ---------- nhịp thời gian ----------
   tick(now = Date.now()) {
+    this.interaction.frozen = !!this.cfg.farmOn && this.phase !== 'lobby'; // chế độ cày điểm: chỉ tính điểm trong vòng chờ sau trận
     switch (this.phase) {
       case 'lobby': {
         const left = this.phaseEndsAt - now;
@@ -708,9 +814,19 @@ class Match {
         if (left <= 0) this.confirmTimeout(now);
         break;
       }
-      case 'coin':
-        if (now >= this.phaseEndsAt) this.startPlaying(now);
+      case 'coin': {
+        const c = this.coin;
+        if (c && c.revealed === false) {
+          // (revealed === undefined là ván cũ lưu từ bản trước: đã chia Trắng/Đen sẵn, không cần làm gì)
+          if (c.face === null && now >= this.phaseStartedAt + c.drawMs) this.drawCoin();
+          if (c.face !== null && now >= this.phaseStartedAt + c.revealMs) this.revealCoin(now);
+        }
+        if (now >= this.phaseEndsAt) {
+          if (c && c.revealed === false) this.settleCoin(now);
+          this.startPlaying(now);
+        }
         break;
+      }
       case 'playing':
         if (!this.warned && this.cfg.turnSeconds >= 15 && this.turnEndsAt - now <= 10000) {
           this.warned = true;
@@ -762,8 +878,7 @@ class Match {
   // ---------- gửi cho giao diện ----------
   confirmView() {
     const slots = [];
-    if (this.champion) slots.push({ ...brief(this.champion), champion: true, done: true });
-    for (const x of this.confirm.slots) slots.push({ ...brief(x.user), done: x.done });
+    for (const x of this.confirm.slots) slots.push({ ...brief(x.user), done: x.done, champion: !!x.champion });
     return { slots, round: this.confirm.round };
   }
 
@@ -817,6 +932,7 @@ class Match {
       cues: this.voice.cues,
       connection: this.connection,
       settings: this.settingsView ? this.settingsView() : null,
+      farm: this.cfg.farmOn ? { on: true, active: this.phase === 'lobby', secs: this.lobbySecs } : null,
     };
   }
 }

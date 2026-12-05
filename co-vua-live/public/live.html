@@ -6,6 +6,7 @@
   <title>Cờ vua LIVE - màn hình phát</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="live.css">
+  <link rel="stylesheet" href="farm.css">
   <link rel="stylesheet" href="rank.css">
   <link rel="stylesheet" href="rankup.css">
   <link rel="stylesheet" href="announce.css">
@@ -48,6 +49,13 @@
             <div class="mid">Bình luận • Thả tim • Tặng quà<br>để giành suất lên bàn</div>
             <div id="ovCount" class="count">25</div>
           </div>
+          <div id="ovFarm" class="ov hidden">
+            <div class="farmTag">🔥 CÀY ĐIỂM · ai nhiều điểm nhất lên bàn</div>
+            <div id="farmFlash" class="farmFlash"></div>
+            <ol id="farmList"></ol>
+            <div id="farmCount" class="count">60</div>
+            <div id="farmHow">Bình luận • Thả tim • Chia sẻ</div>
+          </div>
           <div id="ovConfirm" class="ov hidden">
             <div class="big">XÁC NHẬN THAM GIA</div>
             <div class="mid">Người được chọn hãy <b>THẢ TIM ❤</b><br>để vào ván đấu</div>
@@ -56,10 +64,7 @@
           </div>
           <div id="ovCoin" class="ov hidden">
             <div class="big">TUNG ĐỒNG XU</div>
-            <div id="coinScene"><div id="coin">
-              <div class="face head"><b>NGỬA</b><span id="coinHead"></span></div>
-              <div class="face tail"><b>SẤP</b><span id="coinTail"></span></div>
-            </div></div>
+            <div id="coinScene"></div>
             <div id="coinResult" class="mid"></div>
           </div>
           <div id="ovResult" class="ov hidden">
@@ -76,10 +81,6 @@
       <canvas id="three"></canvas>
       <video id="celebVideo" playsinline preload="auto"><source src="media/celebrate.mp4" type="video/mp4"><source src="media/celebrate.webm" type="video/webm"></video>
       <div id="rightCol">
-        <section id="rank">
-          <div id="rankHead"><b>🔥 BẢNG CƠ DUYÊN</b><span id="rankNote"></span></div>
-          <ol id="rankList"></ol>
-        </section>
         <section id="rankBoard">
           <div id="rankBoardHead"><b>🏯 BẢNG CẢNH GIỚI</b><span>Thắng trận để lên cảnh giới</span></div>
           <ol id="rankBoardList"></ol>

@@ -42,6 +42,8 @@ const VAR_HELP = {
 const DEFAULTS = [
   { key: 'welcome', group: 'Mở đầu', role: 'mc', label: 'Chào mừng (vòng đầu tiên)', vars: ['giay'],
     text: 'Chào mừng các bạn đến với Cờ vua trực tiếp! Hãy bình luận, thả tim hoặc tặng quà để giành suất lên bàn đấu. Chỉ còn {giay} giây!\nXin chào cả nhà! Cờ vua trực tiếp bắt đầu rồi, bình luận, thả tim, tặng quà để giành ghế lên bàn đấu. Còn {giay} giây, nhanh tay kẻo hết chỗ!\nChào mừng các kỳ thủ, đại kiện tướng và cả những người chỉ biết đi tốt! Còn {giay} giây để giành suất lên bàn đấu!' },
+  { key: 'farmStart', group: 'Mở đầu', role: 'mc', label: 'Bắt đầu cày điểm sau trận (chế độ cày điểm)', vars: ['giay'],
+    text: 'Ván đấu đã xong! Bắt đầu cày điểm, các bạn có {giay} giây. Hãy bình luận, thả tim, chia sẻ để lên bảng điểm, người đứng đầu sẽ lên bàn!\nVòng cày điểm đã mở, {giay} giây! Ai muốn lên bàn đánh cờ thì bình luận, thả tim ngay nhé!\nCày điểm bắt đầu! Trong {giay} giây, ai tương tác nhiều nhất sẽ được lên bàn đấu!' },
   { key: 'lobbyStart', group: 'Mở đầu', role: 'mc', label: 'Bắt đầu vòng mới', vars: ['giay'],
     text: 'Vòng mới bắt đầu! Hãy bình luận, thả tim hoặc tặng quà để giành suất lên bàn đấu. Chỉ còn {giay} giây!\nVòng mới tới rồi! Hai ghế đang trống, ai bình luận, thả tim, tặng quà nhiều nhất là ngồi vào. Còn {giay} giây!\nBàn cờ đã dọn xong, quân đã lau bóng. Ai muốn lên bàn thì tương tác ngay, còn {giay} giây thôi!' },
   { key: 'howTo', group: 'Mở đầu', role: 'mc', label: 'Giải thích cách chơi (lúc chờ)', vars: [],

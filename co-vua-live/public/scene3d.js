@@ -1,13 +1,18 @@
 /*
- * CẢNH 3D: phòng, bàn gỗ, bàn cờ vua, 2 nhân vật, quân cờ di chuyển, khói hương và CAMERA.
+ * CẢNH 3D: phòng, bàn gỗ, bàn cờ, 2 nhân vật, quân cờ rơi xuống, khói hương và CAMERA.
  * Camera có nhiều góc quay (wide, focusX, focusO, placeX...) và lướt mượt giữa các góc.
  */
 import * as THREE from './vendor/three.module.js';
 import { Character } from './character.js';
 import { SeatMotion } from './seatmotion.js';
 import { Crowd } from './crowd.js';
+import { Ambience } from './ambience.js';
+import { Bursts } from './fx3d.js';
+import { PLATFORM_H, pickStyle, pickCostume } from './seat-styles.js';
+import { COSTUME_PALETTE_COUNT } from './costume.js';
+import { pickCast, loadGlb } from './cast.js';
 import { makeChessPiece } from './pieces.js';
-import { layout, paintBoardBase, paintWood } from './board.js';
+import { layout, paintBoardBase, paintWood } from './board.js'; // Cờ Vua: không có kiểu bàn hoa văn / đèn LED
 import { sqXY, colorOf } from './chessmodel.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -59,11 +64,11 @@ export class Scene3D {
     this.camLook = V(...POSES.wide.l);
     this.sway = 1;
 
-    this.pieces = new Map(); // ô ("e4") -> mesh quân cờ
-    this.lifted = null;
-    this.dying = [];
-    this.sliding = [];
-    this.mateKing = null;
+    this.pieces = new Map(); // ô ("e4") -> mesh quân cờ vua
+    this.lifted = null; // quân đang nằm trên tay nhân vật
+    this.dying = []; // quân bị ăn đang biến mất
+    this.sliding = []; // xe trượt khi nhập thành
+    this.mateKing = null; // vua bị chiếu hết đổ xuống
     this.falling = [];
     this.rings = [];
     this.winGroup = null;
@@ -87,14 +92,28 @@ export class Scene3D {
       X: new SeatMotion(this.chars.X, this.chairParts.X, 1, -4.7),
       O: new SeatMotion(this.chars.O, this.chairParts.O, -1, 4.7),
     };
+    this.buildTatami();
     this.crowd = new Crowd(this.scene);
+    this.ambience = new Ambience(this.scene); // nền động đổi mỗi ván (ambience.js)
+    this.bursts = new Bursts(this.scene); // hiệu ứng đặt quân / thắng đổi kiểu (fx3d.js)
+    this.varietyOn = true;
     this.time = 0;
-    this.loadModels();
+    // nhân vật: live.js gọi setCast(...) khi biết số ván (xem cast.js)
   }
 
   /** Báo nhân vật `mark` nên ngồi ở bàn (present) hay đứng dậy đi ra. instant: đặt luôn, không diễn. */
   seat(mark, present, instant = false) {
     this.seats[mark].want(present, instant);
+  }
+
+  /** Người ngồi ở ghế `mark` đã đổi sang người khác: diễn động tác rời bàn / vào bàn. */
+  replaceSeat(mark) {
+    this.seats[mark].replace();
+  }
+
+  /** Ghế `mark` đang chờ đổi người (giữ bảng tên cũ)? */
+  seatHolding(mark) {
+    return !!this.seats[mark].holding;
   }
 
   /** Khán giả `id` vừa tặng quà: ăn mừng và đặt camera 'gift' trước mặt họ. Trả về true nếu có nhân vật để zoom. */
@@ -118,21 +137,39 @@ export class Scene3D {
     this.crowd.setViewers(list, instant);
   }
 
-  /** Nếu có file models/nam.glb, models/nu.glb thì thay nhân vật dựng sẵn bằng model 3D thật. */
-  async loadModels() {
+  /**
+   * Dàn 10 nhân vật (cast.js): mỗi ván bốc 2 người khác nhau cho X và O.
+   * Gọi từ live.js khi sang ván mới (gameNo đổi). on=false: dùng cố định models/nam.glb + nu.glb.
+   */
+  async setCast(on, gameNo) {
     const q = new URLSearchParams(location.search);
     if (q.get('model') === '0') return;
-    const files = { X: q.get('nam') || 'models/nam.glb', O: q.get('nu') || 'models/nu.glb' };
-    let GLTFLoader = null;
+    const rotate = on !== false && q.get('cast') !== '0';
+    const key = (rotate ? 'r' : 'f') + gameNo;
+    if (key === this.castKey) return; // mỗi ván chỉ bốc một lần
+    this.castKey = key;
+    let want;
+    if (rotate) {
+      want = pickCast(this.castHave ? [this.castHave.X, this.castHave.O] : null);
+      this.castPicked = want;
+    } else {
+      want = { X: 'models/nam.glb', O: 'models/nu.glb' };
+    }
+    if (q.get('nam')) want.X = q.get('nam');
+    if (q.get('nu')) want.O = q.get('nu');
+    this.castWant = want;
+    const token = (this.castToken = (this.castToken || 0) + 1);
+    this.castHave = this.castHave || { X: null, O: null };
     for (const mark of ['X', 'O']) {
+      if (this.castHave[mark] === want[mark]) continue;
       try {
-        const head = await fetch(files[mark], { method: 'HEAD' });
-        if (!head.ok) continue;
-        if (!GLTFLoader) GLTFLoader = (await import('./vendor/GLTFLoader.js')).GLTFLoader;
-        const gltf = await new GLTFLoader().loadAsync(files[mark]);
-        this.chars[mark].useModel(gltf.scene);
+        const m = await loadGlb(want[mark]);
+        if (token !== this.castToken) return; // đã có lệnh đổi mới hơn
+        m.userData.castKey = want[mark];
+        this.chars[mark].useModel(m);
+        this.castHave[mark] = want[mark];
       } catch (e) {
-        console.warn('Không nạp được model ' + files[mark], e);
+        console.warn('Không nạp được model ' + want[mark], e);
       }
     }
   }
@@ -252,12 +289,82 @@ export class Scene3D {
     }
   }
 
+  /** Sàn chiếu tatami nâng cao + 2 đệm ngồi zabuton (chỉ hiện khi nhân vật ngồi kiểu Nhật). */
+  buildTatami() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b9b476';
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1400; i++) {
+      g.strokeStyle = Math.random() > 0.5 ? 'rgba(120,115,60,0.18)' : 'rgba(235,230,170,0.16)';
+      g.lineWidth = 1;
+      const y = Math.random() * 512;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(512, y + (Math.random() - 0.5) * 3);
+      g.stroke();
+    }
+    g.strokeStyle = '#2b2a1c';
+    g.lineWidth = 8;
+    g.strokeRect(4, 4, 504, 248); // mép vải đen của chiếu
+    g.strokeRect(4, 260, 504, 248);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    const side = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.9 });
+    const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 1 });
+    this.platform = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [side, side, top, side, side, side]);
+    this.platform.receiveShadow = true;
+    this.platform.castShadow = true;
+    this.platform.visible = false;
+    this.scene.add(this.platform);
+    const cushMat = new THREE.MeshStandardMaterial({ color: 0x6a2a52, roughness: 0.9 });
+    this.cushions = [];
+    for (const mark of ['X', 'O']) {
+      const sign = mark === 'X' ? 1 : -1;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.11, 1.15), cushMat);
+      m.userData.jp = true;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.position.set(0, -1.9, sign * (SEAT_Z + 0.05));
+      m.visible = false;
+      this.scene.add(m);
+      this.chairParts[mark].push(m);
+      this.seats[mark].chair.push({ m, z0: m.position.z }); // đệm cũng bị kéo ra khi đứng dậy như ghế
+      this.cushions.push(m);
+    }
+    this.cushMat = cushMat;
+  }
+
+  /** Chọn kiểu ngồi + trang phục (kimono / áo dài) cho 2 nhân vật. style: 'chair' | 'seiza' | 'cross'. */
+  setSeatLook(style, costX, costO) {
+    this.seats.X.setStyle(style);
+    this.seats.O.setStyle(style);
+    this.chars.X.setCostume(costX ? costX.kind : null, costX ? costX.pal : undefined);
+    this.chars.O.setCostume(costO ? costO.kind : null, costO ? costO.pal : undefined);
+  }
+
+  /** Mỗi ván một kiểu ngồi và trang phục khác (tắt khi bỏ tick "Đa dạng hoạt ảnh"). */
+  pickSeatLook() {
+    const q = new URLSearchParams(location.search);
+    const style = this.varietyOn ? pickStyle(q.get('seat')) : 'chair';
+    const mk = (forced) => {
+      if (!this.varietyOn) return null;
+      const kind = forced !== null ? (forced === 'none' ? null : forced) : pickCostume(style);
+      return kind ? { kind, pal: Math.floor(Math.random() * (COSTUME_PALETTE_COUNT[kind] || 1)) } : null;
+    };
+    this.setSeatLook(style, mk(q.get('costume')), mk(q.get('costume')));
+  }
+
   buildBoard() {
     const s = this.scene;
     const px = 1024;
     const c = document.createElement('canvas');
     c.width = c.height = px;
-    this.layout = paintBoardBase(c.getContext('2d'), px, this.size, false);
+    this.layout = paintBoardBase(c.getContext('2d'), px, this.size);
     this.boardCanvas = c;
     const tex = (this.boardTex = new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -330,6 +437,18 @@ export class Scene3D {
     }
     this.chars.X.recolor(t.X);
     this.chars.O.recolor(t.O);
+    if (this.ambience) this.ambience.next(); // mỗi ván một kiểu nền động
+    this.pickSeatLook(); // mỗi ván một kiểu ngồi + trang phục
+  }
+
+  /** Bật / tắt phần "đa dạng": nền động, cử chỉ lúc chờ, hiệu ứng đặt quân đổi kiểu. */
+  setVariety(on) {
+    on = on !== false;
+    this.varietyOn = on;
+    if (this.ambience) this.ambience.setEnabled(on);
+    this.pickSeatLook();
+    this.chars.X.emotesOn = on;
+    this.chars.O.emotesOn = on;
   }
 
   cellToWorld(x, y) {
@@ -421,6 +540,10 @@ export class Scene3D {
       }
     }
     this.markLast(mv.to);
+    if (this.varietyOn) {
+      const st = this.bursts.pickStyle(); // mỗi nước một kiểu hiệu ứng khác nhau (fx3d.js, chép từ Caro)
+      if (st !== 'plain' && st !== 'ring2') this.bursts.emit(st, w.x, BOARD_Y + 0.06, w.z, color === 'w' ? 0xfff2c4 : 0x6aa8ff);
+    }
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.02, 0.05, 28),
       new THREE.MeshBasicMaterial({ color: color === 'w' ? 0xfff2c4 : 0x6aa8ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
@@ -458,6 +581,10 @@ export class Scene3D {
     ring.position.set(w.x, BOARD_Y + 0.006, w.z);
     this.winGroup = ring;
     this.scene.add(ring);
+    if (this.varietyOn) {
+      const st = ['spark', 'star', 'petal', 'firefly'][Math.floor(Math.random() * 4)];
+      this.bursts.emit(st, w.x, BOARD_Y + 0.1, w.z, 0xffd54a, 1.6);
+    }
     const king = this.pieces.get(sq);
     if (king) this.mateKing = { mesh: king, t: 0, y0: king.position.y, x0: king.position.x };
   }
@@ -510,6 +637,14 @@ export class Scene3D {
     this.seats.X.update(dt, time);
     this.seats.O.update(dt, time);
     this.crowd.update(dt, time, this.crowdCheer);
+    this.ambience.update(dt, time);
+    // sàn chiếu tatami nâng lên / hạ xuống theo kiểu ngồi, đệm ngồi nằm trên mặt sàn
+    const jp = (this.seats.X.jp + this.seats.O.jp) / 2;
+    this.platform.visible = jp > 0.01;
+    this.platform.scale.set(6.9, Math.max(0.001, PLATFORM_H * jp), 6.2);
+    this.platform.position.y = -1.95 + (PLATFORM_H * jp) / 2;
+    for (const m of this.cushions) m.position.y = -1.95 + PLATFORM_H * jp + 0.055;
+    this.bursts.update(dt);
     const c = { boardCenter: this.boardCenter, urgency: 0 };
     this.chars.X.update(dt, time, { ...c, urgency: ctx.urgency.X || 0 });
     this.chars.O.update(dt, time, { ...c, urgency: ctx.urgency.O || 0 });
@@ -533,9 +668,9 @@ export class Scene3D {
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
       r.t += dt;
-      const q = r.t / 0.6;
+      const q = Math.max(0, r.t) / 0.6;
       r.ring.scale.setScalar(1 + q * 7);
-      r.ring.material.opacity = Math.max(0, 0.8 * (1 - q));
+      r.ring.material.opacity = r.t < 0 ? 0 : Math.max(0, 0.8 * (1 - q));
       if (q >= 1) {
         this.scene.remove(r.ring);
         r.ring.geometry.dispose();
@@ -573,6 +708,7 @@ export class Scene3D {
       mk.mesh.position.x = mk.x0 + q * 0.04;
       mk.mesh.position.y = mk.y0 - q * mk.mesh.userData.height * 0.3;
     }
+
 
     // khói hương
     for (const m of this.smoke) {
@@ -623,6 +759,10 @@ export class NullScene {
   }
   setTheme() {}
   seat() {}
+  replaceSeat() {}
+  seatHolding() {
+    return false;
+  }
   setCrowd() {}
   spotlight() {
     return false;

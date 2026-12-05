@@ -195,9 +195,18 @@ const wss = new WebSocketServer({ server, verifyClient: (info) => applink.allowW
 let lastJson = '';
 let lastSent = 0;
 
+// CHỈ 1 MÀN HÌNH LIVE ĐƯỢC PHÁT TIẾNG: nhiều màn hình LIVE cùng mở (2 cửa sổ Edge, OBS Browser Source...) sẽ đọc lệch nhau
+// nghe như thoại đè lên nhau. Màn hình mở GẦN NHẤT là màn hình phát tiếng, các màn hình khác tự tắt tiếng (live.js).
+function liveSpeaker() {
+  let best = null;
+  for (const c of wss.clients) if (c.readyState === 1 && c._liveId && (!best || c._liveAt > best._liveAt)) best = c;
+  return best ? best._liveId : null;
+}
+
 function broadcast(force = false) {
   const now = Date.now();
   const state = hub.getState(now);
+  state.speaker = liveSpeaker();
   const { serverNow, ...rest } = state;
   const json = JSON.stringify(rest);
   const changed = json !== lastJson;
@@ -218,6 +227,12 @@ wss.on('connection', (ws, req) => {
   ws.on('message', (data) => {
     try {
       const msg = JSON.parse(String(data));
+      if (msg && msg.type === 'hello' && msg.role === 'live' && typeof msg.id === 'string' && !ws._remote) {
+        ws._liveId = msg.id.slice(0, 40);
+        ws._liveAt = Date.now();
+        broadcast(true);
+        return;
+      }
       if (msg && msg.type === 'cmd') {
         hub.command(msg);
         broadcast(true);
@@ -225,6 +240,9 @@ wss.on('connection', (ws, req) => {
     } catch (e) {
       /* bỏ qua tin nhắn lạ */
     }
+  });
+  ws.on('close', () => {
+    if (ws._liveId) setTimeout(() => broadcast(true), 50); // màn hình phát tiếng vừa đóng: giao cho màn hình khác
   });
 });
 

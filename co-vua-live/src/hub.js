@@ -88,10 +88,11 @@ class Hub {
   }
 
   onGift(user, gift, now = Date.now()) {
-    const pts = this.interaction.addGift(user, Number(gift.diamonds) || 0, Number(gift.count) || 1);
+    // giftPoints = false: quà chỉ để cảm ơn, KHÔNG cộng điểm chọn người chơi (an toàn nhất với quy định quà tặng của TikTok)
+    const pts = this.cfg.giftPoints !== false ? this.interaction.addGift(user, Number(gift.diamonds) || 0, Number(gift.count) || 1) : 0;
     // khán giả (không phải người chơi) tặng quà -> màn hình live zoom vào nhân vật đứng ngoài của họ
     const gu = this.interaction.users.get(user.id);
-    if (gu && !this.match.markOf(gu.id)) {
+    if (gu && !this.match.seated(gu.id)) {
       this.giftSeq = (this.giftSeq || 0) + 1;
       this.giftSpot = { id: now * 100 + (this.giftSeq % 100), userId: gu.id, name: gu.name, avatar: gu.avatar || '', gift: String(gift.name || 'Quà'), count: Number(gift.count) || 1, until: now + 7000 };
     }
@@ -109,7 +110,7 @@ class Hub {
 
   /** Quà liên tiếp (combo): chỉ cộng thêm điểm, không đăng thêm dòng thông báo. */
   onGiftPoints(user, unitDiamonds, delta, key, totalCount) {
-    this.interaction.addGift(user, unitDiamonds, delta);
+    if (this.cfg.giftPoints !== false) this.interaction.addGift(user, unitDiamonds, delta);
     if (key && this.giftCues.has(key)) this.commentator.updateGiftThanks(this.giftCues.get(key), totalCount);
   }
 
@@ -176,7 +177,7 @@ class Hub {
       case 'skipConfirm':
         return done(m.skipConfirm(now));
       case 'pick':
-        return done(m.pickPlayers(msg.ids, { force: !!msg.force, confirmLike: !!msg.confirmLike }, now));
+        return done(m.pickPlayers(msg.ids, { force: !!msg.force, confirmLike: !!msg.confirmLike, streaks: msg.streaks }, now));
       case 'forfeit':
         return done(m.forfeitPlayer(msg.mark === 'O' ? 'O' : 'X', now));
       case 'settings': {
@@ -191,7 +192,7 @@ class Hub {
       case 'announce':
         return done(this.announce(msg.text, msg.seconds, now, { every: msg.every, speakRepeat: !!msg.speakRepeat }));
       case 'book':
-        return done(m.bookNext(msg.ids, { confirmLike: !!msg.confirmLike }, now));
+        return done(m.bookNext(msg.ids, { confirmLike: !!msg.confirmLike, streaks: msg.streaks }, now));
       case 'bookClear':
         return done(m.cancelBooked());
       case 'announceClear':
@@ -262,7 +263,7 @@ class Hub {
     const m = this.match;
     const sp = this.giftSpot && now < this.giftSpot.until ? this.giftSpot.userId : null; // người vừa tặng quà luôn có mặt
     return [...this.interaction.users.values()]
-      .filter((u) => u.seenAt && now - u.seenAt < 15 * 60000 && !m.markOf(u.id))
+      .filter((u) => u.seenAt && now - u.seenAt < 15 * 60000 && !m.seated(u.id))
       .sort((a, b) => (b.id === sp) - (a.id === sp) || b.seenAt - a.seenAt)
       .slice(0, max)
       .map((u) => ({ id: u.id, name: u.name, avatar: u.avatar || '' }));
@@ -298,7 +299,7 @@ class Hub {
     s.recent = this.chatLog;
     s.demo = !!this.cfg.demo; // đang chạy chế độ thử (khán giả ảo)
     s.crowd = this.crowd(now);
-    s.giftSpot = this.giftSpot && now < this.giftSpot.until && !this.match.markOf(this.giftSpot.userId) ? this.giftSpot : null;
+    s.giftSpot = this.giftSpot && now < this.giftSpot.until && !this.match.seated(this.giftSpot.userId) ? this.giftSpot : null;
     s.notice = this.notice;
     s.announce = this.announcement && now < this.announcement.until ? { id: this.announcement.id, text: this.announcement.text, until: this.announcement.until } : null;
     s.announceRepeat = this.annRepeat ? { every: this.annRepeat.every, text: this.annRepeat.text } : null;

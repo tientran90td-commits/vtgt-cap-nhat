@@ -134,6 +134,8 @@
         <input id="vwSearch" type="text" class="vwsearch" placeholder="Tìm theo tên…" maxlength="40">
         <ul id="vwList" class="vwlist"></ul>
         <div id="vwPick" class="status">Chưa chọn ai.</div>
+        <div id="vwStreaks" class="vwstreaks hidden"></div>
+        <p class="hint tiny">Ô "đã thắng liên tiếp": nhập số ván người đó đã thắng (vd 3, 4). Bỏ trống = giữ nguyên chuỗi hiện có (người đang giữ bàn), người chưa có thì tính 0. Tới số ván tối đa trong Cài đặt thì người đó phải nhường chỗ.</p>
         <label class="chk"><input type="checkbox" id="vwLike"> Bắt 2 người thả tim xác nhận trước khi vào ván</label>
         <div class="btnrow">
           <button id="vwGo" class="big primary">🎮 Cho 2 người đấu</button>
@@ -212,7 +214,9 @@
           <label>Giây chờ chọn người chơi (ván đầu) <input type="number" data-k="lobbySeconds" min="5" max="300"></label>
           <label>Giây chờ chọn người chơi (các ván sau) <input type="number" data-k="nextLobbySeconds" min="3" max="300"></label>
           <label>Số khán giả đứng quanh phòng (nhân vật có tên + ảnh đại diện, 0 = tắt) <input type="number" data-k="crowdMax" min="0" max="14"></label>
-          <label class="chk"><input type="checkbox" data-k="celebrateOn"> Video ăn mừng khi có người thắng</label>
+          <label class="chk"><input type="checkbox" data-k="celebrateOn"> Video ăn mừng khi có người thắng (CHỈ bật khi video trong public\media là của bạn / miễn phí bản quyền: video có sẵn là của người khác, dễ bị TikTok báo vi phạm)</label>
+          <label class="chk"><input type="checkbox" data-k="castOn"> Mỗi ván bốc ngẫu nhiên 2 trong 9 nhân vật 3D</label>
+          <label class="chk"><input type="checkbox" data-k="variety"> Đa dạng hoạt ảnh: nền động, kiểu ngồi + trang phục, cử chỉ lúc chờ, hiệu ứng đi quân / thắng đổi mỗi ván</label>
           <label class="chk"><input type="checkbox" data-k="autoNextGame"> Hết ván tự sang ván kế tiếp (rút ngắn thời gian chờ)</label>
           <label>Giây tung đồng xu <input type="number" data-k="coinSeconds" min="4" max="20"></label>
           <label>Giây mỗi lượt đi <input type="number" data-k="turnSeconds" min="8" max="180"></label>
@@ -228,7 +232,10 @@
           <label>Tiếng tích tắc khi còn … giây (0 = tắt) <input type="number" data-k="clockSeconds" min="0" max="60"></label>
           <label class="chk"><input type="checkbox" data-k="showSign"> Hiện biển báo nhỏ ở góc màn hình live</label>
           <label class="chk"><input type="checkbox" data-k="themeAuto"> Mỗi ván đổi màu phòng, tóc và áo nhân vật; bàn cờ đổi giữa 4 màu thông dụng dễ nhìn (gỗ, xanh lá, xanh xám, nâu kem)</label>
-          <label class="chk"><input type="checkbox" data-k="tutorialOn"> Đoạn hướng dẫn cách đi quân mỗi ván (~15 giây lúc tung đồng xu, có lời đọc: gõ số ô đi rồi số ô đến, thêm @@ khi bình luận bị ẩn)</label>
+          <label class="chk"><input type="checkbox" data-k="farmOn"> CÀY ĐIỂM sau mỗi ván: trong ván không tính điểm, hết ván có vòng cày điểm, bảng điểm hiện giữa màn hình + giọng đọc</label>
+          <label>… số giây cày điểm (10–120) <input type="number" data-k="farmSeconds" min="10" max="120"></label>
+          <label class="chk"><input type="checkbox" data-k="giftPoints"> Quà tặng được cộng điểm (bỏ tick: quà chỉ để cảm ơn, không ảnh hưởng ai được chọn)</label>
+          <label class="chk"><input type="checkbox" data-k="tutorialOn"> Đoạn hướng dẫn cách đi quân mỗi ván (~10 giây lúc tung đồng xu, có lời đọc: gõ số ô đi rồi số ô đến, không đi được thì thêm @)</label>
           <label class="chk"><input type="checkbox" data-k="handOn"> Bàn tay hiện trên bàn cờ chính khi nhân vật đi quân (2 ngón kẹp quân, nhấc sang ô mới)</label>
           <label class="chk"><input type="checkbox" data-k="boardDrift"> Hoa / lá bay trên bàn cờ chính (mỗi ván một kiểu: hoa anh đào, lá phong, lá thu, bạch quả)</label>
           <label class="chk"><input type="checkbox" data-k="boardAnim"> Bàn cờ thu lại khi hết ván và mở ra khi bắt đầu ván</label>

@@ -217,6 +217,8 @@ function parseCommand(raw) {
   const t = stripDiacritics(cleanText(raw)).replace(/@+/g, ' ').trim();
   // xin thêm giờ: "!them", "!themgio", hoặc viết thường "thêm giờ", "xin thêm giờ ạ"
   if (/^(?:xin |cho |cho minh |cho em )?them (?:gio|thoi gian)(?![a-z])/.test(t)) return 'extend';
+  // đầu hàng gõ thường (không cần dấu !): "đầu hàng", "bỏ cuộc", "chịu thua", "xin thua", "tôi đầu hàng"... -> thua ngay
+  if (/^(?:(?:toi|minh|em|tao|xin|cho) )?(?:dau hang|bo cuoc|chiu thua|xin thua|nhan thua|thua roi)(?![a-z])/.test(t)) return 'surrender';
   const m = t.match(/^!\s*([a-z]+)(?:\s+([a-z]+))?/);
   if (!m) return null;
   const words = [m[1], m[1] + (m[2] || '')];

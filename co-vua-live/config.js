@@ -36,8 +36,13 @@ module.exports = {
   rankPromoBonus: 0, // (tùy chọn) vừa lên cảnh giới mới được tặng sẵn bấy nhiêu điểm để thua ngay 1 ván không bị tụt liền. Mặc định 0: thắng +1, thua -1 đúng như nhau
   rankBoardRows: 4, // số người hiện trên bảng rank
   crowdMax: 10, // số khán giả (tên + ảnh đại diện) hiện thành nhân vật đứng quanh phòng, 0 = tắt
-  celebrateOn: true, // có người thắng -> phát video ăn mừng (public/media/celebrate.mp4): có tiếng ngay, 4 giây sau mới hiện hình thế chỗ 2 nhân vật
+  celebrateOn: false, // MẶC ĐỊNH TẮT (giống Caro): video trong public/media là video của người khác (logo TikTok, phim hoạt hình) -> rủi ro bản quyền. Chỉ bật sau khi đã thay bằng video của bạn / miễn phí bản quyền
   celebrateMinSeconds: Number(process.env.CARO_CELEB_MIN) || (fast ? 0 : 28), // màn hình kết quả giữ ít nhất bấy nhiêu giây để video chạy hết (video ~10,4 giây + vài giây quân cuối còn đang đặt xuống)
+  castOn: true, // mỗi ván bốc ngẫu nhiên 2 trong 9 nhân vật 3D (public/cast.js, giống Caro); tắt = 2 nhân vật cố định
+  variety: true, // nền động đổi mỗi ván + kiểu ngồi / trang phục + cử chỉ lúc chờ + hiệu ứng đi quân / thắng đổi kiểu (chống nhàm)
+  farmOn: true, // CHẾ ĐỘ CÀY ĐIỂM (giống Caro): trong trận không tính điểm; hết trận có farmSeconds giây để khán giả cày điểm (bảng giữa màn hình), hết giờ chọn người lên bàn
+  farmSeconds: 60, // độ dài khoảng cày điểm
+  giftPoints: true, // true = quà tặng được cộng điểm tương tác. false = quà chỉ để cảm ơn, không ảnh hưởng ai được chọn
   themeAuto: true, // mỗi ván đổi màu phòng + bàn cờ (chỉ 4 màu bàn thông dụng), tóc/áo 2 nhân vật (chống nhàm chán)
   // ===== LOGO TÊN KÊNH trên màn hình LIVE (đổi trong bảng điều khiển, không cần sửa file) =====
   logoOn: true,

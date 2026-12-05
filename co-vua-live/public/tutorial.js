@@ -1,5 +1,5 @@
 /*
- * ĐOẠN HƯỚNG DẪN NGẮN MỖI VÁN (~11 giây): hiện ở khung cảnh 3D lúc tung đồng xu / đầu ván.
+ * ĐOẠN HƯỚNG DẪN NGẮN MỖI VÁN (~10 giây): hiện ở khung cảnh 3D lúc tung đồng xu / đầu ván.
  * Giống một clip nhỏ: 1 bình luận được gõ ra từng chữ ("53 37"), bàn cờ mini sáng ô đi -> ô đến, quân trượt sang ô mới.
  * Bật "Số ô": chỉ hướng dẫn bằng SỐ ("53 37", đi mã "63 46", mẹo "@@53 37"). Tắt "Số ô": dùng tên ô ("e2 e4", "mã f3").
  * Mỗi cảnh có LỜI ĐỌC (say) đọc bằng giọng điều phối viên đúng lúc cảnh bắt đầu.
@@ -14,22 +14,20 @@ const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 // mỗi cảnh: tiêu đề, chữ gõ trong bình luận, nước đi minh họa, thời lượng (giây), lời đọc
 function scenes(numbers) {
+  // NGẮN GỌN (~10 giây, 2 cảnh): lời đọc ngắn, gõ bình luận ngay khi giọng đọc nói tới ví dụ
   if (numbers) {
     return [
-      { title: 'Gõ SỐ ô có quân, rồi SỐ ô muốn đến', text: '53 37', mv: ['e2', 'e4', 'p'], dur: 7.2, nums: true, delay: 3.4,
-        say: 'Cách đi quân: tới lượt, bạn bình luận số của ô có quân, rồi số của ô muốn đến. Ví dụ, năm mươi ba, ba mươi bảy.' },
-      { title: 'Đi mã cũng vậy', text: '63 46', mv: ['g1', 'f3', 'n'], dur: 4, nums: true,
-        say: 'Đi mã cũng vậy: sáu mươi ba, bốn mươi sáu.' },
-      { title: 'Không bình luận / không đi quân được? Thêm @ ở trước', text: '@@53 37', mv: ['e2', 'e4', 'p'], dur: 8, nums: true, delay: 3.6,
-        say: 'Nếu bình luận không hiện, hoặc không đi quân được, hãy thêm dấu a còng ở phía trước. Ví dụ, a còng a còng, năm mươi ba, ba mươi bảy.' },
+      { title: 'Gõ SỐ ô có quân, rồi SỐ ô muốn đến', text: '53 37', mv: ['e2', 'e4', 'p'], dur: 5.4, nums: true, delay: 2.2,
+        say: 'Đi quân: gõ số ô có quân, rồi số ô muốn đến. Ví dụ, năm mươi ba, ba mươi bảy.' },
+      { title: 'Không đi được? Thêm @ ở trước', text: '@@53 37', mv: ['e2', 'e4', 'p'], dur: 4.6, nums: true, delay: 1.4,
+        say: 'Không đi được thì thêm a còng ở phía trước.' },
     ];
   }
   return [
-    { title: 'Gõ tên ô đi rồi ô đến', text: 'e2 e4', mv: ['e2', 'e4', 'p'], dur: 6, delay: 2.8,
-      say: 'Cách đi quân: tới lượt, bạn bình luận tên ô có quân, rồi tên ô muốn đến. Ví dụ, e hai, e bốn.' },
-    { title: 'Hoặc gõ tên quân + ô đến', text: 'mã f3', mv: ['g1', 'f3', 'n'], dur: 3.8, say: 'Hoặc gõ tên quân và ô đến, ví dụ mã f ba.' },
-    { title: 'Không bình luận / không đi quân được? Thêm @ ở trước', text: '@@e2 e4', mv: ['e2', 'e4', 'p'], dur: 8, delay: 3.6,
-      say: 'Nếu bình luận không hiện, hoặc không đi quân được, hãy thêm dấu a còng ở phía trước. Ví dụ, a còng a còng, e hai, e bốn.' },
+    { title: 'Gõ tên ô đi rồi ô đến', text: 'e2 e4', mv: ['e2', 'e4', 'p'], dur: 5.2, delay: 2.0,
+      say: 'Đi quân: gõ tên ô có quân, rồi tên ô muốn đến. Ví dụ, e hai, e bốn.' },
+    { title: 'Không đi được? Thêm @ ở trước', text: '@@e2 e4', mv: ['e2', 'e4', 'p'], dur: 4.6, delay: 1.4,
+      say: 'Không đi được thì thêm a còng ở phía trước.' },
   ];
 }
 
@@ -60,7 +58,9 @@ export class Tutorial {
   /** Gọi mỗi khung hình. enabled: công tắc; s: trạng thái game; numbers: game đang bật "Số ô". */
   tick(enabled, s, numbers, now = performance.now() / 1000) {
     if (!enabled || !s) return this.hide();
-    const start = (s.phase === 'coin' || (s.phase === 'playing' && (s.moves || []).length === 0)) && this.shownGame !== s.gameNo;
+    // bắt đầu SAU khi đồng xu đã công bố người cầm Trắng (để lời hướng dẫn không chen vào lời trọng tài)
+    const coinDone = s.phase === 'coin' && s.coin && (s.coin.revealed || s.coin.revealed === undefined);
+    const start = (coinDone || (s.phase === 'playing' && (s.moves || []).length === 0)) && this.shownGame !== s.gameNo;
     if (start) {
       this.shownGame = s.gameNo;
       this.list = scenes(numbers);

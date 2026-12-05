@@ -334,3 +334,18 @@ LOGO TEN KENH (MOI)
 
 === BAN 30: BANG DIEU KHIEN MO TU DIEN THOAI ===
 - App Tro Thu (ban 4.1+) mo duoc bang dieu khien Co Vua o tab "Dieu khien" (khi tab Co vua dang noi game).
+
+=== BAN 31: CAP NHAT LON - AP DUNG CO CHE CUA CARO ===
+- CAY DIEM (bat san): trong van KHONG tinh diem; het van co 60 giay cay diem (bang diem hien giua ban co + giong doc), het gio ai nhieu diem nhat len ban.
+  Tat/bat + doi so giay: bang dieu khien. Da BO bang "co duyen" ben phai.
+- Qua tang cong diem: co cong tac tat (tat = qua chi de cam on, khong anh huong ai duoc chon).
+- NHAN VAT 3D MOI (giong Caro): 9 nhan vat anime, moi van boc ngau nhien 2 nguoi; moi van 1 kieu ngoi (ghe / chieu tatami...) + trang phuc; nen dong doi moi van; hieu ung di quan / thang doi kieu. Cong tac: "Moi van boc ngau nhien 2 trong 9 nhan vat", "Da dang hoat anh".
+- DONG XU 3D (giong Caro): dong xu bay, lon vong, roi nay roi moi lo ket qua; luc dang tung chua ai biet minh cam Trang hay Den.
+- Ghep cap tay / hen truoc: nhap duoc "da thang lien tiep may van" cho tung nguoi.
+- DAU HANG: nguoi choi go "dau hang", "bo cuoc", "chiu thua", "xin thua" (khong can dau !) la THUA NGAY.
+- NGUOI GIU BAN cung phai THA TIM xac nhan o van moi; khong tha tim thi mat ban, nguoi khac vao thay.
+- CHONG THOAI DE: chi 1 man hinh LIVE duoc phat tieng (man hinh mo gan nhat). Mo 2 cua so LIVE thi cua so cu tu tat tieng (goc duoi trai ghi "Tat tieng").
+- Doan huong dan ngan lai con ~10 giay (2 canh), bat dau SAU khi dong xu cong bo nguoi cam Trang.
+- VIDEO AN MUNG MAC DINH TAT (giong Caro): video co san la cua nguoi khac (logo TikTok, phim hoat hinh) -> de bi bao vi pham ban quyen. Chi bat khi da thay bang video cua ban.
+- Khong ap dung tu Caro: luat cam, doi kieu ban co hoa van / den LED.
+- Ban cap nhat nay nang hon ~40 MB (9 nhan vat 3D).
