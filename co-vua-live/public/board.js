@@ -249,7 +249,7 @@ export class BoardView {
       const { x, y } = sqXY(sq);
       const c = cellCenter(L, x, y);
       const isLast = last && sq === last.to;
-      const s = L.cell * 0.92 * (isLast ? 1 + 0.22 * pop * pop : 1);
+      const s = L.cell * 0.96 * (isLast ? 1 + 0.22 * pop * pop : 1);
       drawPiece(ctx, p.t, p.c, c.cx, c.cy + L.cell * 0.02, s);
     }
     if (this.top) ctx.drawImage(this.top, 0, 0);

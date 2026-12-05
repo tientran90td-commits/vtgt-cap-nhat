@@ -35,7 +35,7 @@ body.nobg, body.nobg #stage { background: transparent; }
   grid-template-rows: auto auto auto minmax(0, 1fr);
   grid-template-areas: "top" "players" "board" "scene";
 }
-#stage[data-layout="portrait"] #boardBox { width: 36rem; height: 36rem; }
+#stage[data-layout="portrait"] #boardBox { width: 38.4rem; height: 38.4rem; }
 #stage[data-layout="portrait"] #boardWrap { padding: 0.2rem 0 0.4rem; }
 
 /* ---------- NGANG 16:9 : 71.1rem x 40rem ---------- */

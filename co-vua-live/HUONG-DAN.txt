@@ -277,3 +277,8 @@ LOGO TEN KENH (MOI)
 - Van go kieu cu (e4, Nf3, ma f3) binh thuong. So khong hop le (65, 999...) bi bo qua.
 - Tin nhan "chon e2", "khong co quan di duoc toi..." co them (o 53). Bien bao goc man hinh nhac cach go so.
 - Tat / bat: bang dieu khien, o "SO O". Bo tick = tro ve ky hieu mo a1, e4 nhu cu. File xu ly rieng: src/square-numbers.js.
+
+=== BAN 21: QUAN CO DEP HON, BAN CO TO HON ===
+- Ve lai toan bo quan co 2D theo kieu Staunton: tot, ma, tuong, xe, hau, vua co dang that hon (ma co mat + bom, hau co vuong mien 5 mui, vua co thanh gia), to bong khoi tru sang toi, bong do duoi chan, vien sang manh. Quan trang mau ngà, quan den mau than anh xanh.
+- Ban co (man hinh doc) to hon khoang 7% (36 -> 38,4), quan cung to hon 4%. Man hinh ngang giu nguyen (da kin chieu cao).
+- File ve quan: public/chesspiece2d.js (chi sua file nay neu muon doi dang quan).
