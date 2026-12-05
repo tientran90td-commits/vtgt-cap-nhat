@@ -494,3 +494,7 @@ LUẬT "O CẤM 1 Ô" (bản 41)
 - Da dan ma zrok (the 3 app tren may tinh): app dung zrok lam duong ket noi chinh cho dien thoai; zrok loi qua ~1 phut thi tu bat Cloudflare du phong, zrok len lai thi tat Cloudflare.
 - Chua co ma zrok: van dung Cloudflare nhu cu. Xoa ma zrok = quay ve Cloudflare.
 - App Tro Thu tren dien thoai can ban 4.2 tro len (phan Caro moi nhan dia chi zrok).
+
+=== BAN 72: CHONG LECH KHUNG ===
+- Man hinh LIVE chan phong to (cham 2 ngon tren touchpad, Ctrl + lan chuot, Ctrl + +/-) va moi giay tu canh lai khung. File: public/layout-guard.js.
+- Cua so phat mo bang Edge them che do tat phong to cham ngon (can dong cua so phat cu roi bam mo lai).

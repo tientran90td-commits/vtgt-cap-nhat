@@ -78,7 +78,7 @@ function openInApp(url, title, size) {
   const edge = findEdge();
   if (edge) {
     const prof = path.join(ROOT, 'data', 'edge-profile');
-    const p = cp.spawn(edge, ['--app=' + url, '--autoplay-policy=no-user-gesture-required', '--user-data-dir=' + prof, '--no-first-run', '--window-size=' + size.join(',')], { detached: true, stdio: 'ignore' });
+    const p = cp.spawn(edge, ['--app=' + url, '--autoplay-policy=no-user-gesture-required', '--user-data-dir=' + prof, '--no-first-run', '--disable-pinch', '--window-size=' + size.join(',')], { detached: true, stdio: 'ignore' });
     p.on('error', () => openElectron(url, title, size));
     p.unref();
     return 'edge';
@@ -89,6 +89,8 @@ function openInApp(url, title, size) {
 
 function openElectron(url, title, size) {
   const w = new BrowserWindow({ width: size[0], height: size[1], title, autoHideMenuBar: true, webPreferences: { autoplayPolicy: 'no-user-gesture-required' } });
+  w.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}); // chặn phóng to chụm ngón (lệch khung)
+  w.webContents.on('zoom-changed', () => w.webContents.setZoomFactor(1));
   w.loadURL(url);
   return w;
 }

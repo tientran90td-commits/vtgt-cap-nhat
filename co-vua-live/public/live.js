@@ -2,6 +2,7 @@
  * TRANG LIVE (sạch): ghép bàn cờ 2D + cảnh 3D + người chơi + giọng đọc.
  * Dữ liệu từ server -> director.js (đồng bộ cử động nhân vật) -> vẽ ra màn hình.
  */
+import { guardLayout } from './layout-guard.js'; // chống lệch khung (phóng to lỡ tay, cuộn lệch)
 import { connect } from './net.js';
 import { Scene3D, NullScene } from './scene3d.js';
 import { Director } from './director.js';
@@ -115,6 +116,7 @@ function applyLayout() {
 }
 window.addEventListener('resize', applyLayout);
 applyLayout();
+guardLayout(applyLayout);
 
 // ---------------------------------------------------------------- tự làm mới sau cập nhật
 // Có bản giao diện mới (s.rev đổi): đợi lúc không có ván đang đánh (sảnh chờ / vừa hết ván) rồi mới tải lại trang,
