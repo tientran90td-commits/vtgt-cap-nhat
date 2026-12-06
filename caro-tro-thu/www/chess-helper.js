@@ -359,6 +359,7 @@
   function bubbleLabel() { $('chBubble').textContent = '🫧 Bong bóng: ' + (cfg.bubble ? 'Bật' : 'Tắt'); }
 
   // ---------------------------------------------------------------- vẽ bàn cờ
+  if (window.ChessPieces && ChessPieces.onReady) ChessPieces.onReady(() => { try { draw(); } catch (e) {} }); // ảnh quân cổ điển tải xong: vẽ lại
   function draw() {
     const cv = $('chBoard');
     const wrap = $('chWrap');

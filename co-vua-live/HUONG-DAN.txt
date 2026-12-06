@@ -372,3 +372,7 @@ LOGO TEN KENH (MOI)
    - Hoa: danh lai 1 van. Hoa tiep: hat giong cao hon di tiep. Go dau hang / het gio = thua.
    - Dang co van thi giai mo ngay sau van do. Bam "Huy giai" de quay ve choi thuong.
    - Da bo cac dong chu chay o goc duoi ben trai man hinh LIVE.
+
+21) BO QUAN CO CO DIEN
+   - Ban co chinh dung bo quan "Merida" (kieu sach co). Tat/bat o Bang dieu khien: "Bo quan co co dien".
+   - Tac gia Armando Hernandez Marroquin, giay phep GPL v2+ (xem public/pieces/merida/GIAY-PHEP.txt).

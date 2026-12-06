@@ -28,7 +28,7 @@ const NUMBERS = {
   logoSize: [50, 250],
 };
 const { setSquareNumbers } = require('./square-numbers');
-const BOOLS = ['castOn', 'variety', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showSign', 'showCellLabels', 'squareNumbers', 'handOn', 'boardDrift', 'boardAnim', 'tutorialOn', 'themeAuto', 'celebrateOn', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
+const BOOLS = ['castOn', 'variety', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showSign', 'showCellLabels', 'squareNumbers', 'handOn', 'classicPieces', 'boardDrift', 'boardAnim', 'tutorialOn', 'themeAuto', 'celebrateOn', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
 const LOGO_FONTS = ['default', 'arial', 'segoe', 'tahoma', 'trebuchet', 'verdana', 'georgia', 'times', 'palatino', 'impact', 'comic', 'courier'];
 const TEXTS = { logoName: 40, logoSub: 40 }; // chữ tự gõ: tối đa bấy nhiêu ký tự
 

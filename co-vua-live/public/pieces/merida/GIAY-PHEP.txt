@@ -1,0 +1,3 @@
+Bo quan co "Merida" - tac gia: Armando Hernandez Marroquin.
+Giay phep: GNU GPL v2 tro len (https://www.gnu.org/licenses/gpl-2.0.txt).
+Lay tu ma nguon mo Lichess: https://github.com/lichess-org/lila/tree/master/public/piece/merida

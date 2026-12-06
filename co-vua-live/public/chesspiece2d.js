@@ -6,6 +6,7 @@
  * như khối trụ có đèn chiếu từ trái trên; thêm vòng cổ quân, bóng đổ dưới chân, viền sáng mảnh.
  * Đơn vị trong file này: tâm quân = (0, 0), chân quân ở y = +0.42, đỉnh quân y = -0.33 (tốt) ... -0.5 (vua).
  */
+import { drawPieceImage } from './pieceset.js';
 
 const TAU = Math.PI * 2;
 
@@ -69,7 +70,13 @@ function foot(ctx) {
   lathe(ctx, FOOT.concat([[0.0, 0.32]]));
 }
 
+/** Vẽ quân: dùng bộ quân ảnh (pieceset.js); ảnh chưa tải xong thì tạm vẽ kiểu cũ bên dưới. */
 export function drawPiece(ctx, t, color, cx, cy, s, opts = {}) {
+  if (drawPieceImage(ctx, t, color, cx, cy, s, opts)) return;
+  drawPieceVector(ctx, t, color, cx, cy, s, opts);
+}
+
+function drawPieceVector(ctx, t, color, cx, cy, s, opts = {}) {
   const white = color === 'w';
   const type = PROFILE[t] || t === 'n' ? t : 'p';
   ctx.save();
