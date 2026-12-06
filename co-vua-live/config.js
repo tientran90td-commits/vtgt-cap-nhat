@@ -57,7 +57,7 @@ module.exports = {
   logoItalic: false,
   logoFrame: true, // khung nền mờ + viền quanh logo
   tutorialOn: true, // đoạn hướng dẫn ~11 giây đầu mỗi ván: cách gõ bình luận để đi quân (public/tutorial.js)
-  classicPieces: true, // true = bộ quân cờ cổ điển Merida (public/pieceset.js); false = bộ quân vẽ kiểu cũ
+  pieceSet: 'celtic', // bộ quân cờ: celtic (mặc định) | merida (cổ điển kiểu sách cờ) | cu (vẽ kiểu cũ) - public/pieceset.js
   handOn: true, // bàn tay hiện trên bàn cờ chính khi nhân vật đi quân (public/hand2d.js)
   boardDrift: true, // hoa / lá bay trên bàn cờ chính (public/board-petals.js)
   boardAnim: true, // bàn cờ thu lại khi hết ván, mở ra khi bắt đầu ván (public/board-anim.js)

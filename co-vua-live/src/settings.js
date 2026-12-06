@@ -28,7 +28,7 @@ const NUMBERS = {
   logoSize: [50, 250],
 };
 const { setSquareNumbers } = require('./square-numbers');
-const BOOLS = ['castOn', 'variety', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showSign', 'showCellLabels', 'squareNumbers', 'handOn', 'classicPieces', 'boardDrift', 'boardAnim', 'tutorialOn', 'themeAuto', 'celebrateOn', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
+const BOOLS = ['castOn', 'variety', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showSign', 'showCellLabels', 'squareNumbers', 'handOn', 'boardDrift', 'boardAnim', 'tutorialOn', 'themeAuto', 'celebrateOn', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
 const LOGO_FONTS = ['default', 'arial', 'segoe', 'tahoma', 'trebuchet', 'verdana', 'georgia', 'times', 'palatino', 'impact', 'comic', 'courier'];
 const TEXTS = { logoName: 40, logoSub: 40 }; // chữ tự gõ: tối đa bấy nhiêu ký tự
 
@@ -64,6 +64,10 @@ class Settings {
         c[k] = v;
         changed.push(k);
       }
+    }
+    if (['celtic', 'merida', 'cu'].includes(patch.pieceSet) && c.pieceSet !== patch.pieceSet) {
+      c.pieceSet = patch.pieceSet; // bộ quân cờ (public/pieceset.js)
+      changed.push('pieceSet');
     }
     if (typeof patch.logoFont === 'string' && LOGO_FONTS.includes(patch.logoFont) && c.logoFont !== patch.logoFont) {
       c.logoFont = patch.logoFont;
@@ -150,6 +154,7 @@ class Settings {
     for (const k of Object.keys(NUMBERS)) out[k] = c[k];
     for (const k of BOOLS) out[k] = c[k];
     for (const k of Object.keys(TEXTS)) out[k] = c[k] === undefined ? '' : c[k];
+    out.pieceSet = c.pieceSet || 'celtic';
     out.logoFont = c.logoFont || 'default';
     out.logoColor = c.logoColor || 'gold';
     return out;

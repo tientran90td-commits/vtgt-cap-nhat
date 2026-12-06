@@ -1,0 +1,2 @@
+Bo quan co "Celtic" - tac gia Maurizio Monge (https://github.com/maurimo/chess-art).
+Giay phep MIT (https://github.com/maurimo/chess-art/blob/main/LICENSE). Lay tu Lichess: https://github.com/lichess-org/lila/tree/master/public/piece/celtic

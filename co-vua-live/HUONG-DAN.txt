@@ -373,6 +373,7 @@ LOGO TEN KENH (MOI)
    - Dang co van thi giai mo ngay sau van do. Bam "Huy giai" de quay ve choi thuong.
    - Da bo cac dong chu chay o goc duoi ben trai man hinh LIVE.
 
-21) BO QUAN CO CO DIEN
-   - Ban co chinh dung bo quan "Merida" (kieu sach co). Tat/bat o Bang dieu khien: "Bo quan co co dien".
-   - Tac gia Armando Hernandez Marroquin, giay phep GPL v2+ (xem public/pieces/merida/GIAY-PHEP.txt).
+21) BO QUAN CO
+   - Mac dinh dung bo quan "Celtic" (tac gia Maurizio Monge, giay phep MIT).
+   - Doi bo quan o Bang dieu khien, muc "Bo quan co": Celtic / Co dien (Merida, GPL v2+) / Kieu cu.
+   - Giay phep tung bo: public/pieces/<ten bo>/GIAY-PHEP.txt

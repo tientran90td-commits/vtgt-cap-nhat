@@ -11,7 +11,7 @@ import { BoardAnim } from './board-anim.js';
 import { Tutorial } from './tutorial.js';
 import { farmOn, farmBody, renderFarm } from './farm.js'; // chế độ cày điểm (chép từ Caro)
 import { CoinFx } from './coin.js'; // đồng xu 3D (chép từ Caro)
-import { setPieceSet } from './pieceset.js'; // bộ quân cờ cổ điển Merida
+import { setPieceSet } from './pieceset.js'; // chọn bộ quân cờ
 import { renderTour, tourBadge } from './tournament.js'; // sơ đồ nhánh giải đấu
 import { Voice } from './voice.js';
 import { Sfx } from './sfx.js';
@@ -632,7 +632,7 @@ function frame(t) {
   if (scene.setVariety && scene.varietyOn !== variety) scene.setVariety(variety);
   if (fx) fx.varietyOn = variety;
   boardView.handOn = S.handOn !== false;
-  setPieceSet(S.classicPieces !== false); // bật/tắt bộ quân cổ điển (pieceset.js)
+  setPieceSet(S.pieceSet || 'celtic'); // chọn bộ quân cờ (pieceset.js)
   boardView.driftOn = S.boardDrift !== false;
   if (state && state.gameNo !== undefined) boardView.drift.setGame(state.gameNo); // mỗi ván một kiểu hoa / lá
   boardView.draw(dv, time);
