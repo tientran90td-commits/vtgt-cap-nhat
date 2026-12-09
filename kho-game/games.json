@@ -183,6 +183,10 @@
         {
           "label": "🎬 Mở thư mục video nền",
           "path": "Build/DJ_VIDEO"
+        },
+        {
+          "label": "🖼 Mở thư mục ảnh nền (nenamphu.png)",
+          "path": "LiveAssets"
         }
       ],
       "keep": [
@@ -193,9 +197,17 @@
         "TikTokBridge/euler-api-key.txt",
         "TikTokBridge/.env",
         "Build/DJ_MUSIC",
-        "Build/DJ_VIDEO"
+        "Build/DJ_VIDEO",
+        "LiveAssets"
       ],
-      "listen": "/nghe-nhac.html"
+      "listen": "/nghe-nhac.html",
+      "prepare": [
+        {
+          "from": "LiveAssets/nenamphu.png",
+          "to": "D:/TIKTOK_LIVE_BAR/LiveAssets/nenamphu.png",
+          "note": "ảnh nền phòng nhảy (game 3D chỉ đọc ảnh nền ở đúng chỗ này)"
+        }
+      ]
     }
   ]
 }

@@ -29,7 +29,7 @@ def game(src, out):
         n = add_dir(z, src, '')
     print('game', src, n, 'files', os.path.getsize(out) // 1048576, 'MB')
 
-def livebar(upstream, src, out):
+def livebar(upstream, src, out, liveassets=None):
     zin = zipfile.ZipFile(upstream)
     n = 0
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
@@ -41,6 +41,8 @@ def livebar(upstream, src, out):
             if rel.startswith(('Build/DJ_MUSIC/', 'Build/DJ_VIDEO/')) and not rel.lower().endswith('.txt'): continue
             z.writestr(rel, zin.read(i.filename)); n += 1
         n += add_dir(z, src, '', skip_top=SECRET)
+        # ảnh nền + ảnh DJ nhảy (LiveAssets trong mã nguồn gốc MIT, gói phát hành gốc thiếu thư mục này nên nền bị xám)
+        if liveassets: n += add_dir(z, liveassets, 'LiveAssets/')
         tb = os.path.join(src, 'TikTokBridge')
         for f in ('ten-tiktok.txt', 'euler-api-key.txt', '.env'):
             assert not os.path.exists(os.path.join(tb, f)) or True

@@ -42,6 +42,8 @@ jobs:
         run: |
           curl -fsSL -o electron-win.zip https://github.com/electron/electron/releases/download/v33.4.11/electron-v33.4.11-win32-x64.zip
           curl -fsSL -o livebar-goc.zip https://github.com/cherry9001/tiktok-live-bar/releases/download/v1.0.5/OngChuMMO-Live-Windows-v1.0.5.zip
+          git clone -q --depth 30 https://github.com/cherry9001/tiktok-live-bar livebar-nguon
+          git -C livebar-nguon checkout -q e7d5270f1f923c81ae77f2c2ed53887cd5c88177
 
       - name: Đóng gói
         run: |
@@ -50,7 +52,7 @@ jobs:
           python3 $S game caro-live out/game-caro.zip
           python3 $S game co-vua-live out/game-co-vua.zip
           python3 $S game tarot-live out/game-tarot.zip
-          python3 $S livebar livebar-goc.zip live-bar out/game-live-bar.zip
+          python3 $S livebar livebar-goc.zip live-bar out/game-live-bar.zip livebar-nguon/LiveAssets
           python3 $S hub electron-win.zip kho-game out/KhoGameLIVE-Windows.zip out/kho-game-app.zip
 
       - name: Đăng lên Releases (link tải cố định)

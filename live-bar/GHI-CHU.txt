@@ -7,3 +7,6 @@ LIVE BAR (SAN NHAY 3D) TRONG APP KHO GAME LIVE
 - Den nhay theo nhac (ban 2): app Kho Game LIVE tu nghe moi am thanh tren may (nhac nen game, nhac mo tren trinh duyet...),
   lop den phu = trang http://127.0.0.1:3000/den-nhay.html (them vao phan mem phat lam nguon Trinh duyet, dat tren cua so game).
   Chinh den o bang dieu khien, muc "Den nhay theo nhac". Code: TikTokBridge/src/lights.js, public/nghe-nhac.*, public/den-nhay.*, public/lights-panel.js
+- Ban 3: kem thu muc LiveAssets (anh nen nenamphu.png + anh DJ nhay) tu ma nguon goc. Game 3D goc doc anh nen o dung
+  D:\TIKTOK_LIVE_BAR\LiveAssets\nenamphu.png (ghi cung trong game), nen app Kho Game LIVE tu chep anh vao do moi lan Bat dau.
+  Doi anh nen: thay file LiveAssets\nenamphu.png trong thu muc game (nut "Mo thu muc anh nen"), roi Bat dau lai.

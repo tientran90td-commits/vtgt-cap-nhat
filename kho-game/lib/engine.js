@@ -55,9 +55,33 @@ class Engine extends EventEmitter {
     this.mode = mode;
     this.logs = [];
     if (mode !== 'demo') fs.writeFileSync(this.idFile(game, dir), tiktokId || '');
+    this.prepare(game, dir);
     this.want = true;
     this.crashes = 0;
     this.spawn();
+  }
+
+  /**
+   * Chép file game cần vào chỗ cố định trước khi chạy (vd Live Bar: game 3D chỉ đọc ảnh nền ở D:\\TIKTOK_LIVE_BAR\\LiveAssets).
+   * Ổ đĩa đích không có thì bỏ qua và báo trong nhật ký.
+   */
+  prepare(game, dir) {
+    if (process.platform !== 'win32') return;
+    for (const p of game.prepare || []) {
+      const from = path.join(dir, p.from);
+      const to = path.normalize(p.to);
+      try {
+        if (!fs.existsSync(from)) continue;
+        if (!fs.existsSync(path.parse(to).root)) {
+          this.log(`⚠️ Máy không có ổ ${path.parse(to).root} nên không chép được ${p.note || p.from}.`);
+          continue;
+        }
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.copyFileSync(from, to);
+      } catch (e) {
+        this.log(`⚠️ Không chép được ${p.note || p.from}: ${e.message}`);
+      }
+    }
   }
 
   spawn() {
