@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kho Game LIVE</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <button id="back" class="back hidden">← Các game</button>
+  <div class="logo" id="title">🎮 Kho Game LIVE</div>
+  <div id="ver" class="muted small"></div>
+  <div class="spacer"></div>
+  <button id="appUpd" class="primary hidden"></button>
+  <span id="appBusy" class="chip wait hidden"></span>
+  <button id="check" class="ghost">🔄 Kiểm tra bản mới</button>
+  <div id="pill" class="pill off">Chưa chạy game</div>
+</header>
+
+<!-- MÀN HÌNH ĐẦU: mỗi game 1 mục -->
+<main id="home">
+  <p class="lead">Chọn game muốn LIVE. Mỗi lần chỉ chạy 1 game; vào game khác thì game đang chạy tự tắt.</p>
+  <div id="list" class="list"></div>
+  <p class="muted small foot">Game mới làm xong sẽ tự hiện ở đây kèm nút <b>Tải game</b>. Dữ liệu (bảng xếp hạng, cài đặt, ID TikTok) giữ nguyên khi cập nhật. <button id="homeFolder" class="link">mở thư mục app</button></p>
+</main>
+
+<!-- TRANG RIÊNG CỦA 1 GAME -->
+<main id="game" class="hidden">
+  <div id="otherRun" class="banner hidden"></div>
+  <div class="grid">
+    <section class="card">
+      <h2>1. Chạy game</h2>
+      <label>Cách kết nối TikTok
+        <select id="mode">
+          <option value="tiktok">Trực tiếp bằng ID TikTok (khuyên dùng)</option>
+          <option value="tikfinity">Qua TikFinity</option>
+          <option value="demo">Chạy thử (khán giả ảo)</option>
+        </select>
+      </label>
+      <label id="idRow">ID TikTok của bạn (không có @)
+        <input id="tiktok" placeholder="ví dụ: ten_kenh_cua_ban" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="row">
+        <button id="btnStart" class="primary">▶ Bắt đầu</button>
+        <button id="btnStop" disabled>■ Dừng</button>
+      </div>
+      <div id="msg" class="msg"></div>
+      <button id="btnOld" class="link">📂 Lấy bảng xếp hạng / cài đặt từ app cũ</button>
+    </section>
+
+    <section class="card">
+      <h2>2. Mở màn hình</h2>
+      <div class="row" id="views"></div>
+      <div class="row"><button id="panel" disabled>🎛 Bảng điều khiển</button></div>
+      <div class="row" id="folders"></div>
+      <div id="viewNote" class="muted small"></div>
+    </section>
+
+    <section class="card" id="remoteCard">
+      <h2>3. Kết nối app điện thoại <span id="remoteApp" class="muted small"></span></h2>
+      <p class="muted small">Nhập tài khoản + mật khẩu tự đặt. Trên điện thoại nhập đúng tài khoản + mật khẩu đó là xem và điều khiển được game, ở đâu cũng được.</p>
+      <div class="row two">
+        <label>Tài khoản <input id="acc" placeholder="ít nhất 3 ký tự" autocomplete="off" spellcheck="false"></label>
+        <label>Mật khẩu <input id="pw" type="password" placeholder="ít nhất 6 ký tự" autocomplete="new-password"></label>
+      </div>
+      <div class="row">
+        <button id="rOn" class="primary" disabled>Bật kết nối</button>
+        <button id="rOff" disabled>Tắt kết nối</button>
+      </div>
+      <div id="rStat" class="stat"></div>
+      <details class="zrok">
+        <summary>Đường zrok (dán mã zrok thì zrok là đường chính, Cloudflare dự phòng)</summary>
+        <p class="muted small">Đăng ký miễn phí tại <b>myzrok.io</b>, đăng nhập <b>api-v2.zrok.io</b>, bấm "Getting Started Wizard", chép mã ở bước "zrok2 enable ..." (đoạn chữ + số sau chữ enable), dán vào đây rồi bấm Lưu mã.</p>
+        <div class="row">
+          <input id="zt" placeholder="Mã zrok" autocomplete="off" spellcheck="false">
+          <button id="zSave">Lưu mã</button>
+          <button id="zDel">Xóa mã</button>
+        </div>
+        <div id="zStat" class="muted small"></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>⬆️ Cập nhật game</h2>
+      <div id="gVer" class="stat"></div>
+      <div class="row"><button id="gUpd">⬆ Cập nhật game này</button></div>
+      <div id="gProg" class="prog hidden"><div></div></div>
+      <div id="gMsg" class="msg"></div>
+    </section>
+
+    <section class="card grow">
+      <h2>Nhật ký <button id="gFolder" class="link">mở thư mục game</button></h2>
+      <pre id="log"></pre>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+name: Build Kho Game LIVE
+
+# App tổng "Kho Game LIVE" + gói tải của từng game (đăng ở Releases, bản "kho-game").
+# Làm game mới: thêm game vào kho-game/games.json và thêm 1 dòng "Gói ..." ở bước đóng gói dưới đây.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'kho-game/**'
+      - 'caro-live/**'
+      - 'co-vua-live/**'
+      - 'tarot-live/**'
+      - 'live-bar/**'
+      - '.github/scripts/build-kho-game.py'
+      - '.github/workflows/kho-game.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kho-game
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cài thư viện các game (chỉ bản chạy thật)
+        run: |
+          for d in caro-live co-vua-live tarot-live live-bar/TikTokBridge; do
+            (cd "$d" && npm ci --omit=dev --no-audit --no-fund)
+          done
+
+      - name: Tải Electron cho Windows + bản game 3D gốc của Live Bar (MIT)
+        run: |
+          curl -fsSL -o electron-win.zip https://github.com/electron/electron/releases/download/v33.4.11/electron-v33.4.11-win32-x64.zip
+          curl -fsSL -o livebar-goc.zip https://github.com/cherry9001/tiktok-live-bar/releases/download/v1.0.5/OngChuMMO-Live-Windows-v1.0.5.zip
+
+      - name: Đóng gói
+        run: |
+          mkdir out
+          S=.github/scripts/build-kho-game.py
+          python3 $S game caro-live out/game-caro.zip
+          python3 $S game co-vua-live out/game-co-vua.zip
+          python3 $S game tarot-live out/game-tarot.zip
+          python3 $S livebar livebar-goc.zip live-bar out/game-live-bar.zip
+          python3 $S hub electron-win.zip kho-game out/KhoGameLIVE-Windows.zip out/kho-game-app.zip
+
+      - name: Đăng lên Releases (link tải cố định)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kho-game
+          name: Kho Game LIVE - app Windows (bản mới nhất)
+          body: |
+            Tải KhoGameLIVE-Windows.zip, giải nén ra ổ đĩa, bấm đúp "Kho Game LIVE.exe".
+            Các file game-*.zip và kho-game-app.zip là gói để app tự tải / cập nhật, không cần tải tay.
+          files: out/*
+          make_latest: true

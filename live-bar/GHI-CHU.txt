@@ -1,0 +1,6 @@
+LIVE BAR (SAN NHAY 3D) TRONG APP KHO GAME LIVE
+- Dua tren ma nguon mo "ONG CHU MMO - TikTok Live Bar" (https://github.com/cherry9001/tiktok-live-bar), giay phep MIT (xem LICENSE).
+- Ban game 3D (thu muc Build) lay nguyen tu goi phat hanh v1.0.5 cua tac gia goc.
+- Da sua: TikTokBridge ket noi giong Caro/Co Vua LIVE (ID TikTok nhap trong app, tu ket noi khi Bat dau, chon truc tiep / TikFinity / chay thu),
+  bang dieu khien lam lai giong 2 game kia, sua loi bam "Luu" luat bi loi.
+- Nhac nen: goi nay KHONG kem nhac. Tha file MP3/WAV/OGG cua ban vao Build\DJ_MUSIC (chi dung nhac ban co quyen phat).

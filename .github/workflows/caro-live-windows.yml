@@ -1,12 +1,7 @@
 name: Build Caro LIVE Windows
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'caro-live/**'
-      - '.github/scripts/build-caro-win.py'
-      - '.github/workflows/caro-live-windows.yml'
+  # Đã chuyển sang app tổng Kho Game LIVE (kho-game.yml): chỉ chạy tay khi cần.
   workflow_dispatch:
 
 permissions:

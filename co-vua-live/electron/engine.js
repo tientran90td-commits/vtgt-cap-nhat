@@ -63,7 +63,8 @@ class Engine extends EventEmitter {
   }
 
   spawn() {
-    const args = [path.join('src', 'server.js')];
+    // cờ đầu: Node bên trong Electron cần mới nạp được thư viện TikTok mới (ES Module), thiếu thì chế độ "Trực tiếp bằng ID" không kết nối được
+    const args = [...(this.electronMode ? ['--experimental-require-module', '--no-warnings'] : []), path.join('src', 'server.js')];
     if (this.mode === 'demo') args.push('--demo');
     if (this.mode === 'tikfinity') args.push('--tikfinity');
     const env = { ...process.env };

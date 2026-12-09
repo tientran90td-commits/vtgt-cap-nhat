@@ -1,0 +1,8 @@
+{
+  "name": "kho-game-live",
+  "productName": "Kho Game LIVE",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App tong: Caro LIVE, Co Vua LIVE, Tarot LIVE, Live Bar - tai, cap nhat, chay game TikTok LIVE",
+  "main": "boot.js"
+}

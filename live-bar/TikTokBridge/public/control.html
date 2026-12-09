@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Bar - Bảng điều khiển</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="control.css">
+</head>
+<body>
+<!--
+  BẢNG ĐIỀU KHIỂN LIVE BAR, giao diện làm giống Caro LIVE / Cờ Vua LIVE (thanh trên + 2 cột thẻ).
+  Dựa trên mã nguồn mở "ÔNG CHÚ MMO - TikTok Live Bar" (giấy phép MIT, xem LICENSE).
+  Giữ nguyên các id mà control.js dùng.
+-->
+<div class="bar">
+  <h1>🕺 Live Bar <small>Bảng điều khiển</small></h1>
+  <div class="chips">
+    <span class="chip" id="live-badge"><span class="status-dot" id="status-dot"></span><span id="status-title">Đang kết nối</span></span>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="col">
+    <section class="card hero">
+      <h2>📺 Màn hình để phát LIVE</h2>
+      <p class="hint">Cửa sổ sàn nhảy 3D mở bằng nút <b>Màn hình LIVE</b> trong app Kho Game LIVE. Dùng cửa sổ đó làm nguồn hình cho phần mềm phát (OBS, TikTok LIVE Studio: chọn <b>Game Capture</b>).</p>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><span>Ẩn / hiện bảng nhỏ trong game</span><kbd>F1</kbd></div>
+        <div class="shortcut-row"><span>Bật / tắt nền xanh (Chroma)</span><kbd>F2</kbd></div>
+        <div class="shortcut-row"><span>Toàn màn hình</span><kbd>F11</kbd></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🔗 Kết nối TikTok</h2>
+      <div class="status-card">
+        <span class="status-card-dot" id="status-card-dot"></span>
+        <div>
+          <strong id="status-title-card">Đang kết nối máy chủ</strong>
+          <p id="status-message">Vui lòng chờ…</p>
+        </div>
+      </div>
+      <p class="hint tiny">Cách kết nối (trực tiếp bằng ID / qua TikFinity / chạy thử) và ID TikTok chọn trong app, bấm Bắt đầu là tự kết nối. Muốn đổi sang kênh khác ngay lúc này thì nhập ở dưới.</p>
+      <div class="btnrow">
+        <input id="username" type="text" maxlength="25" placeholder="ID TikTok (không có @)" autocomplete="off">
+        <button id="connect" class="primary">Kết nối</button>
+        <button id="disconnect">Ngắt kết nối</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>⚙️ Luật chơi <small>(quà / bình luận → hành động)</small></h2>
+      <div class="btnrow">
+        <label class="inline">Người chơi vào sàn khi
+          <select id="join-mode">
+            <option value="keyword_only">Gõ đúng lệnh tham gia</option>
+            <option value="all_interactions">Có bất kỳ tương tác nào</option>
+          </select>
+        </label>
+        <label class="toggle-wrap">
+          <input id="gift-always-joins" type="checkbox" checked>
+          <span class="toggle-track"></span>
+          Người tặng quà luôn được vào sàn
+        </label>
+      </div>
+      <div class="btnrow">
+        <button id="add-master-rule">+ Thêm luật</button>
+        <button id="save-master" class="primary">✓ Lưu và áp dụng</button>
+      </div>
+      <div id="master-message" class="master-msg" aria-live="polite"></div>
+      <div class="gift-catalog-wrap">
+        <p class="gift-catalog-label">🎁 Quà đã gặp trong LIVE <small>(bấm vào quà để thêm luật nhanh)</small></p>
+        <div id="recent-gifts" class="gift-catalog"><span class="muted">Chưa nhận quà thật nào.</span></div>
+      </div>
+      <div id="master-rules" class="rule-list"></div>
+      <p class="hint tiny">Thay đổi áp dụng ngay, không cần mở lại game.</p>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2>📊 Thống kê phiên LIVE <button id="reset" class="danger small">⟲ Làm lại từ đầu</button></h2>
+      <div class="stats-grid">
+        <div class="stat-item"><p class="stat-label">⚡ Sự kiện</p><p class="stat-value" id="metric-events">0</p></div>
+        <div class="stat-item"><p class="stat-label">👁 Người vào</p><p class="stat-value" id="metric-members">0</p></div>
+        <div class="stat-item"><p class="stat-label">💬 Bình luận</p><p class="stat-value" id="metric-chats">0</p></div>
+        <div class="stat-item"><p class="stat-label">🎁 Quà</p><p class="stat-value" id="metric-gifts">0</p></div>
+        <div class="stat-item"><p class="stat-label">💎 Kim cương</p><p class="stat-value" id="metric-diamonds">0</p></div>
+        <div class="stat-item"><p class="stat-label">♥ Tim</p><p class="stat-value" id="metric-likes">0</p></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Chạy thử</h2>
+      <div class="demo-note"><b>🧪 CHẠY DEMO</b>: khán giả ảo tự vào sàn, bình luận, thả tim, tặng quà (chỉ để xem thử, <b>KHÔNG bật khi đang LIVE thật</b>: tương tác giả vi phạm tiêu chuẩn TikTok).</div>
+      <div class="btnrow">
+        <button data-demo-count="10">10 người</button>
+        <button data-demo-count="30">30 người</button>
+        <button data-demo-count="60">60 người</button>
+        <button data-demo-count="400">400 người</button>
+        <button id="stop-demo" class="danger">■ Dừng demo</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🎯 Thử từng sự kiện <label class="inline small">Người số <input id="user-index" type="number" min="1" max="60" value="1"></label></h2>
+      <p class="section-label">Tương tác</p>
+      <div class="btnrow small">
+        <button data-action="member">👋 Vào sàn</button>
+        <button data-action="like" data-value="50">♥ Tim ×50</button>
+        <button data-action="follow">💖 Follow</button>
+        <button data-action="share">📣 Chia sẻ</button>
+        <button data-action="dance">🕺 Nhảy</button>
+        <button data-action="jump">⬆️ Nhảy cao</button>
+        <button data-action="walk">🚶 Đi vòng</button>
+        <button data-action="change">🎭 Đổi nhân vật</button>
+      </div>
+      <p class="section-label">🎁 Quà nhỏ <small>1-9 💎</small></p>
+      <div class="btnrow small">
+        <button data-action="gift" data-value="1">🌹 Rose · 1💎</button>
+        <button data-action="gift" data-value="1" data-gift-name="TikTok">🎵 TikTok · 1💎</button>
+        <button data-action="gift" data-value="5" data-gift-name="Finger Heart">🫰 Finger Heart · 5💎</button>
+        <button data-action="gift" data-value="5">🕺 Quà · 5💎</button>
+      </div>
+      <p class="section-label">🎁 Quà vừa <small>10-99 💎</small></p>
+      <div class="btnrow small">
+        <button data-action="gift" data-value="20" data-gift-name="Portal">🌀 Portal · 20💎</button>
+        <button data-action="gift" data-value="20">📸 Camera · 20💎</button>
+        <button data-action="gift" data-value="50">🔥 Vua sàn · 50💎</button>
+        <button data-action="gift" data-value="99">✨ Quà · 99💎</button>
+      </div>
+      <p class="section-label">👑 Quà VIP <small>100+ 💎</small></p>
+      <div class="btnrow small">
+        <button data-action="gift" data-value="100" class="gold">👑 VIP · 100💎</button>
+        <button data-action="gift" data-value="200" class="gold">💎 Siêu VIP · 200💎</button>
+        <button data-action="gift" data-value="500" class="gold">🎇 Pháo hoa · 500💎</button>
+        <button data-action="gift" data-value="1000" class="gold">🏆 Đại gia · 1000💎</button>
+        <button data-action="gift" data-value="1000" data-gift-name="TikTok Universe" class="gold">🌌 Universe · 1000💎</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>📖 Hướng dẫn nhanh</h2>
+      <ol class="steps">
+        <li>Trong app Kho Game LIVE: chọn cách kết nối, nhập ID TikTok, bấm <b>Bắt đầu</b>.</li>
+        <li>Bấm <b>Màn hình LIVE</b> để mở sàn nhảy 3D, đợi góc màn hình hiện <b>NODE ONLINE</b>.</li>
+        <li>Phần mềm phát: thêm nguồn <b>Game Capture</b>, chọn cửa sổ sàn nhảy. Cần nền trong suốt thì bấm <kbd>F2</kbd> rồi dùng Chroma Key.</li>
+        <li>Muốn xem thử: bấm <b>30 người</b> ở mục Chạy thử.</li>
+      </ol>
+      <p class="section-label">💬 Lệnh người xem gõ</p>
+      <div class="cmd-list">
+        <div class="cmd-item"><code>nhảy / dance</code><span>Nhân vật nhảy</span></div>
+        <div class="cmd-item"><code>đi vòng / walk</code><span>Đi vòng tại chỗ</span></div>
+        <div class="cmd-item"><code>đổi nv</code><span>Đổi nhân vật ngẫu nhiên</span></div>
+      </div>
+      <p class="hint tiny">Nhạc nền: thả file MP3 / WAV / OGG của bạn vào thư mục <b>Build\DJ_MUSIC</b> (nút "Mở thư mục nhạc" trong app). Chỉ dùng nhạc bạn có quyền phát.</p>
+    </section>
+  </div>
+</div>
+<footer class="foot">Dựa trên mã nguồn mở <b>ÔNG CHÚ MMO - TikTok Live Bar</b> (giấy phép MIT).</footer>
+
+<!-- ── Rule Template ── -->
+<template id="master-rule-template">
+    <article class="master-rule-row">
+        <div class="rule-row-top">
+            <label class="toggle-wrap" title="Bật / Tắt luật này">
+                <input data-field="enabled" type="checkbox" checked>
+                <span class="toggle-track"></span>
+            </label>
+            <div class="rule-src-col">
+                <span class="src-badge gift" data-src-label>GIFT</span>
+                <select data-field="source">
+                    <option value="gift">🎁 Gift</option>
+                    <option value="chat">💬 Chat</option>
+                </select>
+                <select data-field="match">
+                    <option value="exact">Chính xác</option>
+                    <option value="contains">Có chứa</option>
+                </select>
+            </div>
+            <div class="rule-field">
+                <span class="rule-field-label">Từ khoá / Tên gift</span>
+                <input data-field="trigger" placeholder="rose, hoa hồng, hey…">
+            </div>
+            <div class="rule-field">
+                <span class="rule-field-label">Gift ID</span>
+                <input data-field="giftId" placeholder="ID (nếu có)">
+            </div>
+        </div>
+        <div class="rule-row-bot">
+            <div class="rule-field">
+                <span class="rule-field-label">Hành động</span>
+                <select data-field="action">
+                    <option value="join">Tham gia sàn</option>
+                    <option value="dance">Nhảy</option>
+                    <option value="camera">Zoom camera</option>
+                    <option value="change">Đổi nhân vật</option>
+                    <option value="walk">Đi vòng</option>
+                    <option value="grow">Phóng lớn</option>
+                    <option value="medal">Cánh + huy hiệu</option>
+                    <option value="vip">VIP camera</option>
+                    <option value="topdj">Top DJ + pháo hoa</option>
+                    <option value="fireworks">Pháo hoa</option>
+                </select>
+            </div>
+            <div class="rule-field">
+                <span class="rule-field-label">Giây</span>
+                <input data-field="durationSeconds" type="number" min="0" max="300" step="0.5" placeholder="3">
+            </div>
+            <div class="rule-field">
+                <span class="rule-field-label">Banner / Huy hiệu</span>
+                <input data-field="label" placeholder="Chữ hiển thị…">
+            </div>
+            <div class="rule-field">
+                <span class="rule-field-label">Variant</span>
+                <select data-field="variant">
+                    <option value="">Mặc định</option>
+                    <option value="aura">Aura</option>
+                    <option value="neon">Neon</option>
+                    <option value="fire">Lửa</option>
+                    <option value="royal">Hoàng gia</option>
+                </select>
+            </div>
+            <div class="rule-field">
+                <span class="rule-field-label">🎆 Pháo</span>
+                <input data-field="fireworkBursts" type="number" min="0" max="12" placeholder="0">
+            </div>
+            <input data-field="displayDiamonds" type="hidden">
+            <div class="rule-col-actions">
+                <button data-command="test"   class="btn btn-gold btn-sm">Test</button>
+                <button data-command="delete" class="btn btn-danger btn-sm">Xóa</button>
+            </div>
+        </div>
+    </article>
+</template>
+
+<script src="control.js"></script>
+</body>
+</html>
