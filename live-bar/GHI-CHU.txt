@@ -4,3 +4,6 @@ LIVE BAR (SAN NHAY 3D) TRONG APP KHO GAME LIVE
 - Da sua: TikTokBridge ket noi giong Caro/Co Vua LIVE (ID TikTok nhap trong app, tu ket noi khi Bat dau, chon truc tiep / TikFinity / chay thu),
   bang dieu khien lam lai giong 2 game kia, sua loi bam "Luu" luat bi loi.
 - Nhac nen: goi nay KHONG kem nhac. Tha file MP3/WAV/OGG cua ban vao Build\DJ_MUSIC (chi dung nhac ban co quyen phat).
+- Den nhay theo nhac (ban 2): app Kho Game LIVE tu nghe moi am thanh tren may (nhac nen game, nhac mo tren trinh duyet...),
+  lop den phu = trang http://127.0.0.1:3000/den-nhay.html (them vao phan mem phat lam nguon Trinh duyet, dat tren cua so game).
+  Chinh den o bang dieu khien, muc "Den nhay theo nhac". Code: TikTokBridge/src/lights.js, public/nghe-nhac.*, public/den-nhay.*, public/lights-panel.js

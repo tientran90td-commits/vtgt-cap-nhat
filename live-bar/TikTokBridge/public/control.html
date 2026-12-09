@@ -32,6 +32,33 @@
       </div>
     </section>
 
+    <section class="card" id="lightsCard">
+      <h2>💡 Đèn nháy theo nhạc <span id="lgListen" class="chip">…</span></h2>
+      <p class="hint">App nghe <b>mọi âm thanh trên máy</b> (nhạc nền trong game, nhạc mở trên trình duyệt...) rồi cho đèn quét, đổi màu, chớp theo nhịp. Đèn là 1 lớp phủ: thêm vào phần mềm phát rồi đặt <b>trên</b> cửa sổ game.</p>
+      <div class="btnrow">
+        <label class="toggle-wrap"><input id="lgOn" type="checkbox" checked><span class="toggle-track"></span> Bật đèn</label>
+        <label class="toggle-wrap"><input id="lgStrobe" type="checkbox" checked><span class="toggle-track"></span> Chớp trắng ở nhịp mạnh</label>
+      </div>
+      <div class="btnrow">
+        <label class="inline">Độ mạnh <input id="lgStr" type="range" min="10" max="100" step="5"> <b id="lgStrV"></b></label>
+        <label class="inline">Màu
+          <select id="lgPal">
+            <option value="cau-vong">Cầu vồng (đủ màu)</option>
+            <option value="neon">Neon (hồng, xanh, tím)</option>
+            <option value="am">Ấm (đỏ, cam, vàng)</option>
+            <option value="lanh">Lạnh (xanh dương, tím)</option>
+          </select>
+        </label>
+      </div>
+      <div class="btnrow">
+        <button id="lgSave" class="primary">✓ Lưu đèn</button>
+        <button id="lgCopy">📋 Chép link lớp đèn</button>
+        <button id="lgTry">👀 Xem thử đèn</button>
+        <span id="lgMsg" class="muted"></span>
+      </div>
+      <p class="hint tiny">Phần mềm phát: thêm nguồn <b>Trình duyệt / Browser</b> (TikTok LIVE Studio: nguồn <b>Liên kết</b>) với link <code id="lgUrl"></code>, kích thước bằng khung phát (dọc 1080×1920), đặt trên cửa sổ game. Chớp trắng giới hạn 3 lần/giây cho an toàn mắt người xem.</p>
+    </section>
+
     <section class="card">
       <h2>🔗 Kết nối TikTok</h2>
       <div class="status-card">
@@ -236,5 +263,6 @@
 </template>
 
 <script src="control.js"></script>
+<script src="lights-panel.js"></script>
 </body>
 </html>

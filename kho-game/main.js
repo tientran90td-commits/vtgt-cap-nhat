@@ -6,7 +6,7 @@
  *  - Nút "Cập nhật app": tải mã app mới (thư mục app-moi), mở lại app.
  * Mọi đường dẫn dữ liệu nằm cạnh file exe (thư mục games/ và data/).
  */
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, session, desktopCapturer } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
@@ -278,8 +278,42 @@ ipcMain.handle('updateApp', async () => {
   }
 });
 
+/*
+ * ĐÈN NHÁY THEO NHẠC (game có mục "listen", vd Live Bar): khi game chạy, mở ẩn trang nghe nhạc của game,
+ * cho trang đó nghe MỌI âm thanh của máy (loopback: nhạc nền game, nhạc mở trên trình duyệt...) mà không hỏi chọn màn hình.
+ */
+let listenWin = null;
+function closeListener() {
+  if (listenWin && !listenWin.isDestroyed()) listenWin.destroy();
+  listenWin = null;
+}
+function openListener(g) {
+  closeListener();
+  const ses = session.fromPartition('nghe-nhac');
+  ses.setDisplayMediaRequestHandler((_req, cb) => {
+    desktopCapturer
+      .getSources({ types: ['screen'] })
+      .then((s) => cb(s[0] ? { video: s[0], audio: 'loopback' } : {}))
+      .catch(() => cb({}));
+  });
+  listenWin = new BrowserWindow({ show: false, width: 400, height: 300, webPreferences: { partition: 'nghe-nhac', backgroundThrottling: false } });
+  listenWin.webContents.on('did-finish-load', () => {
+    if (!listenWin) return;
+    listenWin.webContents
+      .executeJavaScript('window.startListen ? window.startListen() : false', true)
+      .then((ok) => engine.log(ok ? '🎧 Đèn nháy theo nhạc: đang nghe âm thanh của máy.' : '🎧 Đèn nháy theo nhạc: chưa nghe được âm thanh của máy.'))
+      .catch(() => engine.log('🎧 Đèn nháy theo nhạc: chưa nghe được âm thanh của máy.'));
+  });
+  listenWin.loadURL(origin(g) + g.listen);
+}
+
 engine.on('log', (l) => send('log', l));
-engine.on('state', (s) => send('engine', s));
+engine.on('state', (s) => {
+  send('engine', s);
+  const g = running();
+  if (s.state === 'on' && g && g.listen) openListener(g);
+  else if (s.state !== 'on') closeListener();
+});
 
 app.whenReady().then(() => {
   createWindow();

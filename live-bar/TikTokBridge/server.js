@@ -62,6 +62,7 @@ const {
     consumeRateLimit
 } = require('./src/security');
 
+const { createLights } = require('./src/lights'); // đèn nháy theo nhạc (module riêng)
 const app = express();
 const server = http.createServer(app);
 
@@ -87,6 +88,7 @@ let reconnectTimer = null;
 let reconnectFailures = 0;
 let demoTimer = null;
 const demoTimeouts = new Set();
+let lights = null; // tạo sau khi có wss
 let connectionStatus = {
     state: 'idle',
     username: null,
@@ -755,7 +757,7 @@ async function handleClientMessage(ws, message) {
 
     if (message.type === 'register') {
         if (ws.registered) return send(ws, { type: 'error', message: 'Client đã đăng ký quyền.' });
-        if (message.role !== 'control' && message.role !== 'overlay') {
+        if (message.role !== 'control' && message.role !== 'overlay' && !lights.ROLES.includes(message.role)) {
             return send(ws, { type: 'error', message: 'Vai trò client không hợp lệ.' });
         }
         ws.role = message.role;
@@ -769,10 +771,12 @@ async function handleClientMessage(ws, message) {
             send(ws, createSnapshot());
             send(ws, viewerGuideMessage());
         }
+        lights.onRegister(ws);
         return;
     }
 
     if (!ws.registered) return send(ws, { type: 'error', message: 'Client chưa đăng ký quyền.' });
+    if (lights.handle(ws, message)) return;
 
     const controlOnly = message.type === 'master_save' || message.type === 'master_test';
     const operatorOnly = new Set([
@@ -900,7 +904,7 @@ wss.on('connection', (ws, request) => {
     send(ws, { type: 'status', ...connectionStatus });
     ws.on('message', (rawMessage, isBinary) => {
         if (isBinary) return ws.close(1003, 'Text messages only');
-        if (!consumeRateLimit(ws.rateLimit)) return ws.close(1008, 'Rate limit exceeded');
+        if (!consumeRateLimit(ws.rateLimit, Date.now(), lights.rateLimit(ws))) return ws.close(1008, 'Rate limit exceeded');
         let message;
         try {
             message = JSON.parse(rawMessage.toString());
@@ -920,6 +924,8 @@ wss.on('connection', (ws, request) => {
     });
     ws.on('error', error => console.warn('WebSocket client error:', error.message));
 });
+
+lights = createLights({ wss, WebSocket, send });
 
 const heartbeatTimer = setInterval(() => {
     for (const ws of wss.clients) {

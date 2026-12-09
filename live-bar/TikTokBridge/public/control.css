@@ -88,3 +88,9 @@ label.inline.small { font-size: 13px; font-weight: 400; }
 .toggle-wrap input:checked + .toggle-track { background: var(--ok); }
 .toggle-wrap input:checked + .toggle-track::after { transform: translateX(16px); }
 .foot { text-align: center; color: var(--mut); font-size: 12px; padding: 0 0 24px; }
+
+/* đèn nháy theo nhạc */
+#lightsCard code { background: #2c3450; border-radius: 6px; padding: 1px 6px; font-size: 12px; user-select: all; }
+#lgListen.on { background: #14452f; color: #7dffc0; }
+#lgListen.off { background: #4a3a14; color: #ffd37a; }
+input[type=range] { padding: 0; width: 140px; accent-color: var(--acc); }

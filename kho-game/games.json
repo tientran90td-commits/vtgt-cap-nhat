@@ -10,15 +10,45 @@
       "zip": "game-caro.zip",
       "server": "src/server.js",
       "port": 3000,
-      "modes": { "tiktok": [], "tikfinity": ["--tikfinity"], "demo": ["--demo"] },
+      "modes": {
+        "tiktok": [],
+        "tikfinity": [
+          "--tikfinity"
+        ],
+        "demo": [
+          "--demo"
+        ]
+      },
       "views": [
-        { "label": "📱 Màn hình LIVE dọc", "path": "/live.html?layout=portrait", "size": [540, 960] },
-        { "label": "🖥 Màn hình LIVE ngang", "path": "/live.html?layout=landscape", "size": [1280, 720] }
+        {
+          "label": "📱 Màn hình LIVE dọc",
+          "path": "/live.html?layout=portrait",
+          "size": [
+            540,
+            960
+          ]
+        },
+        {
+          "label": "🖥 Màn hình LIVE ngang",
+          "path": "/live.html?layout=landscape",
+          "size": [
+            1280,
+            720
+          ]
+        }
       ],
       "panel": "/",
       "remote": "Caro Trợ Thủ (tab Caro)",
-      "importFiles": ["thanh-tich.json", "cai-dat.json"],
-      "keep": ["data", "ten-tiktok.txt", "euler-api-key.txt", "zrok.json"]
+      "importFiles": [
+        "thanh-tich.json",
+        "cai-dat.json"
+      ],
+      "keep": [
+        "data",
+        "ten-tiktok.txt",
+        "euler-api-key.txt",
+        "zrok.json"
+      ]
     },
     {
       "id": "co-vua",
@@ -29,15 +59,45 @@
       "zip": "game-co-vua.zip",
       "server": "src/server.js",
       "port": 3000,
-      "modes": { "tiktok": [], "tikfinity": ["--tikfinity"], "demo": ["--demo"] },
+      "modes": {
+        "tiktok": [],
+        "tikfinity": [
+          "--tikfinity"
+        ],
+        "demo": [
+          "--demo"
+        ]
+      },
       "views": [
-        { "label": "📱 Màn hình LIVE dọc", "path": "/live.html?layout=portrait", "size": [540, 960] },
-        { "label": "🖥 Màn hình LIVE ngang", "path": "/live.html?layout=landscape", "size": [1280, 720] }
+        {
+          "label": "📱 Màn hình LIVE dọc",
+          "path": "/live.html?layout=portrait",
+          "size": [
+            540,
+            960
+          ]
+        },
+        {
+          "label": "🖥 Màn hình LIVE ngang",
+          "path": "/live.html?layout=landscape",
+          "size": [
+            1280,
+            720
+          ]
+        }
       ],
       "panel": "/",
       "remote": "Caro Trợ Thủ (tab ♞ Cờ vua)",
-      "importFiles": ["thanh-tich.json", "cai-dat.json"],
-      "keep": ["data", "ten-tiktok.txt", "euler-api-key.txt", "zrok.json"]
+      "importFiles": [
+        "thanh-tich.json",
+        "cai-dat.json"
+      ],
+      "keep": [
+        "data",
+        "ten-tiktok.txt",
+        "euler-api-key.txt",
+        "zrok.json"
+      ]
     },
     {
       "id": "tarot",
@@ -48,42 +108,94 @@
       "zip": "game-tarot.zip",
       "server": "src/server.js",
       "port": 3002,
-      "modes": { "tiktok": [], "tikfinity": ["--tikfinity"], "demo": ["--demo"] },
+      "modes": {
+        "tiktok": [],
+        "tikfinity": [
+          "--tikfinity"
+        ],
+        "demo": [
+          "--demo"
+        ]
+      },
       "views": [
-        { "label": "📱 Màn hình LIVE dọc", "path": "/live.html?layout=portrait", "size": [540, 960] },
-        { "label": "🖥 Màn hình LIVE ngang", "path": "/live.html?layout=landscape", "size": [1280, 720] }
+        {
+          "label": "📱 Màn hình LIVE dọc",
+          "path": "/live.html?layout=portrait",
+          "size": [
+            540,
+            960
+          ]
+        },
+        {
+          "label": "🖥 Màn hình LIVE ngang",
+          "path": "/live.html?layout=landscape",
+          "size": [
+            1280,
+            720
+          ]
+        }
       ],
       "panel": "/",
-      "importFiles": ["cai-dat.json"],
-      "keep": ["data", "ten-tiktok.txt", "euler-api-key.txt", "ai-api-key.txt"]
+      "importFiles": [
+        "cai-dat.json"
+      ],
+      "keep": [
+        "data",
+        "ten-tiktok.txt",
+        "euler-api-key.txt",
+        "ai-api-key.txt"
+      ]
     },
     {
       "id": "live-bar",
       "name": "Live Bar (sàn nhảy 3D)",
       "icon": "🕺",
-      "desc": "Người xem vào sàn nhảy 3D bằng avatar TikTok, tặng quà ra hiệu ứng, top DJ. Chỉ chạy trên Windows.",
+      "desc": "Người xem vào sàn nhảy 3D bằng avatar TikTok, tặng quà ra hiệu ứng, đèn nháy theo nhạc. Chỉ chạy trên Windows.",
       "folder": "live-bar",
       "zip": "game-live-bar.zip",
       "cwd": "TikTokBridge",
       "server": "server.js",
       "host": "127.0.0.1",
       "port": 3000,
-      "modes": { "tiktok": ["--tiktok"], "tikfinity": ["--tikfinity"], "demo": ["--demo"] },
-      "views": [{ "label": "🕺 Màn hình LIVE (sàn nhảy 3D)", "exe": "Build/TIKTOK_LIVE_BAR.exe" }],
+      "modes": {
+        "tiktok": [
+          "--tiktok"
+        ],
+        "tikfinity": [
+          "--tikfinity"
+        ],
+        "demo": [
+          "--demo"
+        ]
+      },
+      "views": [
+        {
+          "label": "🕺 Màn hình LIVE (sàn nhảy 3D)",
+          "exe": "Build/TIKTOK_LIVE_BAR.exe"
+        }
+      ],
       "panel": "/control.html",
       "folders": [
-        { "label": "🎵 Mở thư mục nhạc", "path": "Build/DJ_MUSIC" },
-        { "label": "🎬 Mở thư mục video nền", "path": "Build/DJ_VIDEO" }
+        {
+          "label": "🎵 Mở thư mục nhạc",
+          "path": "Build/DJ_MUSIC"
+        },
+        {
+          "label": "🎬 Mở thư mục video nền",
+          "path": "Build/DJ_VIDEO"
+        }
       ],
       "keep": [
         "TikTokBridge/config/master.json",
         "TikTokBridge/config/observed-gifts.json",
+        "TikTokBridge/config/lights.json",
         "TikTokBridge/ten-tiktok.txt",
         "TikTokBridge/euler-api-key.txt",
         "TikTokBridge/.env",
         "Build/DJ_MUSIC",
         "Build/DJ_VIDEO"
-      ]
+      ],
+      "listen": "/nghe-nhac.html"
     }
   ]
 }

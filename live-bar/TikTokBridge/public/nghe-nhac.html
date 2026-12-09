@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Live Bar - Nghe nhạc cho đèn</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+body { margin: 0; background: #12151f; color: #e9ecf5; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; padding: 24px; }
+button { font: inherit; padding: 10px 16px; border-radius: 9px; border: 0; background: #ff4b5c; color: #fff; font-weight: 600; cursor: pointer; }
+#st { margin-top: 14px; color: #97a0b8; }
+#bar { height: 10px; border-radius: 99px; background: #262d44; margin-top: 12px; overflow: hidden; }
+#bar div { height: 100%; width: 0; background: #38d28a; }
+</style>
+</head>
+<body>
+<h2>🎧 Nghe nhạc trên máy để đèn nháy theo</h2>
+<p>App Kho Game LIVE tự mở trang này (ẩn). Nếu mở bằng trình duyệt: bấm nút, chọn <b>Toàn màn hình</b> và tích <b>Chia sẻ âm thanh hệ thống</b>.</p>
+<button id="go">▶ Bắt đầu nghe</button>
+<div id="bar"><div></div></div>
+<div id="st">Chưa nghe.</div>
+<script src="nghe-nhac.js"></script>
+</body>
+</html>
