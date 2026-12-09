@@ -95,7 +95,7 @@ class Games {
     const fresh = path.join(this.dir, id + '.moi');
     try {
       step('Đang tải gói game…', 0);
-      await download(`${REL}/${g.zip}`, zip, (pct, mb) => step(`Đang tải gói game… ${mb} MB`, pct));
+      await download(`${REL}/${g.zip}`, zip, (pct, mb, note, all) => step(`Đang tải… ${mb}${all ? '/' + all : ''} MB${note ? ' · ' + note : ''}`, pct));
       step('Đang giải nén…', 0);
       fs.rmSync(fresh, { recursive: true, force: true });
       await unzip(zip, fresh, (k, n) => k % 25 === 0 && step(`Đang giải nén… (${k}/${n} file)`, Math.round((k / n) * 100)));
