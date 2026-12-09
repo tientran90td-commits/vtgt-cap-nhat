@@ -10,3 +10,7 @@ LIVE BAR (SAN NHAY 3D) TRONG APP KHO GAME LIVE
 - Ban 3: kem thu muc LiveAssets (anh nen nenamphu.png + anh DJ nhay) tu ma nguon goc. Game 3D goc doc anh nen o dung
   D:\TIKTOK_LIVE_BAR\LiveAssets\nenamphu.png (ghi cung trong game), nen app Kho Game LIVE tu chep anh vao do moi lan Bat dau.
   Doi anh nen: thay file LiveAssets\nenamphu.png trong thu muc game (nut "Mo thu muc anh nen"), roi Bat dau lai.
+- Ban 4: sua thang duong dan anh nen trong Build\TIKTOK_LIVE_BAR_Data\Managed\Assembly-CSharp.dll
+  (D:\TIKTOK_LIVE_BAR\LiveAssets\nenamphu.png -> .\.\.\.\.\.\.\.\..\LiveAssets\nenamphu.png, cung do dai, tinh tu thu muc Build).
+  Game doc anh nen o LiveAssets\nenamphu.png cua chinh game; khong can thu muc D:\TIKTOK_LIVE_BAR nua.
+  Ban game phat hanh khong co phan DJ nhay bang GIF (DJ_GIF) nen goi khong kem thu muc do.

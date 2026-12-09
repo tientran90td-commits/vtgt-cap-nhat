@@ -5,6 +5,17 @@
 """
 import os, sys, zipfile
 
+# Game 3D gốc ghi cứng ảnh nền ở D:\TIKTOK_LIVE_BAR\... (máy tác giả). Đổi thành đường dẫn tới LiveAssets của chính game
+# (tính từ thư mục Build, nơi app mở game), cùng độ dài để không phải build lại Unity.
+BG_OLD = 'D:\\TIKTOK_LIVE_BAR\\LiveAssets\\nenamphu.png'
+BG_NEW = '.\\' * 8 + '..\\LiveAssets\\nenamphu.png'
+assert len(BG_OLD) == len(BG_NEW)
+
+def patch_dll(data):
+    a, b = BG_OLD.encode('utf-16-le'), BG_NEW.encode('utf-16-le')
+    assert data.count(a) == 1, 'không thấy đường dẫn ảnh nền trong game'
+    return data.replace(a, b)
+
 SECRET = {'data', '.git', 'ten-tiktok.txt', 'euler-api-key.txt', 'ai-api-key.txt', 'zrok.json', '.env', 'node_modules/.cache'}
 SKIP_EXT = ('.log',)
 
@@ -39,10 +50,14 @@ def livebar(upstream, src, out, liveassets=None):
             rel = '/'.join(parts[1:])
             # bỏ nhạc / video kèm theo (không rõ bản quyền): bạn tự thả nhạc của mình vào Build/DJ_MUSIC
             if rel.startswith(('Build/DJ_MUSIC/', 'Build/DJ_VIDEO/')) and not rel.lower().endswith('.txt'): continue
-            z.writestr(rel, zin.read(i.filename)); n += 1
+            data = zin.read(i.filename)
+            if rel == 'Build/TIKTOK_LIVE_BAR_Data/Managed/Assembly-CSharp.dll': data = patch_dll(data)
+            z.writestr(rel, data); n += 1
         n += add_dir(z, src, '', skip_top=SECRET)
         # ảnh nền + ảnh DJ nhảy (LiveAssets trong mã nguồn gốc MIT, gói phát hành gốc thiếu thư mục này nên nền bị xám)
-        if liveassets: n += add_dir(z, liveassets, 'LiveAssets/')
+        if liveassets:  # bản game phát hành không dùng DJ_GIF: chỉ lấy ảnh nền + ảnh GIF nhân vật
+            for f in ('nenamphu.png', 'nhanvatchinh.gif'):
+                z.write(os.path.join(liveassets, f), 'LiveAssets/' + f); n += 1
         tb = os.path.join(src, 'TikTokBridge')
         for f in ('ten-tiktok.txt', 'euler-api-key.txt', '.env'):
             assert not os.path.exists(os.path.join(tb, f)) or True

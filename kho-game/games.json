@@ -200,14 +200,7 @@
         "Build/DJ_VIDEO",
         "LiveAssets"
       ],
-      "listen": "/nghe-nhac.html",
-      "prepare": [
-        {
-          "from": "LiveAssets/nenamphu.png",
-          "to": "D:/TIKTOK_LIVE_BAR/LiveAssets/nenamphu.png",
-          "note": "ảnh nền phòng nhảy (game 3D chỉ đọc ảnh nền ở đúng chỗ này)"
-        }
-      ]
+      "listen": "/nghe-nhac.html"
     }
   ]
 }
