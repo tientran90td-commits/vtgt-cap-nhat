@@ -33,3 +33,16 @@ export function setCardRecord(card, s, person) {
   if (el.textContent !== t) el.textContent = t;
   el.classList.toggle('hidden', !t);
 }
+
+/** Dòng "🛡 Chính xác ..%" dưới tên người đang chơi (chống gian lận, state.fairLive; không có điểm nghi ngờ). */
+export function setCardFair(card, s, person, mark) {
+  const el = card.querySelector('.fp');
+  if (!el) return;
+  const f = s.fairLive;
+  const p = f && person && f[mark] && f[mark].id === person.id ? f[mark] : null;
+  const show = !!f && !!person && (s.phase === 'playing' || s.phase === 'finished');
+  let t = '';
+  if (show) t = p && p.acc != null ? `🛡 Chính xác ${p.acc}% · ${p.n} nước` : '🛡 Máy đang giám sát ván này';
+  if (el.textContent !== t) el.textContent = t;
+  el.classList.toggle('hidden', !t);
+}

@@ -14,6 +14,7 @@ function render(s) {
   const f = s && s.fairplay;
   const set = s && s.settings;
   if (set && document.activeElement !== $('fairOn')) $('fairOn').checked = set.antiCheatOn !== false;
+  if (set && document.activeElement !== $('fairLive')) $('fairLive').checked = set.fairShowLive !== false;
   const on = !!(f && f.on);
   for (const id of ['fairTbl', 'fairWhy', 'fairList', 'fairClearAll']) $(id).classList.toggle('hidden', !on);
   document.querySelector('#fairCard .fair-h3').classList.toggle('hidden', !on);
@@ -72,5 +73,6 @@ function render(s) {
 
 const net = connect(render, null);
 $('fairOn').onchange = () => net.command('settings', { patch: { antiCheatOn: $('fairOn').checked } });
+$('fairLive').onchange = () => net.command('settings', { patch: { fairShowLive: $('fairLive').checked } });
 $('fairClearAll').onclick = () => confirm('Xóa hết lịch sử chống gian lận của mọi người?') && net.command('fairClear', {});
 $('fairAlert').onclick = () => $('fairAlert').classList.add('hidden');

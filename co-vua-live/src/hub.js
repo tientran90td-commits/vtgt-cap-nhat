@@ -327,6 +327,7 @@ class Hub {
     s.demo = !!this.cfg.demo; // đang chạy chế độ thử (khán giả ảo)
     s.crowd = this.crowd(now);
     s.fairplay = this.fair.view(); // chỉ bảng điều khiển hiện (màn hình LIVE bỏ qua)
+    s.fairLive = this.cfg.fairShowLive === false ? null : this.fair.liveView(); // dòng 🛡 dưới tên người chơi
     s.gifts = this.cfg.giftBoardsOn === false ? null : this.gifts.view(Number(this.cfg.giftTopN) || 5, Number(this.cfg.giftRoundN) || 5);
     s.giftSpot = this.giftSpot && now < this.giftSpot.until && !this.match.seated(this.giftSpot.userId) ? this.giftSpot : null;
     s.notice = this.notice;

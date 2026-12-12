@@ -221,6 +221,19 @@ class FairPlay {
     this.rev++;
   }
 
+  /** Dữ liệu cho màn hình LIVE: chỉ độ chính xác + số nước đã chấm (không có điểm nghi ngờ). */
+  liveView() {
+    if (!this.on || !this.cur) return null;
+    const out = { seq: this.cur.seq };
+    for (const mark of ['X', 'O']) {
+      const p = this.cur.players[mark];
+      if (!p) continue;
+      const st = this.stats(this.cur.moves[mark], p);
+      out[mark] = { id: p.id, acc: st.acc, n: st.n };
+    }
+    return out;
+  }
+
   /** Dữ liệu cho bảng điều khiển. */
   view() {
     if (!this.on) return { on: false };

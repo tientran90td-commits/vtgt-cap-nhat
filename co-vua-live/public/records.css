@@ -3,3 +3,6 @@
 .pcard .rec.hidden { display: none; }
 #rankBoardList .rb-rec { font-size: 0.5rem; color: #ffd98a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.gb-on #rankBoardList .rb-rec { grid-column: 1 / -1; }
+/* dòng 🛡 chống gian lận dưới tên người chơi (records.js: setCardFair) */
+.pcard .fp { font-size: 0.56rem; color: #9fe7c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.03rem; }
+.pcard .fp.hidden { display: none; }

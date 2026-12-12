@@ -412,5 +412,7 @@ LOGO TEN KENH (MOI)
    - Diem >= 70: hien canh bao do + ly do, ghi vao "Nguoi tung bi danh dau". Bao ca NGHI CO TINH THUA de tut Elo
      (3 van thua di rat au / bo cuoc som trong 8 van gan nhat).
    - Game KHONG tu phat ai: nguoi gioi that cung co the diem cao. Ban xem roi tu quyet (cam, xu thua, nhac nho).
+   - Tren LIVE, duoi ten 2 nguoi dang choi hien "🛡 Chinh xac ..% · .. nuoc" (KHONG hien diem nghi ngo). Tat bang o
+     "Hien 🛡 Chinh xac ..% duoi ten 2 nguoi dang choi" trong muc Chong gian lan.
    - Lich su: data/fair-play.json. Code: src/fairplay/ (engine.js, index.js), public/fairplay-panel.js.
      Stockfish: vendor/stockfish (GPL v3, xem GHI-CHU.txt trong do).
