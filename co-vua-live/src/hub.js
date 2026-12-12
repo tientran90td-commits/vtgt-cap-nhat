@@ -317,7 +317,7 @@ class Hub {
     s.recent = this.chatLog;
     s.demo = !!this.cfg.demo; // đang chạy chế độ thử (khán giả ảo)
     s.crowd = this.crowd(now);
-    s.gifts = this.cfg.giftBoardsOn === false ? null : this.gifts.view(Number(this.cfg.giftTopRows) || 3, Number(this.cfg.giftRoundRows) || 3);
+    s.gifts = this.cfg.giftBoardsOn === false ? null : this.gifts.view(Number(this.cfg.giftTopN) || 5, Number(this.cfg.giftRoundN) || 5);
     s.giftSpot = this.giftSpot && now < this.giftSpot.until && !this.match.seated(this.giftSpot.userId) ? this.giftSpot : null;
     s.notice = this.notice;
     s.announce = this.announcement && now < this.announcement.until ? { id: this.announcement.id, text: this.announcement.text, until: this.announcement.until } : null;

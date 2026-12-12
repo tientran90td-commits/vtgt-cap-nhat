@@ -47,6 +47,9 @@ function makeRadialTexture() {
   return t;
 }
 
+/** Dịch khung hình 3D sang trái bao nhiêu phần bề ngang (0 = giữa như cũ). */
+const SCENE_SHIFT_LEFT = 0.1;
+
 export class Scene3D {
   constructor(canvas, size = 8) {
     this.size = size;
@@ -611,6 +614,8 @@ export class Scene3D {
     this.camera.aspect = w / h;
     // màn hẹp (khung gần vuông) -> mở rộng góc nhìn để đủ chỗ cho 2 nhân vật
     this.camera.fov = this.camera.aspect < 1.25 ? 62 : this.camera.aspect < 1.6 ? 50 : 42;
+    // dịch cả cảnh (bàn cờ + 2 nhân vật) sang TRÁI một chút: chừa góc dưới phải cho bảng quà (gift-boards.css)
+    this.camera.setViewOffset(w, h, Math.round(w * SCENE_SHIFT_LEFT), 0, w, h);
     this.camera.updateProjectionMatrix();
   }
 

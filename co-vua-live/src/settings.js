@@ -8,8 +8,8 @@ const path = require('path');
 
 const NUMBERS = {
   farmSeconds: [10, 120],
-  giftTopRows: [1, 6], // bảng top tặng quà: số người hiện
-  giftRoundRows: [1, 6], // bảng quà ván này: số người hiện
+  giftTopN: [1, 6], // bảng top tặng quà: số người hiện
+  giftRoundN: [1, 6], // bảng quà ván này: số người hiện
   tourSignupSeconds: [15, 180], // giải đấu: số giây cày điểm chọn người
   tourBreakSeconds: [6, 60], // giải đấu: số giây xem sơ đồ nhánh giữa các trận
   lobbySeconds: [5, 300],

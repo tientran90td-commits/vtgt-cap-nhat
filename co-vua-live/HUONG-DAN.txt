@@ -378,9 +378,13 @@ LOGO TEN KENH (MOI)
    - Doi bo quan o Bang dieu khien, muc "Bo quan co": Celtic / Co dien (Merida, GPL v2+) / Kieu cu.
    - Giay phep tung bo: public/pieces/<ten bo>/GIAY-PHEP.txt
 
-22) BANG QUA (duoi bang canh gioi, cot phai - tranh vung binh luan TikTok ben trai)
+22) BANG QUA + BO CUC VUNG DUOI (canh 3D)
+   - Bang canh gioi: goc tren phai. TOP TANG QUA: o giua phia tren ban co 3D. QUA VAN NAY: goc duoi phai.
+     Nua trai de trong cho binh luan TikTok. Moi bang hien 5 nguoi. Ban co + 2 nhan vat 3D dich sang trai.
+     (Man hinh ngang: TOP TANG QUA xep vao cot phai, giua 2 bang kia.)
    - TOP TANG QUA: tong kim cuong moi nguoi da tang, NHO MAI (luu data/top-qua.json, cap nhat app van giu).
    - QUA VAN NAY: ai tang qua tu luc tung dong xu toi het van hien len; van moi thi lam lai.
    - Qua tang TRONG VAN: diem chon nguoi duoc giu lai, het van (bat dau cay diem) moi cong -> van duoc tinh khi chon nguoi van sau.
    - Bang dieu khien: bat/tat 2 bang, so nguoi moi bang, nut "Xoa bang top tang qua".
    - Bo tick "Qua tang duoc cong diem" thi qua chi de cam on, khong anh huong ai duoc chon (2 bang van hien).
+   - Code: src/gift-board.js, public/gift-boards.js, public/gift-boards.css; do dich canh 3D: SCENE_SHIFT_LEFT trong public/scene3d.js

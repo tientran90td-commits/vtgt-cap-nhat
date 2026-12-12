@@ -34,7 +34,7 @@ module.exports = {
   rankWins: [2, 4, 6, 8, 12],
   rankLossPenalty: 'tier', // thua = ĐỘ KIẾP THẤT BẠI: 'tier' = mất hết điểm của cảnh giới đang đứng (Kết Đan 4 điểm -> Kết Đan 0 điểm, giữ cảnh giới) | 'all' = mất sạch về Phàm Nhân | số (vd 1 = trừ 1 điểm) | 0 = thua không mất điểm
   rankPromoBonus: 0, // (tùy chọn) vừa lên cảnh giới mới được tặng sẵn bấy nhiêu điểm để thua ngay 1 ván không bị tụt liền. Mặc định 0: thắng +1, thua -1 đúng như nhau
-  rankBoardRows: 4, // số người hiện trên bảng rank
+  rankBoardRows: 5, // số người hiện trên bảng rank
   crowdMax: 10, // số khán giả (tên + ảnh đại diện) hiện thành nhân vật đứng quanh phòng, 0 = tắt
   celebrateOn: false, // MẶC ĐỊNH TẮT (giống Caro): video trong public/media là video của người khác (logo TikTok, phim hoạt hình) -> rủi ro bản quyền. Chỉ bật sau khi đã thay bằng video của bạn / miễn phí bản quyền
   celebrateMinSeconds: Number(process.env.CARO_CELEB_MIN) || (fast ? 0 : 28), // màn hình kết quả giữ ít nhất bấy nhiêu giây để video chạy hết (video ~10,4 giây + vài giây quân cuối còn đang đặt xuống)
@@ -45,8 +45,8 @@ module.exports = {
   tourSignupSeconds: 60, // GIẢI ĐẤU: số giây cày điểm để chọn người vào giải (mở giải ở bảng điều khiển, chọn 4/6/8 người)
   tourBreakSeconds: 12, // GIẢI ĐẤU: số giây hiện sơ đồ nhánh giữa các trận
   giftBoardsOn: true, // hiện 2 bảng quà dưới bảng cảnh giới: TOP TẶNG QUÀ (nhớ mãi, data/top-qua.json) + QUÀ VÁN NÀY (public/gift-boards.js)
-  giftTopRows: 3, // số người trên bảng top tặng quà
-  giftRoundRows: 3, // số người trên bảng quà ván này
+  giftTopN: 5, // số người trên bảng top tặng quà
+  giftRoundN: 5, // số người trên bảng quà ván này
   giftPoints: true, // true = quà tặng được cộng điểm tương tác. false = quà chỉ để cảm ơn, không ảnh hưởng ai được chọn
   themeAuto: true, // mỗi ván đổi màu phòng + bàn cờ (chỉ 4 màu bàn thông dụng), tóc/áo 2 nhân vật (chống nhàm chán)
   // ===== LOGO TÊN KÊNH trên màn hình LIVE (đổi trong bảng điều khiển, không cần sửa file) =====

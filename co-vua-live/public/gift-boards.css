@@ -18,15 +18,27 @@
 .gb-name { flex: 1; min-width: 0; font-size: 0.64rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gb-d { font-size: 0.6rem; font-weight: 800; color: #9fe7ff; white-space: nowrap; }
 
-/* THU GỌN CỘT PHẢI cho vừa khung dọc: bảng cảnh giới vẫn 4 người + 2 bảng quà (body.gb-on do gift-boards.js bật) */
-body.gb-on #rightCol { top: 0.25rem; gap: 0.2rem; }
-body.gb-on #rankBoardHead span { display: none; }
-body.gb-on #rankBoardList { gap: 0.12rem; }
-body.gb-on #rankBoardList li { padding-top: 0.04rem; padding-bottom: 0.04rem; }
+/*
+ * BỐ CỤC (theo chỗ chủ phòng khoanh): bảng cảnh giới góc trên phải, TOP TẶNG QUÀ ở giữa phía trên bàn cờ 3D,
+ * QUÀ VÁN NÀY góc dưới phải. Nửa trái để trống cho bình luận TikTok. Mỗi bảng 5 người.
+ */
 .gb-head span { display: none; }
+.gb-head b small { font-size: 0.48rem; color: #d6c2e6; font-weight: 700; }
 #giftTop, #giftRound { padding: 0.16rem 0.26rem 0.2rem; }
 .gb-head { margin-bottom: 0.1rem; }
 .gb-list { gap: 0.1rem; }
 .gb-list li { padding: 0.03rem 0.22rem 0.03rem 0.12rem; }
 .gb-av { width: 1rem; height: 1rem; flex-basis: 1rem; }
-.gb-head b small { font-size: 0.48rem; color: #d6c2e6; font-weight: 700; }
+#giftTop { position: absolute; z-index: 6; top: 0.25rem; right: 11.1rem; width: 9.6rem; }
+body.gb-on #rightCol { top: 0.25rem; bottom: 0.25rem; gap: 0.2rem; }
+body.gb-on #giftRound { margin-top: auto; }
+body.gb-on #sign { max-width: 46%; }
+/* bảng cảnh giới gọn hơn để đủ 5 người: cảnh giới + tiến độ chung 1 dòng */
+body.gb-on #rankBoardHead span { display: none; }
+body.gb-on #rankBoardList { gap: 0.1rem; }
+body.gb-on #rankBoardList li { padding-top: 0.03rem; padding-bottom: 0.03rem; }
+body.gb-on #rankBoardList .rb-info { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.25rem; align-items: baseline; }
+body.gb-on #rankBoardList .rb-name, body.gb-on #rankBoardList .rb-bar { grid-column: 1 / -1; }
+body.gb-on #rankBoardList .rb-prog { overflow: hidden; text-overflow: ellipsis; }
+/* màn hình NGANG: khung cảnh 3D hẹp, ô "Cần biết" chiếm chỗ giữa -> TOP TẶNG QUÀ xếp vào cột phải, giữa 2 bảng kia */
+#stage[data-layout="landscape"] #giftTop { right: 0.35rem; width: 10.4rem; top: auto; bottom: 7.9rem; }
