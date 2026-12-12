@@ -1,0 +1,5 @@
+/* CHUỖI THẮNG + TỶ LỆ THẮNG (records.js) */
+.pcard .rec { font-size: 0.6rem; color: #ffd98a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.05rem; }
+.pcard .rec.hidden { display: none; }
+#rankBoardList .rb-rec { font-size: 0.5rem; color: #ffd98a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.gb-on #rankBoardList .rb-rec { grid-column: 1 / -1; }

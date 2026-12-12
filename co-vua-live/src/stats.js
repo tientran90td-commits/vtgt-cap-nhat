@@ -32,15 +32,45 @@ class Stats {
   }
 
   recordGame(user) {
-    this.entry(user).games += 1;
+    const e = this.entry(user);
+    if (e.done == null) e.done = Math.max(e.wins || 0, e.games || 0); // số ván đã có kết quả (ván này chưa tính tới khi xong)
+    e.games += 1;
     this.rev++;
     this.save();
   }
 
   recordWin(user) {
-    this.entry(user).wins += 1;
+    const e = this.entry(user);
+    this.finished(e);
+    e.wins += 1;
+    e.streak = (e.streak || 0) + 1; // chuỗi thắng hiện tại (thắng liên tiếp các ván mình đánh)
+    e.best = Math.max(e.best || 0, e.streak); // kỷ lục chuỗi thắng
     this.rev++;
     this.save();
+  }
+
+  /** Đếm 1 ván ĐÃ KẾT THÚC (games đếm từ lúc tung xu, còn đây chỉ đếm ván có kết quả -> tỷ lệ thắng đúng cả khi đang đánh). */
+  finished(e) {
+    if (e.done == null) e.done = Math.max(e.wins || 0, (e.games || 0) - 1); // dữ liệu cũ: ước theo số ván đã vào trừ ván đang đánh
+    e.done += 1;
+  }
+
+  /** Thua hoặc hòa: đếm ván, mất chuỗi thắng. */
+  breakStreak(user) {
+    const e = this.entry(user);
+    this.finished(e);
+    e.streak = 0;
+    this.rev++;
+    this.save();
+  }
+
+  /** Thành tích để hiện: { w: số ván thắng, g: số ván đã đánh, rate: % thắng, streak: chuỗi hiện tại, best: kỷ lục }. */
+  record(id) {
+    const e = this.data[id];
+    if (!e || !e.games) return null;
+    const g = Math.max(e.done != null ? e.done : e.games, e.wins || 0);
+    if (!g) return { w: 0, g: 0, rate: 0, streak: 0, best: 0 };
+    return { w: e.wins || 0, g, rate: Math.round(((e.wins || 0) / g) * 100), streak: e.streak || 0, best: e.best || 0 };
   }
 
   winsOf(id) {
@@ -64,7 +94,7 @@ class Stats {
   ranked(n = 5) {
     return Object.entries(this.data)
       .filter(([, e]) => e.wins > 0)
-      .map(([id, e]) => ({ id, name: e.name, avatar: e.avatar || '', wins: e.wins, rp: e.rp != null ? e.rp : e.wins, games: e.games }))
+      .map(([id, e]) => ({ id, name: e.name, avatar: e.avatar || '', wins: e.wins, rp: e.rp != null ? e.rp : e.wins, games: e.games, rec: this.record(id) }))
       .sort((a, b) => b.rp - a.rp || b.wins - a.wins || a.games - b.games)
       .slice(0, n)
       .map(({ games, ...rest }) => rest);

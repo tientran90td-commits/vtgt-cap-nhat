@@ -44,6 +44,7 @@ module.exports = {
   farmSeconds: 60, // độ dài khoảng cày điểm
   tourSignupSeconds: 60, // GIẢI ĐẤU: số giây cày điểm để chọn người vào giải (mở giải ở bảng điều khiển, chọn 4/6/8 người)
   tourBreakSeconds: 12, // GIẢI ĐẤU: số giây hiện sơ đồ nhánh giữa các trận
+  showRecords: true, // hiện chuỗi thắng + tỷ lệ thắng (thẻ người chơi, bảng cảnh giới, lệnh !diem)
   giftBoardsOn: true, // hiện 2 bảng quà dưới bảng cảnh giới: TOP TẶNG QUÀ (nhớ mãi, data/top-qua.json) + QUÀ VÁN NÀY (public/gift-boards.js)
   giftTopN: 5, // số người trên bảng top tặng quà
   giftRoundN: 5, // số người trên bảng quà ván này

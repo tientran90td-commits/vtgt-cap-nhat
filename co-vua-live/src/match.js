@@ -128,8 +128,11 @@ class Match {
     const need = this.champion ? 1 : 2;
     const min = this.cfg.minPointsToPlay;
     const base = (u) => this.eligible(u);
+    // TẮT "thắng đánh tiếp" + đang CÀY ĐIỂM: ai cày lên top là được đấu, kể cả người vừa đánh xong
+    // (bật "thắng đánh tiếp" hoặc không cày điểm thì vẫn nhường lượt người vừa đánh như cũ)
+    const byFarm = !this.cfg.winnerStays && !!this.cfg.farmOn;
     let list = this.interaction
-      .top(20, { min, filter: (u) => base(u) && !this.excludeNext.has(u.id) })
+      .top(20, { min, filter: (u) => base(u) && (byFarm || !this.excludeNext.has(u.id)) })
       .slice(0, need);
     if (list.length < need) {
       const ids = new Set(list.map((u) => u.id));
@@ -590,6 +593,8 @@ class Match {
       if (i >= need && list[need - 1]) text += ` • cần hơn ${list[need - 1].points - me.points} điểm nữa để vào top ${need}`;
       else text += ` • đang trong top ${need} được chọn đấu!`;
     }
+    const rec = this.stats.record && this.stats.record(user.id);
+    if (rec) text += ` • 🔥 chuỗi thắng ${rec.streak} (kỷ lục ${rec.best}) • tỷ lệ thắng ${rec.rate}% (${rec.w}/${rec.g} ván)`;
     this.softNote(`rank:${user.id}`, text, 12000, 'info');
   }
 
@@ -791,6 +796,7 @@ class Match {
     const before = this.rankOf(winner);
     const beforeL = this.rankOf(loser);
     this.stats.recordWin(winner);
+    this.stats.breakStreak(loser);
     // thắng: +1 điểm đạo hạnh; vừa lên cảnh giới mới thì tặng thêm điểm bảo hộ
     let pw = before.pts + 1;
     if (rankInfo(pw, steps).tier > before.tier) pw += Math.max(0, Math.floor(Number(this.cfg.rankPromoBonus) || 0));
@@ -839,6 +845,22 @@ class Match {
 
   rankOf(u) {
     return rankInfo(u && this.stats.rpOf ? this.stats.rpOf(u.id) : 0, this.cfg.rankWins);
+  }
+
+  /** Thành tích (stats.record) của những người đang hiện ở thẻ người chơi: 2 người đấu, người dẫn đầu, người tung xu, người xác nhận. */
+  visibleRecords(lead = []) {
+    const ids = new Set();
+    for (const k of ['X', 'O']) if (this.players[k]) ids.add(this.players[k].id);
+    if (this.coin) for (const u of this.coinPlayers || []) if (u) ids.add(u.id);
+    if (this.confirm) for (const x of this.confirm.slots || []) if (x.user) ids.add(x.user.id);
+    for (const u of lead) if (u) ids.add(u.id);
+    if (this.champion) ids.add(this.champion.id);
+    const out = {};
+    for (const id of ids) {
+      const r = this.stats.record && this.stats.record(id);
+      if (r) out[id] = r;
+    }
+    return out;
   }
 
   rankBoard() {
@@ -902,6 +924,8 @@ class Match {
     this.result = { type: 'draw', winner: null, text: `🤝 Hòa!${why ? ' (' + why + ')' : ''}`, note: '', line: null };
     this.champion = null;
     this.excludeNext = new Set([this.players.X.id, this.players.O.id]);
+    this.stats.breakStreak(this.players.X);
+    this.stats.breakStreak(this.players.O);
     this.feed(this.result.text, 'win');
     this.voice.draw(now);
     if (this.tour) this.tourResult(null, now);
@@ -1051,6 +1075,7 @@ class Match {
       turnEndsAt: this.turnEndsAt,
       turnTotalMs: this.cfg.turnSeconds * 1000,
       players: { X: this.players.X && { ...this.players.X, rank: this.rankOf(this.players.X) }, O: this.players.O && { ...this.players.O, rank: this.rankOf(this.players.O) } },
+      records: this.cfg.showRecords === false ? null : this.visibleRecords(c.list), // chuỗi thắng + tỷ lệ thắng của những người đang hiện trên màn hình
       rankBoard: this.rankBoard(),
       coin: this.coin,
       moves: this.game.moves.map((m) => ({

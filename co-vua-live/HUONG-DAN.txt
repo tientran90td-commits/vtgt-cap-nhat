@@ -388,3 +388,13 @@ LOGO TEN KENH (MOI)
    - Bang dieu khien: bat/tat 2 bang, so nguoi moi bang, nut "Xoa bang top tang qua".
    - Bo tick "Qua tang duoc cong diem" thi qua chi de cam on, khong anh huong ai duoc chon (2 bang van hien).
    - Code: src/gift-board.js, public/gift-boards.js, public/gift-boards.css; do dich canh 3D: SCENE_SHIFT_LEFT trong public/scene3d.js
+
+23) CHON NGUOI KHI TAT "NGUOI THANG O LAI DAU TIEP"
+   - Tat muc nay + dang bat cay diem: het tran, ai cay diem len top 1-2 la duoc len ban, KE CA nguoi vua danh xong.
+   - Bat muc nay (hoac khong cay diem): nhu cu, nguoi vua danh nhuong luot.
+
+24) CHUOI THANG + TY LE THANG
+   - Moi nguoi: chuoi thang hien tai (thang lien tiep cac van minh danh, thua/hoa la ve 0), ky luc chuoi thang, ty le thang
+     (chi tinh van da co ket qua). Luu trong data/thanh-tich.json.
+   - Hien o: the 2 nguoi choi (dong nho duoi ten), tung nguoi trong bang canh gioi, lenh !diem.
+   - Tat o bang dieu khien: "Hien chuoi thang, ky luc va ty le thang". Code: public/records.js, records.css; src/stats.js (record).

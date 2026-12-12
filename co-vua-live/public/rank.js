@@ -4,6 +4,7 @@
  *  - renderRankBoard(state, setAvatar): vẽ bảng xếp hạng rank dưới bảng cơ duyên
  * Dữ liệu cấp bậc do server tính (src/rank.js) và gửi kèm state: players[X|O].rank, rankBoard[].
  */
+import { boardRecordText } from './records.js';
 export const TIER_NAMES = ['Phàm Nhân', 'Luyện Khí', 'Trúc Cơ', 'Kết Đan', 'Nguyên Anh', 'Hóa Thần'];
 
 /** Đặt cấp cho phần tử khung `.fr` (class t0..t5). */
@@ -20,7 +21,8 @@ export function setFrame(frEl, tier) {
 let boardKey = '';
 export function renderRankBoard(s, avatarSrc) {
   const list = s.rankBoard || [];
-  const key = JSON.stringify(list.map((e) => [e.id, e.name, e.avatar, e.wins, e.rank.tier, e.rank.into]));
+  const showRec = s.records !== null && s.records !== undefined; // bảng điều khiển tắt "chuỗi thắng" thì ẩn
+  const key = JSON.stringify([showRec, list.map((e) => [e.id, e.name, e.avatar, e.wins, e.rank.tier, e.rank.into, e.rec])]);
   if (key === boardKey) return;
   boardKey = key;
   const ol = document.getElementById('rankBoardList');
@@ -71,6 +73,12 @@ export function renderRankBoard(s, avatarSrc) {
       prog.textContent = `Thắng ${r.into}/${r.need} → ${TIER_NAMES[r.tier + 1]}`;
     }
     info.append(nm, tier, prog);
+    if (showRec && e.rec) {
+      const rec = document.createElement('span');
+      rec.className = 'rb-rec';
+      rec.textContent = boardRecordText(e.rec);
+      info.appendChild(rec);
+    }
     if (!r.max) {
       const bar = document.createElement('div');
       bar.className = 'rb-bar';

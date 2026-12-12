@@ -20,6 +20,7 @@ import { Fx } from './fx.js';
 import { Celebrate } from './celebrate.js';
 import { setFrame, renderRankBoard } from './rank.js';
 import { renderGiftBoards } from './gift-boards.js'; // bảng top tặng quà + quà ván này
+import { setCardRecord } from './records.js'; // chuỗi thắng + tỷ lệ thắng
 import { Announcer } from './announce.js';
 import { RankUp } from './rankup.js';
 import { avatarSrc } from './avatar.js';
@@ -360,6 +361,7 @@ function renderPlayers(s, eff, now) {
     else sub = `Cầm quân ${mark === 'X' ? 'TRẮNG' : 'ĐEN'}`;
     if (!lobby && !tossing && s.champion && s.players[mark] && s.champion.name === s.players[mark].name && s.champion.streak >= 1 && eff !== 'finished') sub += ` • chuỗi thắng ${s.champion.streak}`;
     setText(card.querySelector('.sub'), sub);
+    setCardRecord(card, s, tossing || lobby ? person : s.players[mark]);
     setText(card.querySelector('.mk'), lobby || tossing ? '?' : mark === 'X' ? '⚪' : '⚫');
 
     const playing = eff === 'playing' && s.turn === mark;
