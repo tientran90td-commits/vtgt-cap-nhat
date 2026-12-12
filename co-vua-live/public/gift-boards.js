@@ -54,6 +54,7 @@ export function renderGiftBoards(s, avatarSrc) {
   const round = document.getElementById('giftRound');
   if (!top || !round) return;
   top.classList.toggle('hidden', !g);
+  document.body.classList.toggle('gb-on', !!g);
   round.classList.toggle('hidden', !g || (!g.roundOn && !(g.round || []).length));
   if (!g) return;
   const key = JSON.stringify([g.top, g.round, g.roundOn]);
