@@ -8,6 +8,7 @@ const { Reminder } = require('./reminder');
 const path = require('path');
 const { Interaction } = require('./interaction');
 const { Stats } = require('./stats');
+const { GiftBoard } = require('./gift-board'); // bảng top tặng quà + quà ván này
 const { Match } = require('./match');
 const { Namer } = require('./names');
 const { Commentator } = require('./commentator');
@@ -23,6 +24,7 @@ class Hub {
     this.settings = new Settings(cfg, path.join(dataDir, 'cai-dat.json'));
     this.interaction = new Interaction(cfg.points);
     this.stats = new Stats(path.join(dataDir, 'thanh-tich.json'));
+    this.gifts = new GiftBoard(path.join(dataDir, 'top-qua.json'));
     this.namer = new Namer(path.join(dataDir, 'cach-doc-ten.json'));
     this.script = new Script(path.join(dataDir, 'thoai.json'));
     this.commentator = new Commentator(cfg, this.namer, this.script);
@@ -89,7 +91,9 @@ class Hub {
 
   onGift(user, gift, now = Date.now()) {
     // giftPoints = false: quà chỉ để cảm ơn, KHÔNG cộng điểm chọn người chơi (an toàn nhất với quy định quà tặng của TikTok)
+    const banking = this.interaction.frozen; // đang trong ván: điểm quà được giữ lại, hết ván mới cộng
     const pts = this.cfg.giftPoints !== false ? this.interaction.addGift(user, Number(gift.diamonds) || 0, Number(gift.count) || 1) : 0;
+    this.gifts.add(this.interaction.users.get(user.id) || user, (Number(gift.diamonds) || 0) * (Number(gift.count) || 1));
     // khán giả (không phải người chơi) tặng quà -> màn hình live zoom vào nhân vật đứng ngoài của họ
     const gu = this.interaction.users.get(user.id);
     if (gu && !this.match.seated(gu.id)) {
@@ -98,7 +102,7 @@ class Hub {
     }
     if (gift.announce !== false) {
       const n = Number(gift.count) || 1;
-      const pt = pts ? ` (+${pts} điểm)` : '';
+      const pt = pts ? (banking ? ` (+${pts} điểm, cộng khi hết ván)` : ` (+${pts} điểm)`) : '';
       this.match.feed(`🎁 ${user.name} tặng ${gift.name}${n > 1 ? ' x' + n : ''}${pt}`, 'gift');
       const cue = this.commentator.giftThanks(user, gift, now);
       if (cue && gift.key) {
@@ -111,6 +115,7 @@ class Hub {
   /** Quà liên tiếp (combo): chỉ cộng thêm điểm, không đăng thêm dòng thông báo. */
   onGiftPoints(user, unitDiamonds, delta, key, totalCount) {
     if (this.cfg.giftPoints !== false) this.interaction.addGift(user, unitDiamonds, delta);
+    this.gifts.add(this.interaction.users.get(user.id) || user, (Number(unitDiamonds) || 0) * (Number(delta) || 0));
     if (key && this.giftCues.has(key)) this.commentator.updateGiftThanks(this.giftCues.get(key), totalCount);
   }
 
@@ -207,6 +212,10 @@ class Hub {
         if (msg.key === '*') this.script.resetAll();
         else this.script.reset(String(msg.key));
         return done({ ok: true });
+      case 'giftTopReset':
+        this.gifts.reset();
+        this.notice = { id: Date.now(), text: 'Đã xóa bảng top tặng quà.', kind: 'info' };
+        return done({ ok: true });
       case 'demo': {
         if (msg.on && !this.demo) {
           m.hardReset(now);
@@ -219,6 +228,7 @@ class Hub {
           this.cfg.demo = false;
           m.hardReset(now);
           this.interaction.purge('demo:');
+          this.gifts.purge('demo:');
           this.notice = { id: Date.now(), text: 'Đã tắt chế độ thử.', kind: 'info' };
         }
         return done({ ok: true });
@@ -275,6 +285,10 @@ class Hub {
 
   tick(now = Date.now()) {
     this.match.tick(now);
+    // bảng "quà ván này": bắt đầu ghi từ lúc tung đồng xu / vào đánh, thôi ghi khi hết ván
+    const ph = this.match.phase;
+    if ((ph === 'coin' || ph === 'playing') && !this.gifts.roundOn) this.gifts.startRound();
+    else if ((ph === 'finished' || ph === 'lobby') && this.gifts.roundOn) this.gifts.endRound();
     if (this.likeIgnored && now - (this.likeIgnoredAt || 0) > 60000) {
       this.match.feed(`ℹ ${this.likeIgnored} lượt tim trong 1 phút qua không rõ người thả (TikTok không gửi tên) nên không tính điểm được`, 'info');
       this.likeIgnored = 0;
@@ -303,6 +317,7 @@ class Hub {
     s.recent = this.chatLog;
     s.demo = !!this.cfg.demo; // đang chạy chế độ thử (khán giả ảo)
     s.crowd = this.crowd(now);
+    s.gifts = this.cfg.giftBoardsOn === false ? null : this.gifts.view(Number(this.cfg.giftTopRows) || 3, Number(this.cfg.giftRoundRows) || 3);
     s.giftSpot = this.giftSpot && now < this.giftSpot.until && !this.match.seated(this.giftSpot.userId) ? this.giftSpot : null;
     s.notice = this.notice;
     s.announce = this.announcement && now < this.announcement.until ? { id: this.announcement.id, text: this.announcement.text, until: this.announcement.until } : null;

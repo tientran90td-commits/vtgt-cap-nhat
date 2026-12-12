@@ -1,0 +1,19 @@
+/* 2 BẢNG QUÀ (gift-boards.js): cùng kiểu với bảng cảnh giới, dòng gọn 1 hàng */
+#giftTop, #giftRound { padding: 0.22rem 0.3rem 0.28rem; border-radius: 0.6rem; background: rgba(10, 14, 30, 0.72); border: 0.06rem solid rgba(255, 200, 90, 0.28); }
+#giftRound { border-color: rgba(255, 120, 190, 0.4); }
+#giftTop.hidden, #giftRound.hidden { display: none; }
+.gb-head { display: flex; flex-direction: column; margin-bottom: 0.16rem; }
+.gb-head b { font-size: 0.7rem; color: #ffd27a; white-space: nowrap; }
+#giftRound .gb-head b { color: #ff9ed2; }
+.gb-head span { font-size: 0.52rem; color: #b9c6ea; line-height: 1.15; }
+.gb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.14rem; }
+.gb-list li { display: flex; align-items: center; gap: 0.26rem; padding: 0.08rem 0.25rem 0.08rem 0.15rem; border-radius: 0.4rem; background: rgba(255, 255, 255, 0.08); min-width: 0; }
+.gb-list li.gb-hint { justify-content: center; text-align: center; font-size: 0.56rem; color: #c9d2ee; padding: 0.2rem; }
+.gb-list li.gb-new { animation: gbFlash 1.4s ease-out; }
+@keyframes gbFlash { 0% { background: rgba(255, 120, 190, 0.75); transform: scale(1.04); } 100% { background: rgba(255, 255, 255, 0.08); transform: none; } }
+.gb-no { font-size: 0.62rem; width: 0.9rem; text-align: center; flex: 0 0 auto; color: #c9d2ee; }
+.gb-av { position: relative; width: 1.15rem; height: 1.15rem; flex: 0 0 1.15rem; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #6a7cff, #ff7aa2); display: grid; place-items: center; }
+.gb-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gb-av span { font-size: 0.6rem; font-weight: 900; }
+.gb-name { flex: 1; min-width: 0; font-size: 0.64rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-d { font-size: 0.6rem; font-weight: 800; color: #9fe7ff; white-space: nowrap; }

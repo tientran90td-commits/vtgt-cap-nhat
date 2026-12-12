@@ -19,6 +19,7 @@ import { Music } from './music.js';
 import { Fx } from './fx.js';
 import { Celebrate } from './celebrate.js';
 import { setFrame, renderRankBoard } from './rank.js';
+import { renderGiftBoards } from './gift-boards.js'; // bảng top tặng quà + quà ván này
 import { Announcer } from './announce.js';
 import { RankUp } from './rankup.js';
 import { avatarSrc } from './avatar.js';
@@ -641,6 +642,7 @@ function frame(t) {
     const now = director.nowServer();
     const eff = director.effPhase;
     renderRankBoard(state, avatarSrc);
+    renderGiftBoards(state, avatarSrc);
     reloadCheck(state, eff);
     tutorial.tick(S.tutorialOn !== false, state, S.squareNumbers === true);
     boardAnim.tick(S.boardAnim !== false, eff, state.gameNo, state.phaseEndsAt - now);

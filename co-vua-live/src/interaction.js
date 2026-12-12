@@ -34,6 +34,8 @@ class Interaction {
         likePts: 0, // điểm đã nhận từ thả tim trong vòng này (để giới hạn)
         likeFrac: 0, // phần lẻ điểm tim (do bị giảm hệ số) để cộng dồn
         giftPts: 0, // điểm đã nhận từ quà trong vòng này (để giới hạn)
+        bank: 0, // điểm quà tặng TRONG VÁN (lúc đang ngưng tính điểm): giữ lại, cộng vào lúc cày điểm sau trận
+        bankDiamonds: 0,
         lastCommentAt: 0,
         shared: false,
         followed: false,
@@ -62,6 +64,8 @@ class Interaction {
       t.diamonds += g.diamonds;
       t.likePts += g.likePts;
       t.giftPts += g.giftPts;
+      t.bank = (t.bank || 0) + (g.bank || 0);
+      t.bankDiamonds = (t.bankDiamonds || 0) + (g.bankDiamonds || 0);
       t.likeFrac += g.likeFrac;
       t.shared = t.shared || g.shared;
       t.followed = t.followed || g.followed;
@@ -107,8 +111,14 @@ class Interaction {
   /** Tặng quà: unitDiamonds = kim cương của 1 món, count = số món. */
   addGift(user, unitDiamonds, count = 1) {
     const u = this.touch(user);
-    if (this.frozen) return 0;
     const n = Math.max(1, Number(count) || 1);
+    if (this.frozen) {
+      // đang trong ván: không cộng ngay mà giữ lại, hết ván (bắt đầu cày điểm) mới cộng -> vẫn được tính khi chọn người ván sau
+      const b = Math.round(this.giftUnitPoints(unitDiamonds) * n);
+      u.bank = (u.bank || 0) + b;
+      u.bankDiamonds = (u.bankDiamonds || 0) + Math.max(0, Number(unitDiamonds) || 0) * n;
+      return b;
+    }
     let p = Math.round(this.giftUnitPoints(unitDiamonds) * n);
     if (this.cfg.giftCapPerRound > 0) p = Math.max(0, Math.min(p, this.cfg.giftCapPerRound - u.giftPts));
     u.giftPts += p;
@@ -155,6 +165,21 @@ class Interaction {
   /** Xóa những người có id bắt đầu bằng prefix (dùng để dọn khán giả ảo của chế độ thử). */
   purge(prefix) {
     for (const id of [...this.users.keys()]) if (id.startsWith(prefix)) this.users.delete(id);
+  }
+
+  /** Cộng điểm quà đã giữ lại trong ván vào điểm hiện tại. Trả về danh sách người được cộng. */
+  releaseBank() {
+    const got = [];
+    for (const u of this.users.values()) {
+      if (!u.bank) continue;
+      u.points += u.bank;
+      u.giftPts += u.bank;
+      u.diamonds += u.bankDiamonds || 0;
+      got.push({ id: u.id, name: u.name, pts: u.bank });
+      u.bank = 0;
+      u.bankDiamonds = 0;
+    }
+    return got;
   }
 
   /** Bắt đầu vòng mới: xóa điểm (giữ lại tên + ảnh). */

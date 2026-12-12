@@ -8,6 +8,8 @@ const path = require('path');
 
 const NUMBERS = {
   farmSeconds: [10, 120],
+  giftTopRows: [1, 6], // bảng top tặng quà: số người hiện
+  giftRoundRows: [1, 6], // bảng quà ván này: số người hiện
   tourSignupSeconds: [15, 180], // giải đấu: số giây cày điểm chọn người
   tourBreakSeconds: [6, 60], // giải đấu: số giây xem sơ đồ nhánh giữa các trận
   lobbySeconds: [5, 300],
@@ -28,7 +30,7 @@ const NUMBERS = {
   logoSize: [50, 250],
 };
 const { setSquareNumbers } = require('./square-numbers');
-const BOOLS = ['castOn', 'variety', 'farmOn', 'giftPoints', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showSign', 'showCellLabels', 'squareNumbers', 'handOn', 'boardDrift', 'boardAnim', 'tutorialOn', 'themeAuto', 'celebrateOn', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
+const BOOLS = ['castOn', 'variety', 'farmOn', 'giftPoints', 'giftBoardsOn', 'winnerStays', 'hostCanPlay', 'autoNextGame', 'showSign', 'showCellLabels', 'squareNumbers', 'handOn', 'boardDrift', 'boardAnim', 'tutorialOn', 'themeAuto', 'celebrateOn', 'logoOn', 'logoBold', 'logoItalic', 'logoFrame'];
 const LOGO_FONTS = ['default', 'arial', 'segoe', 'tahoma', 'trebuchet', 'verdana', 'georgia', 'times', 'palatino', 'impact', 'comic', 'courier'];
 const TEXTS = { logoName: 40, logoSub: 40 }; // chữ tự gõ: tối đa bấy nhiêu ký tự
 

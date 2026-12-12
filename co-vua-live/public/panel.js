@@ -65,6 +65,7 @@ $('btnAddTime').onclick = () => cmd('addTime', { seconds: 15 });
 $('btnForfeitX').onclick = () => confirm('Xử thua người chơi TRẮNG ?') && cmd('forfeit', { mark: 'X' });
 $('btnForfeitO').onclick = () => confirm('Xử thua người chơi ĐEN ?') && cmd('forfeit', { mark: 'O' });
 $('btnReset').onclick = () => confirm('Bắt đầu lại từ đầu (xoá ván đang chơi)?') && cmd('reset');
+$('btnGiftTopReset').onclick = () => confirm('Xóa hết bảng TOP TẶNG QUÀ (không lấy lại được)?') && cmd('giftTopReset');
 // GIẢI ĐẤU (server: src/tournament.js)
 $('btnTour').onclick = () => {
   const n = Number($('tourSize').value);

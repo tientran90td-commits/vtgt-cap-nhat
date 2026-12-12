@@ -162,6 +162,8 @@ class Match {
     this.farmRound = farm;
     if (farm) this.interaction.resetPoints();
     this.interaction.frozen = false;
+    const banked = this.interaction.releaseBank(); // quà tặng trong ván vừa rồi: giờ mới cộng điểm chọn người
+    if (banked.length) this.feed(`🎁 Đã cộng điểm quà tặng trong ván vừa rồi: ${banked.slice(0, 4).map((b) => b.name).join(', ')}${banked.length > 4 ? '…' : ''}`, 'gift');
     this.phase = 'lobby';
     this.players = { X: null, O: null };
     this.game.reset();

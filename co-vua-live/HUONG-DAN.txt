@@ -377,3 +377,10 @@ LOGO TEN KENH (MOI)
    - Mac dinh dung bo quan "Celtic" (tac gia Maurizio Monge, giay phep MIT).
    - Doi bo quan o Bang dieu khien, muc "Bo quan co": Celtic / Co dien (Merida, GPL v2+) / Kieu cu.
    - Giay phep tung bo: public/pieces/<ten bo>/GIAY-PHEP.txt
+
+22) BANG QUA (duoi bang canh gioi, cot phai - tranh vung binh luan TikTok ben trai)
+   - TOP TANG QUA: tong kim cuong moi nguoi da tang, NHO MAI (luu data/top-qua.json, cap nhat app van giu).
+   - QUA VAN NAY: ai tang qua tu luc tung dong xu toi het van hien len; van moi thi lam lai.
+   - Qua tang TRONG VAN: diem chon nguoi duoc giu lai, het van (bat dau cay diem) moi cong -> van duoc tinh khi chon nguoi van sau.
+   - Bang dieu khien: bat/tat 2 bang, so nguoi moi bang, nut "Xoa bang top tang qua".
+   - Bo tick "Qua tang duoc cong diem" thi qua chi de cam on, khong anh huong ai duoc chon (2 bang van hien).

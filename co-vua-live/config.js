@@ -44,6 +44,9 @@ module.exports = {
   farmSeconds: 60, // độ dài khoảng cày điểm
   tourSignupSeconds: 60, // GIẢI ĐẤU: số giây cày điểm để chọn người vào giải (mở giải ở bảng điều khiển, chọn 4/6/8 người)
   tourBreakSeconds: 12, // GIẢI ĐẤU: số giây hiện sơ đồ nhánh giữa các trận
+  giftBoardsOn: true, // hiện 2 bảng quà dưới bảng cảnh giới: TOP TẶNG QUÀ (nhớ mãi, data/top-qua.json) + QUÀ VÁN NÀY (public/gift-boards.js)
+  giftTopRows: 3, // số người trên bảng top tặng quà
+  giftRoundRows: 3, // số người trên bảng quà ván này
   giftPoints: true, // true = quà tặng được cộng điểm tương tác. false = quà chỉ để cảm ơn, không ảnh hưởng ai được chọn
   themeAuto: true, // mỗi ván đổi màu phòng + bàn cờ (chỉ 4 màu bàn thông dụng), tóc/áo 2 nhân vật (chống nhàm chán)
   // ===== LOGO TÊN KÊNH trên màn hình LIVE (đổi trong bảng điều khiển, không cần sửa file) =====
