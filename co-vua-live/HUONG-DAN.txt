@@ -402,3 +402,15 @@ LOGO TEN KENH (MOI)
    - Hien o: the 2 nguoi choi (het van hien Elo cong/tru), tung nguoi trong bang canh gioi, lenh !diem, dong bao Elo sau moi van.
    - Luu trong data/thanh-tich.json. Tat o bang dieu khien: "Hien chuoi thang, ky luc va diem Elo".
    - Code: src/stats.js (updateElo, ELO_START, ELO_NEW_GAMES), public/records.js, records.css.
+
+25) CHONG GIAN LAN (chi chu phong thay, KHONG hien tren LIVE)
+   - Bang dieu khien -> muc "Chong gian lan": o bat/tat. Bat thi Stockfish 19 (ban nhe, chay ngay tren may, khong can mang)
+     cham tung nuoc nguoi choi di.
+   - Moi nguoi trong van: % nuoc kho di dung nhu may, do chinh xac (cong thuc Lichess), nhip go, so voi Elo cua chinh ho,
+     so voi cac van truoc -> DIEM NGHI NGO 0-100 (xanh < 40, vang 40-69, do >= 70). Can it nhat 8 nuoc "co suy nghi"
+     (bo 5 nuoc khai cuoc, nuoc bat buoc, nuoc de, the co da ro thang thua).
+   - Diem >= 70: hien canh bao do + ly do, ghi vao "Nguoi tung bi danh dau". Bao ca NGHI CO TINH THUA de tut Elo
+     (3 van thua di rat au / bo cuoc som trong 8 van gan nhat).
+   - Game KHONG tu phat ai: nguoi gioi that cung co the diem cao. Ban xem roi tu quyet (cam, xu thua, nhac nho).
+   - Lich su: data/fair-play.json. Code: src/fairplay/ (engine.js, index.js), public/fairplay-panel.js.
+     Stockfish: vendor/stockfish (GPL v3, xem GHI-CHU.txt trong do).

@@ -201,6 +201,18 @@
         </div>
       </div>
 
+      <div class="card" id="fairCard">
+        <h2>🛡 Chống gian lận <small class="muted">chỉ bạn thấy, không hiện trên LIVE</small></h2>
+        <label class="chk"><input type="checkbox" id="fairOn"> Bật chống gian lận (Stockfish chấm từng nước người chơi đi)</label>
+        <div id="fairState" class="hint tiny"></div>
+        <div id="fairAlert" class="fair-alert hidden"></div>
+        <table class="fair-tbl" id="fairTbl"><thead><tr><th>Người chơi</th><th>Nước</th><th>Trùng máy</th><th>Chính xác</th><th>Nhịp gõ</th><th>Điểm</th></tr></thead><tbody></tbody></table>
+        <div id="fairWhy" class="hint tiny"></div>
+        <h3 class="fair-h3">Người từng bị đánh dấu</h3>
+        <div id="fairList" class="fair-list"></div>
+        <div class="btnrow"><button type="button" id="fairClearAll" class="danger">Xóa hết lịch sử chống gian lận</button></div>
+        <p class="hint tiny">Điểm nghi ngờ 0-100 gộp: % nước khó trùng nước máy, độ chính xác so với Elo của người đó, nhịp gõ đều bất thường, chính xác vọt lên so với các ván trước. Cần ít nhất 8 nước "có suy nghĩ" mới chấm (bỏ 5 nước khai cuộc, nước bắt buộc, nước dễ). Người giỏi thật cũng có thể bị điểm cao: game <b>không tự phạt ai</b>, bạn xem rồi tự quyết định. Có báo cả <b>nghi cố tình thua</b> để tụt Elo.</p>
+      </div>
       <div class="card" id="updCard">
         <h2>⬆️ Cập nhật phần mềm <small id="updVer" class="ok"></small></h2>
         <p class="hint tiny" id="updMsg">Bấm "Kiểm tra" để xem có bản mới trên GitHub không. Cài đặt, thống kê và ID TikTok của bạn được giữ nguyên.</p>
@@ -335,6 +347,7 @@
   <script type="module" src="panel.js"></script>
   <script type="module" src="update-panel.js"></script>
   <script type="module" src="announce-panel.js"></script>
+  <script type="module" src="fairplay-panel.js"></script>
   <script type="module" src="applink-panel.js"></script>
 </body>
 </html>

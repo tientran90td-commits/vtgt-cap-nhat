@@ -170,6 +170,7 @@ class Match {
     this.phase = 'lobby';
     this.players = { X: null, O: null };
     this.game.reset();
+    this.gameSeq = (this.gameSeq || 0) + 1; // số thứ tự ván (chống gian lận biết ván mới)
     this.result = null;
     this.coin = null;
     this.waiting = false;
@@ -360,6 +361,7 @@ class Match {
     this.phase = 'lobby';
     this.players = { X: null, O: null };
     this.game.reset();
+    this.gameSeq = (this.gameSeq || 0) + 1; // số thứ tự ván (chống gian lận biết ván mới)
     this.result = null;
     this.coin = null;
     this.waiting = false;
@@ -436,6 +438,7 @@ class Match {
 
     this.gameNo += 1;
     this.game.reset();
+    this.gameSeq = (this.gameSeq || 0) + 1; // số thứ tự ván (chống gian lận biết ván mới)
     this.result = null;
     // CHƯA chia X/O: kết quả đồng xu được bốc ngẫu nhiên ở drawCoin() sau khi đồng xu đã bay một lúc
     this.players = { X: null, O: null };
@@ -661,8 +664,17 @@ class Match {
 
   tryMove(mark, move, now) {
     const player = this.players[mark];
+    const fenBefore = this.game.chess.fen(); // cho máy chấm chống gian lận (src/fairplay)
+    const legal = this.onMovePlayed ? this.game.legalMoves().length : 0;
     const r = this.game.play(move);
     if (!r.ok) return;
+    if (this.onMovePlayed) {
+      try {
+        this.onMovePlayed({ seq: this.gameSeq || 0, mark, user: player, fenBefore, fenAfter: this.game.chess.fen(), uci: r.move.from + r.move.to + (r.move.promo || ''), legal, ms: Math.max(0, now - (this.turnStartedAt || now)), ply: this.game.moves.length, elo: this.stats.eloOf ? this.stats.eloOf(player.id) : 1200 });
+      } catch (e) {
+        /* máy chấm lỗi không được làm hỏng ván */
+      }
+    }
     this.timeouts[mark] = 0;
     this.sel.X = null;
     this.sel.O = null;
@@ -774,6 +786,13 @@ class Match {
 
   // ---------- kết thúc ván ----------
   finishCommon(now) {
+    if (this.onGameOver && this.result && this.phase === 'playing') {
+      try {
+        this.onGameOver({ seq: this.gameSeq || 0, result: this.result.winner || 'draw', reason: this.result.text || '' });
+      } catch (e) {
+        /* bỏ qua */
+      }
+    }
     this.phase = 'finished';
     this.phaseStartedAt = now;
     let secs = this.cfg.resultSeconds;

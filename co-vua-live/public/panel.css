@@ -89,3 +89,20 @@ label input[type=number], label select { margin-top: 3px; }
 
 .tourbox { margin-top: 10px; padding: 10px; border: 1px solid #ffd54a55; border-radius: 10px; background: #ffd54a11; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tourbox #tourInfo { flex-basis: 100%; }
+
+/* MỤC CHỐNG GIAN LẬN (fairplay-panel.js) */
+.fair-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; table-layout: auto; }
+.fair-tbl th, .fair-tbl td { padding: 4px 4px; border-bottom: 1px solid #2c3450; text-align: left; white-space: nowrap; }
+.fair-tbl th { color: #97a0b8; font-weight: 600; font-size: 12px; }
+.fair-score { display: inline-block; min-width: 34px; text-align: center; padding: 1px 6px; border-radius: 99px; font-weight: 700; }
+.fair-score.ok { background: #14452f; color: #7dffc0; }
+.fair-score.mid { background: #4a3a14; color: #ffd37a; }
+.fair-score.hi { background: #5a1d27; color: #ff9aa6; }
+.fair-score.na { background: #262d44; color: #9aa0b8; font-weight: 500; }
+.fair-alert { margin-top: 8px; padding: 8px 10px; border-radius: 9px; background: #4a1d27; border: 1px solid #a3374a; color: #ffd0d6; font-size: 13px; }
+.fair-h3 { font-size: 13px; margin: 12px 0 4px; color: #cfd5e6; }
+.fair-list { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.fair-list .row { display: flex; gap: 8px; align-items: center; background: #11141d; border-radius: 8px; padding: 5px 8px; }
+.fair-list .row span { flex: 1; }
+.fair-list button { padding: 2px 8px; font-size: 12px; }
+#fairWhy { margin-top: 6px; }

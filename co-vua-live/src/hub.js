@@ -9,6 +9,7 @@ const path = require('path');
 const { Interaction } = require('./interaction');
 const { Stats } = require('./stats');
 const { GiftBoard } = require('./gift-board'); // bảng top tặng quà + quà ván này
+const { FairPlay } = require('./fairplay'); // chống gian lận (chỉ báo riêng cho chủ phòng)
 const { Match } = require('./match');
 const { Namer } = require('./names');
 const { Commentator } = require('./commentator');
@@ -25,6 +26,7 @@ class Hub {
     this.interaction = new Interaction(cfg.points);
     this.stats = new Stats(path.join(dataDir, 'thanh-tich.json'));
     this.gifts = new GiftBoard(path.join(dataDir, 'top-qua.json'));
+    this.fair = new FairPlay(dataDir, (t) => console.log(t));
     this.namer = new Namer(path.join(dataDir, 'cach-doc-ten.json'));
     this.script = new Script(path.join(dataDir, 'thoai.json'));
     this.commentator = new Commentator(cfg, this.namer, this.script);
@@ -35,6 +37,9 @@ class Hub {
       this.promo = { id: now, kind, text, until: now + 11000 };
     };
     this.match.applySettings();
+    this.match.onMovePlayed = (e) => this.fair.onMove(e);
+    this.match.onGameOver = (e) => this.fair.endGame(e);
+    this.fair.setOn(this.cfg.antiCheatOn !== false);
     this.chatLog = [];
     this.chatSeq = 0;
     this.notice = null; // thông báo cho bảng điều khiển
@@ -212,6 +217,9 @@ class Hub {
         if (msg.key === '*') this.script.resetAll();
         else this.script.reset(String(msg.key));
         return done({ ok: true });
+      case 'fairClear':
+        this.fair.clear(msg.id ? String(msg.id) : null);
+        return done({ ok: true });
       case 'giftTopReset':
         this.gifts.reset();
         this.notice = { id: Date.now(), text: 'Đã xóa bảng top tặng quà.', kind: 'info' };
@@ -285,6 +293,7 @@ class Hub {
 
   tick(now = Date.now()) {
     this.match.tick(now);
+    this.fair.setOn(this.cfg.antiCheatOn !== false); // nút bật/tắt chống gian lận
     // bảng "quà ván này": bắt đầu ghi từ lúc tung đồng xu / vào đánh, thôi ghi khi hết ván
     const ph = this.match.phase;
     if ((ph === 'coin' || ph === 'playing') && !this.gifts.roundOn) this.gifts.startRound();
@@ -317,6 +326,7 @@ class Hub {
     s.recent = this.chatLog;
     s.demo = !!this.cfg.demo; // đang chạy chế độ thử (khán giả ảo)
     s.crowd = this.crowd(now);
+    s.fairplay = this.fair.view(); // chỉ bảng điều khiển hiện (màn hình LIVE bỏ qua)
     s.gifts = this.cfg.giftBoardsOn === false ? null : this.gifts.view(Number(this.cfg.giftTopN) || 5, Number(this.cfg.giftRoundN) || 5);
     s.giftSpot = this.giftSpot && now < this.giftSpot.until && !this.match.seated(this.giftSpot.userId) ? this.giftSpot : null;
     s.notice = this.notice;

@@ -1,0 +1,4 @@
+Stockfish 19 (ban nhe, 1 luong) - may choi co manh nhat, ma nguon mo, giay phep GNU GPL v3 (xem GIAY-PHEP-GPL3.txt).
+Ma nguon: https://github.com/official-stockfish/Stockfish  -  ban chay bang JavaScript/WebAssembly: https://github.com/nmrugg/stockfish.js
+(goi npm "stockfish" 19.0.2, file bin/stockfish-19-lite-single.js + .wasm).
+Game chi chay Stockfish nhu 1 chuong trinh rieng (src/fairplay/engine.js) de cham nuoc di cho tinh nang chong gian lan.
