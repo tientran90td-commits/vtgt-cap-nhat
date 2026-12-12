@@ -393,8 +393,12 @@ LOGO TEN KENH (MOI)
    - Tat muc nay + dang bat cay diem: het tran, ai cay diem len top 1-2 la duoc len ban, KE CA nguoi vua danh xong.
    - Bat muc nay (hoac khong cay diem): nhu cu, nguoi vua danh nhuong luot.
 
-24) CHUOI THANG + TY LE THANG
-   - Moi nguoi: chuoi thang hien tai (thang lien tiep cac van minh danh, thua/hoa la ve 0), ky luc chuoi thang, ty le thang
-     (chi tinh van da co ket qua). Luu trong data/thanh-tich.json.
-   - Hien o: the 2 nguoi choi (dong nho duoi ten), tung nguoi trong bang canh gioi, lenh !diem.
-   - Tat o bang dieu khien: "Hien chuoi thang, ky luc va ty le thang". Code: public/records.js, records.css; src/stats.js (record).
+24) CHUOI THANG + KY LUC + DIEM ELO
+   - Moi nguoi: chuoi thang hien tai (thang lien tiep cac van minh danh, thua/hoa la ve 0), ky luc chuoi thang, diem Elo.
+   - Elo (nhu co vua quoc te): ai cung bat dau 1200. Thang nguoi manh hon duoc cong nhieu, thang nguoi yeu hon cong it;
+     thua thi nguoc lai; hoa voi nguoi manh hon duoc cong chut it.
+     5 van dau bien dong rat manh (ngang suc: thang/thua +-100) de mau ve dung thuc luc; van 6-15 khoang +-20; sau do +-12.
+     Moi nguoi dung muc bien dong cua minh: nguoi choi lau gap nguoi moi khong bi tru ca tram diem.
+   - Hien o: the 2 nguoi choi (het van hien Elo cong/tru), tung nguoi trong bang canh gioi, lenh !diem, dong bao Elo sau moi van.
+   - Luu trong data/thanh-tich.json. Tat o bang dieu khien: "Hien chuoi thang, ky luc va diem Elo".
+   - Code: src/stats.js (updateElo, ELO_START, ELO_NEW_GAMES), public/records.js, records.css.

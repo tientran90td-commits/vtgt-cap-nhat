@@ -594,7 +594,7 @@ class Match {
       else text += ` • đang trong top ${need} được chọn đấu!`;
     }
     const rec = this.stats.record && this.stats.record(user.id);
-    if (rec) text += ` • 🔥 chuỗi thắng ${rec.streak} (kỷ lục ${rec.best}) • tỷ lệ thắng ${rec.rate}% (${rec.w}/${rec.g} ván)`;
+    if (rec) text += ` • 🔥 chuỗi thắng ${rec.streak} (kỷ lục ${rec.best}) • Elo ${rec.elo} (${rec.w}/${rec.g} ván thắng)`;
     this.softNote(`rank:${user.id}`, text, 12000, 'info');
   }
 
@@ -797,6 +797,9 @@ class Match {
     const beforeL = this.rankOf(loser);
     this.stats.recordWin(winner);
     this.stats.breakStreak(loser);
+    const elo = this.stats.updateElo(winner, loser, 1);
+    result.elo = { [winner.id]: elo.a, [loser.id]: elo.b };
+    if (this.cfg.showRecords !== false) this.feed(`📈 Elo: ${winner.name} ${elo.a[1]} (+${elo.a[1] - elo.a[0]}) • ${loser.name} ${elo.b[1]} (${elo.b[1] - elo.b[0]})`, 'info');
     // thắng: +1 điểm đạo hạnh; vừa lên cảnh giới mới thì tặng thêm điểm bảo hộ
     let pw = before.pts + 1;
     if (rankInfo(pw, steps).tier > before.tier) pw += Math.max(0, Math.floor(Number(this.cfg.rankPromoBonus) || 0));
@@ -926,6 +929,10 @@ class Match {
     this.excludeNext = new Set([this.players.X.id, this.players.O.id]);
     this.stats.breakStreak(this.players.X);
     this.stats.breakStreak(this.players.O);
+    const elo = this.stats.updateElo(this.players.X, this.players.O, 0.5);
+    this.result.elo = { [this.players.X.id]: elo.a, [this.players.O.id]: elo.b };
+    const sg = (d) => (d >= 0 ? '+' + d : String(d));
+    if (this.cfg.showRecords !== false) this.feed(`📈 Elo: ${this.players.X.name} ${elo.a[1]} (${sg(elo.a[1] - elo.a[0])}) • ${this.players.O.name} ${elo.b[1]} (${sg(elo.b[1] - elo.b[0])})`, 'info');
     this.feed(this.result.text, 'win');
     this.voice.draw(now);
     if (this.tour) this.tourResult(null, now);

@@ -6,6 +6,9 @@
 const fs = require('fs');
 const path = require('path');
 
+const ELO_START = 1200; // điểm Elo ban đầu của mọi người
+const ELO_NEW_GAMES = 5; // số ván đầu biến động mạnh (±100)
+
 class Stats {
   constructor(file) {
     this.file = file;
@@ -64,13 +67,43 @@ class Stats {
     this.save();
   }
 
-  /** Thành tích để hiện: { w: số ván thắng, g: số ván đã đánh, rate: % thắng, streak: chuỗi hiện tại, best: kỷ lục }. */
+  /**
+   * ĐIỂM ELO (như cờ vua quốc tế): ai cũng bắt đầu 1200. Sau mỗi ván: điểm mới = điểm cũ + K x (kết quả - kết quả dự đoán),
+   * kết quả 1 = thắng, 0.5 = hòa, 0 = thua; dự đoán = 1 / (1 + 10^((Elo đối thủ - Elo mình) / 400)).
+   * Hệ số K theo số ván ĐÃ ĐÁNH XONG của từng người (mỗi người dùng K của mình):
+   *   5 ván đầu K = 200 (gặp người ngang sức: thắng/thua ±100) -> người mới mau về đúng thực lực;
+   *   ván 6-15 K = 40 (±20); sau đó K = 24 (±12).
+   * scoreA = kết quả của người a. Trả về { a: [Elo cũ, Elo mới], b: [...] }.
+   */
+  updateElo(a, b, scoreA) {
+    const ea = this.entry(a);
+    const eb = this.entry(b);
+    const ra = ea.elo != null ? ea.elo : ELO_START;
+    const rb = eb.elo != null ? eb.elo : ELO_START;
+    const expA = 1 / (1 + Math.pow(10, (rb - ra) / 400));
+    const k = (e) => ((e.done || 0) <= ELO_NEW_GAMES ? 200 : (e.done || 0) <= 15 ? 40 : 24);
+    const na = Math.max(100, Math.round(ra + k(ea) * (scoreA - expA)));
+    const nb = Math.max(100, Math.round(rb + k(eb) * (1 - scoreA - (1 - expA))));
+    ea.elo = na;
+    eb.elo = nb;
+    this.rev++;
+    this.save();
+    return { a: [ra, na], b: [rb, nb] };
+  }
+
+  eloOf(id) {
+    const e = this.data[id];
+    return e && e.elo != null ? e.elo : ELO_START;
+  }
+
+  /** Thành tích để hiện: { w: số ván thắng, g: số ván đã đánh xong, streak: chuỗi hiện tại, best: kỷ lục, elo: điểm Elo }. */
   record(id) {
     const e = this.data[id];
     if (!e || !e.games) return null;
     const g = Math.max(e.done != null ? e.done : e.games, e.wins || 0);
-    if (!g) return { w: 0, g: 0, rate: 0, streak: 0, best: 0 };
-    return { w: e.wins || 0, g, rate: Math.round(((e.wins || 0) / g) * 100), streak: e.streak || 0, best: e.best || 0 };
+    const elo = e.elo != null ? e.elo : ELO_START;
+    if (!g) return { w: 0, g: 0, streak: 0, best: 0, elo };
+    return { w: e.wins || 0, g, streak: e.streak || 0, best: e.best || 0, elo };
   }
 
   winsOf(id) {
