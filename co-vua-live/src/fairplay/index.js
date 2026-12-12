@@ -229,7 +229,10 @@ class FairPlay {
       const p = this.cur.players[mark];
       if (!p) continue;
       const st = this.stats(this.cur.moves[mark], p);
-      out[mark] = { id: p.id, acc: st.acc, n: st.n };
+      const ms = this.cur.moves[mark];
+      // thế cờ đã rõ thắng thua hết (đang thắng/thua đậm): nhãn trên LIVE tính trên mọi nước đã chấm
+      const acc = st.acc != null ? st.acc : ms.length ? Math.round(ms.reduce((a, m) => a + m.acc, 0) / ms.length) : null;
+      out[mark] = { id: p.id, acc, n: st.n };
     }
     return out;
   }

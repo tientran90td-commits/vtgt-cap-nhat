@@ -416,3 +416,9 @@ LOGO TEN KENH (MOI)
      "Hien 🛡 Chinh xac ..% duoi ten 2 nguoi dang choi" trong muc Chong gian lan.
    - Lich su: data/fair-play.json. Code: src/fairplay/ (engine.js, index.js), public/fairplay-panel.js.
      Stockfish: vendor/stockfish (GPL v3, xem GHI-CHU.txt trong do).
+
+26) THE TEN 2 NGUOI CHOI (kieu Chess.com)
+   - Ten + Elo trong ngoac: "An (1300)". Het van: "(1300 +100)" xanh / do.
+   - Dong duoi ten: cac quan da an duoc + chenh lech quan (vd ♟♟♞ +5), chua an gi thi ghi "Cam quan TRANG/DEN".
+   - Hang nhan: "Van dau tien" / "🔥 Chuoi thang 3", "🛡 Do chinh xac 85%" (may cham chong gian lan; "🛡 May dang cham nuoc di" khi chua du nuoc).
+   - Code: public/records.js (setCardElo, capturedLine, setCardRecord, setCardFair), public/records.css.
