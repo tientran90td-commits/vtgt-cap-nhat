@@ -1,0 +1,305 @@
+{
+ "giong": [],
+ "cuoi": [
+  {
+   "file": "cuoi-nu-01",
+   "src": "f2436_0_laughter.wav",
+   "laugh": 0.551,
+   "speech": 0.038,
+   "f0": 335.1,
+   "f0_90": 407.9,
+   "snr": 60.3,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-02",
+   "src": "f0292_0_laughter.wav",
+   "laugh": 0.569,
+   "speech": 0.078,
+   "f0": 314.5,
+   "f0_90": 490.7,
+   "snr": 46.0,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-03",
+   "src": "f0743_0_laughter.wav",
+   "laugh": 0.502,
+   "speech": 0.013,
+   "f0": 285.1,
+   "f0_90": 368.0,
+   "snr": 63.9,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-04",
+   "src": "f0194_0_laughter.wav",
+   "laugh": 0.492,
+   "speech": 0.029,
+   "f0": 199.8,
+   "f0_90": 242.5,
+   "snr": 60.1,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-05",
+   "src": "f0510_0_laughter.wav",
+   "laugh": 0.462,
+   "speech": 0.018,
+   "f0": 0.0,
+   "f0_90": 0.0,
+   "snr": 60.4,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-06",
+   "src": "f1154_0_laughter.wav",
+   "laugh": 0.604,
+   "speech": 0.189,
+   "f0": 365.5,
+   "f0_90": 491.2,
+   "snr": 78.4,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-07",
+   "src": "f0177_0_laughter.wav",
+   "laugh": 0.433,
+   "speech": 0.037,
+   "f0": 325.6,
+   "f0_90": 756.7,
+   "snr": 88.0,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-08",
+   "src": "f1254_0_laughter.wav",
+   "laugh": 0.395,
+   "speech": 0.018,
+   "f0": 390.6,
+   "f0_90": 469.3,
+   "snr": 85.4,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-09",
+   "src": "f0739_0_laughter.wav",
+   "laugh": 0.465,
+   "speech": 0.094,
+   "f0": 365.5,
+   "f0_90": 394.0,
+   "snr": 75.5,
+   "sec": 2.39
+  },
+  {
+   "file": "cuoi-nu-10",
+   "src": "f0991_0_laughter.wav",
+   "laugh": 0.385,
+   "speech": 0.019,
+   "f0": 854.3,
+   "f0_90": 864.2,
+   "snr": 42.6,
+   "sec": 2.23
+  },
+  {
+   "file": "cuoi-nu-11",
+   "src": "f0298_0_laughter.wav",
+   "laugh": 0.359,
+   "speech": 0.008,
+   "f0": 859.2,
+   "f0_90": 879.3,
+   "snr": 76.9,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-12",
+   "src": "f1470_0_laughter.wav",
+   "laugh": 0.361,
+   "speech": 0.026,
+   "f0": 778.9,
+   "f0_90": 854.3,
+   "snr": 58.4,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-13",
+   "src": "f0969_0_laughter.wav",
+   "laugh": 0.537,
+   "speech": 0.206,
+   "f0": 519.8,
+   "f0_90": 647.4,
+   "snr": 62.0,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-14",
+   "src": "f1392_0_laughter.wav",
+   "laugh": 0.377,
+   "speech": 0.057,
+   "f0": 320.9,
+   "f0_90": 835.3,
+   "snr": 42.1,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-15",
+   "src": "f2155_0_laughter.wav",
+   "laugh": 0.398,
+   "speech": 0.081,
+   "f0": 380.5,
+   "f0_90": 461.3,
+   "snr": 54.2,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-16",
+   "src": "f1813_0_laughter.wav",
+   "laugh": 0.326,
+   "speech": 0.009,
+   "f0": 404.3,
+   "f0_90": 593.7,
+   "snr": 66.7,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-17",
+   "src": "f1562_0_laughter.wav",
+   "laugh": 0.346,
+   "speech": 0.033,
+   "f0": 341.0,
+   "f0_90": 708.9,
+   "snr": 66.8,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-18",
+   "src": "f0332_0_laughter.wav",
+   "laugh": 0.347,
+   "speech": 0.037,
+   "f0": 387.2,
+   "f0_90": 550.8,
+   "snr": 68.7,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-19",
+   "src": "f2106_0_laughter.wav",
+   "laugh": 0.413,
+   "speech": 0.108,
+   "f0": 212.3,
+   "f0_90": 276.3,
+   "snr": 48.7,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-20",
+   "src": "f3126_0_laughter.wav",
+   "laugh": 0.306,
+   "speech": 0.007,
+   "f0": 790.2,
+   "f0_90": 839.6,
+   "snr": 68.0,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-21",
+   "src": "f2376_0_laughter.wav",
+   "laugh": 0.308,
+   "speech": 0.012,
+   "f0": 423.5,
+   "f0_90": 516.8,
+   "snr": 66.5,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-22",
+   "src": "f1414_0_laughter.wav",
+   "laugh": 0.314,
+   "speech": 0.021,
+   "f0": 316.3,
+   "f0_90": 411.7,
+   "snr": 83.7,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-23",
+   "src": "f0004_0_laughter.wav",
+   "laugh": 0.33,
+   "speech": 0.041,
+   "f0": 357.1,
+   "f0_90": 412.4,
+   "snr": 86.6,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-24",
+   "src": "f3019_0_laughter.wav",
+   "laugh": 0.322,
+   "speech": 0.042,
+   "f0": 275.4,
+   "f0_90": 752.8,
+   "snr": 87.3,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-25",
+   "src": "f0756_0_laughter.wav",
+   "laugh": 0.311,
+   "speech": 0.045,
+   "f0": 566.9,
+   "f0_90": 640.0,
+   "snr": 58.6,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-26",
+   "src": "f1654_0_laughter.wav",
+   "laugh": 0.286,
+   "speech": 0.02,
+   "f0": 0.0,
+   "f0_90": 0.0,
+   "snr": 67.8,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-27",
+   "src": "f1939_0_laughter.wav",
+   "laugh": 0.337,
+   "speech": 0.074,
+   "f0": 442.2,
+   "f0_90": 632.6,
+   "snr": 47.3,
+   "sec": 3.2
+  },
+  {
+   "file": "cuoi-nu-28",
+   "src": "f0461_0_laughter.wav",
+   "laugh": 0.286,
+   "speech": 0.027,
+   "f0": 291.8,
+   "f0_90": 337.1,
+   "snr": 63.5,
+   "sec": 2.9
+  },
+  {
+   "file": "cuoi-nu-29",
+   "src": "f2497_0_laughter.wav",
+   "laugh": 0.321,
+   "speech": 0.072,
+   "f0": 410.2,
+   "f0_90": 720.9,
+   "snr": 60.1,
+   "sec": 2.22
+  },
+  {
+   "file": "cuoi-nu-30",
+   "src": "f1220_0_laughter.wav",
+   "laugh": 0.319,
+   "speech": 0.079,
+   "f0": 266.0,
+   "f0_90": 783.4,
+   "snr": 45.8,
+   "sec": 3.2
+  }
+ ]
+}
