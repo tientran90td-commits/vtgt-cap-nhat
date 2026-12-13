@@ -455,6 +455,7 @@ class McAo {
     if (this.ai.ready()) {
       const q =
         `Bình luận 1 câu thật ngắn (dưới 25 chữ) như bình luận viên bóng đá về nước vừa đi: ${m.name} (bên ${m.color}) đi ${m.move}. ` +
+        'Giữ NGUYÊN cách ghi nước đi như trên (số ô của bàn cờ), không đổi sang kiểu e4 / f3. ' +
         'Dùng từ sống động hợp với loại nước đi (vd nước hay: "quá cao tay", "đọc cờ sâu"; nước hớ: "toang rồi", "tặng quà cho đối thủ"), gọi tên hoặc bên trắng/đen. ' +
         `Máy chấm: đây là ${label}${m.best && m.kind !== 'hay' ? `, nước tốt hơn là ${m.best}` : ''}. Hiện tại ${this.banCo.standing(names)}.`;
       this.ask([{ role: 'user', content: q }], { prio: 2, kind: 'comment', maxTokens: 120 });

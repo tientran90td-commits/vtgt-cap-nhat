@@ -507,3 +507,5 @@ LOGO TEN KENH (MOI)
      * Hoi cach choi ("lam sao de vao choi", "len ban kieu gi", "di quan sao", "diem tinh the nao", "bao gio den luot"...)
        -> MC tra loi DUNG co che game theo cai dat hien tai (vd che do cay diem: het van co 60 giay, binh luan / tha tim / chia se
        len TOP diem la duoc choi), kem tinh hinh luc do (dang danh thi doi het van...). Chua co khoa AI: tra loi cau mau dung co che.
+   - Ban 64: MC doc nuoc di theo SO O tren ban co (vd "ma 63 46", "tuong 52 an 34") thay vi "ma f3",
+     khi ban co dang bat danh so o (mac dinh). Tat danh so o thi doc kieu cu (e4, f3).

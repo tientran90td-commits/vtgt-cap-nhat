@@ -11,6 +11,7 @@
  */
 const { Chess } = require('chess.js');
 const { Engine } = require('../fairplay/engine');
+const sqn = require('../square-numbers');
 
 const PIECE = { p: 'tốt', n: 'mã', b: 'tượng', r: 'xe', q: 'hậu', k: 'vua' };
 
@@ -29,7 +30,10 @@ function sayMove(m) {
   if (!m) return '';
   if (m.san === 'O-O') return 'nhập thành ngắn';
   if (m.san === 'O-O-O') return 'nhập thành dài';
-  let t = `${PIECE[m.piece] || ''} ${m.captured ? 'ăn ' : ''}${m.to}`;
+  // bàn đang dùng số ô (1..64): đọc như người chơi gõ, vd "mã 63 46"; không thì "mã f3"
+  let t = sqn.getSquareNumbers()
+    ? `${PIECE[m.piece] || ''} ${sqn.numberOfSquare(m.from)} ${m.captured ? 'ăn ' : ''}${sqn.numberOfSquare(m.to)}`
+    : `${PIECE[m.piece] || ''} ${m.captured ? 'ăn ' : ''}${m.to}`;
   if (m.promotion) t += ` phong ${PIECE[m.promotion]}`;
   if (m.san.includes('#')) t += ', chiếu hết';
   else if (m.san.includes('+')) t += ', chiếu';
