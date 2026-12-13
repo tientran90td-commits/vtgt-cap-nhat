@@ -22,3 +22,17 @@ body.mcao-on #mcaoMid { position: absolute; z-index: 6; top: 0.25rem; right: 11.
 body.mcao-on #mcaoMid #giftTop, body.mcao-on #mcaoMid #giftRound { position: static; width: auto; margin: 0; right: auto; top: auto; bottom: auto; }
 /* màn ngang: nhân vật hẹp hơn */
 #stage[data-layout="landscape"] #mcAo { width: 26%; }
+
+/* ===== MÀN DỌC: nhân vật TO (40% bề ngang, cao hết khung cảnh), cột bảng ngay bên trái nhân vật ===== */
+#stage[data-layout="portrait"] #mcAo { width: 40%; top: 0; }
+#stage[data-layout="portrait"] .mcao-bubble { right: 4%; left: auto; bottom: 5%; max-width: 92%; min-width: 0; font-size: 0.8rem; border-radius: 0.9rem; }
+body.mcao-on #stage[data-layout="portrait"] #rightCol { right: calc(40% + 0.25rem); top: 0.25rem; bottom: 0.25rem !important; width: 10.4rem; gap: 0.2rem; overflow: hidden; }
+body.mcao-on #stage[data-layout="portrait"] #rightCol #giftTop,
+body.mcao-on #stage[data-layout="portrait"] #rightCol #giftRound { position: static; width: auto; margin: 0; right: auto; top: auto; bottom: auto; }
+/* bớt dòng cho vừa cột */
+body.mcao-on #stage[data-layout="portrait"] #rankBoardList li:nth-child(n+4) { display: none; }
+body.mcao-on #stage[data-layout="portrait"] #giftTopList li:nth-child(n+4) { display: none; }
+body.mcao-on #stage[data-layout="portrait"] #giftRoundList li:nth-child(n+3) { display: none; }
+/* "Cần biết" + logo ở phần bên trái còn lại */
+body.mcao-on #stage[data-layout="portrait"] #sign { max-width: calc(60% - 11.3rem); font-size: 0.8em; }
+body.mcao-on #stage[data-layout="portrait"] #logo { max-width: calc(60% - 11.3rem); bottom: 0.4rem; }

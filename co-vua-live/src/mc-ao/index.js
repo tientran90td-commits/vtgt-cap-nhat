@@ -46,6 +46,7 @@ const DEFAULTS = {
   idleSec: 60, // im lặng bao nhiêu giây thì tự bắt chuyện
   aiModel: 'gemini-3.8-flash',
   aiUrl: '', // địa chỉ API kiểu OpenAI của bên bán lại khóa; để trống = Google
+  modelPicked: false, // người dùng đã tự chọn nhân vật chưa (chưa: tự dùng nhân vật tự thêm, vd Noya, làm mặc định)
   laughDefault: 'tu-dong', // tiếng cười có sẵn khi chưa tự thu: tu-dong (giọng MC nữ -> cười nữ) | nu | tat
 };
 const BOOL_KEYS = ['on', 'readGame', 'oneVoice', 'oldVoice', 'chatOn', 'commentOn', 'greetOn', 'idleTalk'];
@@ -133,7 +134,10 @@ class McAo {
       if (p[k] !== undefined && Number.isFinite(Number(p[k]))) this.s[k] = Math.min(hi, Math.max(lo, Number(p[k])));
     if (['nguc', 'nua', 'toan'].includes(p.frame)) this.s.frame = p.frame;
     if (['tu-dong', 'nu', 'tat'].includes(p.laughDefault)) this.s.laughDefault = p.laughDefault;
-    if (typeof p.model === 'string' && p.model.length < 80) this.s.model = p.model;
+    if (typeof p.model === 'string' && p.model.length < 80) {
+      this.s.model = p.model;
+      this.s.modelPicked = true;
+    }
     const okVoice = (v) => typeof v === 'string' && (VOICES[v] || /^vn:.{1,60}$/.test(v));
     if (okVoice(p.voiceMc)) this.s.voiceMc = p.voiceMc;
     if (okVoice(p.voiceRef)) this.s.voiceRef = p.voiceRef;
@@ -404,6 +408,12 @@ class McAo {
     if (now - this.modelsAt > 15000) {
       this.models = listModels(path.join(__dirname, '..', '..', 'public', 'mc-ao', 'nhan-vat'), this.userDir);
       this.modelsAt = now;
+      // nhân vật mặc định: nhân vật tự thêm (vd Noya) nếu có, cho tới khi người dùng tự chọn nhân vật khác
+      const own = (this.models || []).find((x) => String(x.id).startsWith('nv:'));
+      if (own && !this.s.modelPicked && this.s.model !== own.id) {
+        this.s.model = own.id;
+        this.save();
+      }
     }
     return this.models;
   }

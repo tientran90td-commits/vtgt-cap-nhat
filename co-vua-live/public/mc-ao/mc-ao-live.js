@@ -50,44 +50,65 @@ export function setupMcAo({ sceneWrap, voice }) {
     });
   }
 
-  // Bố cục khi bật: QUÀ VÁN NÀY chuyển lên dưới TOP TẶNG QUÀ (cột giữa); tắt thì trả về chỗ cũ
+  // BỐ CỤC KHI BẬT MC ẢO
+  //  - màn dọc: nhân vật TO, chiếm 40% bên phải khung cảnh, cao hết khung; cột bảng (BẢNG CẢNH GIỚI + TOP TẶNG QUÀ + QUÀ VÁN NÀY)
+  //    dời sang ngay bên trái nhân vật; "Cần biết" + logo ở bên trái cùng (mc-ao.css)
+  //  - màn ngang: như cũ (QUÀ VÁN NÀY lên dưới TOP TẶNG QUÀ, nhân vật dưới BẢNG CẢNH GIỚI)
+  //  Tắt MC ảo: mọi bảng về chỗ cũ.
   let mid = null;
-  let giftRoundHome = null;
-  function arrange(onNow) {
+  let home = null; // chỗ cũ của TOP TẶNG QUÀ / QUÀ VÁN NÀY
+  let arranged = '';
+  const layoutNow = () => (document.getElementById('stage') || document.body).dataset.layout || 'portrait';
+  function restore() {
     const gt = document.getElementById('giftTop');
     const gr = document.getElementById('giftRound');
-    if (onNow) {
-      if (!mid) {
-        mid = document.createElement('div');
-        mid.id = 'mcaoMid';
-        sceneWrap.appendChild(mid);
-      }
-      if (gr && gr.parentNode !== mid) {
-        giftRoundHome = { parent: gr.parentNode, next: gr.nextSibling };
-        if (gt) mid.appendChild(gt);
-        mid.appendChild(gr);
-      }
-    } else if (mid) {
-      if (gt) sceneWrap.insertBefore(gt, mid);
-      if (gr && giftRoundHome) giftRoundHome.parent.insertBefore(gr, giftRoundHome.next);
+    if (home) {
+      if (gt && home.gt) home.gt.parent.insertBefore(gt, home.gt.next && home.gt.next.parentNode === home.gt.parent ? home.gt.next : null);
+      if (gr && home.gr) home.gr.parent.insertBefore(gr, home.gr.next && home.gr.next.parentNode === home.gr.parent ? home.gr.next : null);
+    }
+    if (mid) {
       mid.remove();
       mid = null;
     }
+  }
+  function arrange(onNow) {
+    const want = onNow ? layoutNow() : '';
+    if (want === arranged) return;
+    const gt = document.getElementById('giftTop');
+    const gr = document.getElementById('giftRound');
+    const rc = document.getElementById('rightCol');
+    if (!home && gt && gr) home = { gt: { parent: gt.parentNode, next: gt.nextSibling }, gr: { parent: gr.parentNode, next: gr.nextSibling } };
+    restore();
+    if (want === 'portrait' && rc) {
+      // cột bảng bên trái nhân vật: cảnh giới, top tặng quà, quà ván này
+      if (gt) rc.appendChild(gt);
+      if (gr) rc.appendChild(gr);
+    } else if (want) {
+      mid = document.createElement('div');
+      mid.id = 'mcaoMid';
+      sceneWrap.appendChild(mid);
+      if (gt) mid.appendChild(gt);
+      if (gr) mid.appendChild(gr);
+    }
+    arranged = want;
     window.dispatchEvent(new Event('resize')); // dời cảnh 3D (scene3d.js) + vẽ lại
   }
 
-  // đỉnh khung nhân vật = ngay dưới BẢNG CẢNH GIỚI (cột phải)
+  // màn ngang: đỉnh khung nhân vật = ngay dưới BẢNG CẢNH GIỚI; màn dọc: nhân vật cao hết khung cảnh
   function fitTop() {
     if (!mc) return;
-    const rc = document.getElementById('rightCol');
-    const wr = sceneWrap.getBoundingClientRect();
-    let top = wr.height * 0.25;
-    if (rc && rc.offsetParent !== null) {
-      const r = rc.getBoundingClientRect();
-      if (r.height > 0) top = r.bottom - wr.top + 4;
+    let px = '';
+    if (layoutNow() !== 'portrait') {
+      const rc = document.getElementById('rightCol');
+      const wr = sceneWrap.getBoundingClientRect();
+      let top = wr.height * 0.25;
+      if (rc && rc.offsetParent !== null) {
+        const r = rc.getBoundingClientRect();
+        if (r.height > 0) top = r.bottom - wr.top + 4;
+      }
+      top = Math.max(0, Math.min(top, wr.height * 0.55));
+      px = Math.round(top) + 'px';
     }
-    top = Math.max(0, Math.min(top, wr.height * 0.55));
-    const px = Math.round(top) + 'px';
     if (mc.mount.style.top !== px) mc.mount.style.top = px;
   }
 
@@ -133,6 +154,7 @@ export function setupMcAo({ sceneWrap, voice }) {
         arrange(on);
       }
       if (!on) return;
+      arrange(true); // đổi màn dọc / ngang thì xếp lại
       const m = ensure();
       fitTop();
       readGame = v.readGame !== false;

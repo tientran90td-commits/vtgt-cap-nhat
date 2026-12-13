@@ -475,3 +475,7 @@ LOGO TEN KENH (MOI)
      O "Tieng cuoi co san": Tu dong / Luon dung tieng cuoi nu / Khong dung. Tu them tieng cuoi thi game uu tien tieng cua ban.
      GIONG NU GIONG NGUOI THAT HON Hoai My: cai Giong MC VieNeu (muc 27, ban 53) roi o "Giong MC" chon 1 giong nu VieNeu,
      vd Truc Ly, Doan Trang, Ngoc Tran, Ngoc Huyen, My Duyen, Quynh Anh (giong goc tu nguoi that, chay tren may, mien phi).
+   - Ban 57: MAN DOC - nhan vat TO GAP DOI (chiem 40% ben phai khung canh, cao het khung), chu thoai hien o ngang nguc nhan vat.
+     Cot BANG CANH GIOI + TOP TANG QUA + QUA VAN NAY doi sang ngay ben trai nhan vat (moi bang hien 3 dong dau);
+     "Can biet" o goc tren ben trai, logo ten kenh o goc duoi ben trai. Tat MC ao thi bo cuc tro lai nhu cu.
+     Nhan vat mac dinh: nhan vat tu them (vd Noya trong data\nhan-vat) - neu chua tu chon nhan vat khac trong o "Nhan vat".
