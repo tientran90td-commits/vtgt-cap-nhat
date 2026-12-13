@@ -84,6 +84,8 @@ export class McAo {
     this.face = { name: null, weight: 0, target: 0, until: 0 };
     this.params = null; // { ids, values, min, max, index: Map }
     this.loadSeq = 0;
+    this.hideIds = []; // mã các mảnh hình (ArtMesh) cần ẩn, vd mặt nạ của Noya
+    this.hideIdx = [];
 
     this.stageEl = document.createElement('div');
     this.stageEl.className = 'mcao-stage';
@@ -129,9 +131,29 @@ export class McAo {
     const p = core && core._model && core._model.parameters;
     this.params = p ? { ids: p.ids, values: p.values, min: p.minimumValues, max: p.maximumValues, index: new Map(Array.from(p.ids).map((id, i) => [id, i])) } : null;
     model.internalModel.on('beforeModelUpdate', () => this.applyParams());
+    // ẩn mảnh hình: sau khi tính xong hình mỗi khung, đặt độ đậm các mảnh đó = 0
+    const D = core && core._model && core._model.drawables;
+    if (D && typeof core.update === 'function') {
+      const orig = core.update.bind(core);
+      core.update = () => {
+        orig();
+        for (const i of this.hideIdx) D.opacities[i] = 0;
+      };
+      this.drawableIds = Array.from(D.ids);
+    }
+    this.setHidden(this.hideIds, true);
     this.box = null;
     // chờ 1 nhịp để nhân vật vẽ xong tư thế đầu tiên rồi mới đo
     setTimeout(() => this.measure(), 250);
+  }
+
+  /** Ẩn các mảnh hình theo mã (ArtMesh...) - dùng cho chi tiết như mặt nạ. */
+  setHidden(ids, force = false) {
+    ids = Array.isArray(ids) ? ids : [];
+    if (!force && ids.join() === this.hideIds.join()) return;
+    this.hideIds = ids;
+    const all = this.drawableIds || [];
+    this.hideIdx = ids.map((id) => all.indexOf(id)).filter((i) => i >= 0);
   }
 
   setFrame(frame) {

@@ -33,6 +33,10 @@ function render(s) {
   $('mcKey').placeholder = ai.hasKey ? 'đã có khóa (dán khóa mới để thay)' : 'dán khóa vào đây';
   fillSelect($('mcModel'), (v.models || []).map((m) => [m.id, m.name + (m.user ? ' (tự thêm)' : '')]), v.model ? v.model.id : '');
   if (idle($('mcCredit'))) $('mcCredit').value = v.model ? v.model.credit || '' : '';
+  const preset = v.model && v.model.preset;
+  $('mcHideRow').classList.toggle('hidden', !preset);
+  $('mcHideLabel').textContent = preset || '';
+  if (preset && idle($('mcHide'))) $('mcHide').checked = !!v.model.hideOn;
   fillSelect($('mcFrame'), [['nguc', 'Từ ngực trở lên'], ['nua', 'Nửa người'], ['toan', 'Cả người']], v.frame);
   const voices = Object.entries(v.voices || {});
   fillSelect($('mcVoiceMc'), voices, v.voiceMc);
@@ -62,6 +66,7 @@ $('mcKeyDel').addEventListener('click', () => {
 $('mcModel').addEventListener('change', (e) => set({ model: e.target.value }));
 $('mcFrame').addEventListener('change', (e) => set({ frame: e.target.value }));
 $('mcCredit').addEventListener('change', (e) => cur && cur.model && set({ credit: { model: cur.model.id, text: e.target.value } }));
+$('mcHide').addEventListener('change', (e) => cur && cur.model && set({ hideParts: { model: cur.model.id, on: e.target.checked } }));
 $('mcFolder').addEventListener('click', () => net.command('mcAo', { act: 'openFolder' }));
 $('mcRefresh').addEventListener('click', () => net.command('mcAo', { act: 'refreshModels' }));
 $('mcVoiceMc').addEventListener('change', (e) => set({ voiceMc: e.target.value }));

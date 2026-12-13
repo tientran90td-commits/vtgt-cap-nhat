@@ -29,6 +29,7 @@ const DEFAULTS = {
   frame: 'nguc', // nguc | nua | toan
   model: 'Hiyori',
   credits: {}, // ghi công từng nhân vật (vd "Noya - @IamKyoki")
+  hideParts: {}, // ẩn chi tiết có sẵn của nhân vật (vd mặt nạ của Noya): { mãNhânVật: true/false }, mặc định ẩn
   voiceMc: 'vi-VN-HoaiMyNeural',
   voiceRef: 'vi-VN-NamMinhNeural',
   volume: 1,
@@ -116,6 +117,9 @@ class McAo {
       this.s.credits = { ...this.s.credits };
       if (t) this.s.credits[p.credit.model] = t;
       else delete this.s.credits[p.credit.model];
+    }
+    if (p.hideParts && typeof p.hideParts === 'object' && typeof p.hideParts.model === 'string') {
+      this.s.hideParts = { ...this.s.hideParts, [p.hideParts.model]: !!p.hideParts.on };
     }
     this.save();
     this.applyOn();
@@ -305,6 +309,7 @@ class McAo {
     const models = this.modelList();
     const m = models.find((x) => x.id === this.s.model) || models[0] || null;
     const credit = m ? this.s.credits[m.id] || m.credit || '' : '';
+    const hideOn = !!(m && m.preset && (this.s.hideParts || {})[m.id] !== false);
     return {
       on: this.s.on,
       readGame: this.s.readGame,
@@ -321,7 +326,7 @@ class McAo {
       commentGapSec: this.s.commentGapSec,
       persona: this.s.persona,
       aiModel: this.s.aiModel,
-      model: m ? { id: m.id, url: m.url, credit } : null,
+      model: m ? { id: m.id, url: m.url, credit, hide: hideOn ? m.preset.an : [], preset: m.preset ? m.preset.label : '', hideOn } : null,
       models: models.map((x) => ({ id: x.id, name: x.name, user: x.user, credit: this.s.credits[x.id] || x.credit || '' })),
       items: this.s.on ? this.items.slice(-8) : [],
       ai: this.ai.status(),

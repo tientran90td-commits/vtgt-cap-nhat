@@ -435,6 +435,8 @@ LOGO TEN KENH (MOI)
    - Them nhan vat (vd Noya): bam "Thu muc nhan vat tu them", giai nen nhan vat Live2D (loai cho VTube Studio, co file .model3.json)
      vao do, moi nhan vat 1 thu muc (vd data\nhan-vat\Noya), bam nut 🔄 roi chon trong o "Nhan vat".
      Doc dieu khoan cua tac gia: Noya bat buoc ghi @IamKyoki -> o "Ghi cong nhan vat" tu dien san, hien nho duoi goc.
+     Noya ban mien phi co MAT NA DEN che nua mat (thiet ke goc, ban tra phi moi co nut tat). Game tu bo mat na:
+     o tich "Bo mat na den che nua mat" trong muc MC ao (bo tich de hien lai dung thiet ke goc).
    - Du lieu MC ao: data\mc-ao.json (cai dat), data\mc-ao-khoa.txt (khoa, khong gui di dau), data\nho-nguoi-xem.json (tri nho),
      data\nhan-vat\ (nhan vat tu them). Cap nhat game khong mat cac file nay.
    - Che do thu (khan gia ao) khong ghi vao tri nho nguoi xem that.

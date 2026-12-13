@@ -115,6 +115,7 @@ export function setupMcAo({ sceneWrap, voice }) {
       m.setFrame(v.frame || 'nguc');
       m.setVolume(v.volume == null ? 1 : v.volume);
       if (v.model && v.model.url) m.setModel(v.model.url, v.model.credit || '').catch((e) => console.warn('MC ảo: không tải được nhân vật', e));
+      m.setHidden((v.model && v.model.hide) || []);
       for (const it of v.items || []) {
         if (seen.has(it.id)) continue;
         seen.add(it.id);

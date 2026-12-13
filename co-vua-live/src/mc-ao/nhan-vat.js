@@ -9,6 +9,21 @@ const fs = require('fs');
 const path = require('path');
 
 const BUILTIN_CREDIT = { Hiyori: 'Hiyori © Live2D Inc.' };
+// Chi tiết có thể ẩn của 1 số nhân vật quen (nhận theo tên file .moc3). an = mã các mảnh hình (ArtMesh) cần ẩn.
+//   Noya bản miễn phí (kyokiStudio): mặt nạ đen + sừng che nửa mặt - bản trả phí mới có nút bật/tắt.
+const PRESETS = {
+  'hb_free.moc3': { label: 'Bỏ mặt nạ đen che nửa mặt', an: ['ArtMesh123', 'ArtMesh108', 'ArtMesh104', 'ArtMesh37'] },
+};
+
+function presetOf(file) {
+  try {
+    const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const moc = path.basename(String((j.FileReferences && j.FileReferences.Moc) || ''));
+    return PRESETS[moc] || null;
+  } catch (e) {
+    return null;
+  }
+}
 
 function findModel(dir, depth = 0) {
   let ents = [];
@@ -66,6 +81,7 @@ function listModels(builtinDir, userDir) {
         user,
         url: prefix + enc(path.relative(base, file)),
         credit: user ? guessCredit(dir, d.name) : BUILTIN_CREDIT[d.name] || '',
+        preset: presetOf(file),
       });
     }
   }
