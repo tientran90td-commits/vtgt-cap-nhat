@@ -455,3 +455,12 @@ LOGO TEN KENH (MOI)
      Muon thua / day hon: doi so giay o muc do. Loi chao + nhac: muc Loi thoai > Nhac nho (greetFollow, greetShare).
      Moi muc dieu phoi hay nghe nhat (vong moi, cay diem, cach choi, chao nguoi moi) co khoang 20 cach noi, nhac follow / chia se 12 cach,
      game luan phien nen it lap lai. Ai da tu sua loi thoai thi giu loi cua minh: bam "Mac dinh" de lay bo moi.
+   - Ban 53: GIONG THAT (clone giong cua ban) bang VieNeu-TTS, chay ngay tren may, mien phi, khong can mang.
+     Cai 1 lan: tai GiongMC-VieNeu-Windows.zip (khoang 1,3 GB) o
+       https://github.com/tientran90td-commits/vtgt-cap-nhat/releases/download/giong-mc/GiongMC-VieNeu-Windows.zip
+     giai nen vao trong thu muc Kho Game LIVE (vd D:\KhoGameLIVE-Windows\GiongMC-VieNeu). Game tu bat khi can.
+     Muc MC ao > khung "Giong MC VieNeu": bam "🎤 Thu giong cua toi", doc to cau mau (khoang 10 giay) roi bam Dung;
+       hoac "📁 Chon file ghi am" (5-30 giay, chi co giong ban, khong nhac nen). Xong MC tu chuyen sang "⭐ Giong cua toi" va noi thu 1 cau.
+     O "Giong MC" con co giong mau VieNeu va giong Edge (Hoai My / Nam Minh) nhu cu. Nghe chua giong: thu lai cho yen tinh, noi tu nhien.
+     May yeu (moi cau doc lau): quay lai giong Edge. VieNeu loi thi MC tu doc tam bang Hoai My.
+     Chi clone giong cua chinh ban hoac nguoi da dong y. Giong da thu luu o GiongMC-VieNeu\giong-cua-toi.

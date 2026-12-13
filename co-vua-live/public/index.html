@@ -228,6 +228,18 @@
           <label>Giọng trọng tài <select id="mcVoiceRef"></select></label>
           <label>Âm lượng <input id="mcVolume" type="range" min="0" max="1" step="0.05" style="width:110px"></label>
         </div>
+        <div class="mc-vn">
+          <p class="hint tiny" id="mcVnState">Giọng MC VieNeu: đang kiểm tra...</p>
+          <div class="row">
+            <button type="button" id="mcVnRec">🎤 Thu giọng của tôi</button>
+            <label class="btn-file">📁 Chọn file ghi âm <input type="file" id="mcVnFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm" style="display:none"></label>
+            <button type="button" id="mcVnStart">▶ Bật</button>
+            <button type="button" id="mcVnDel" class="hidden">🗑 Xoá giọng của tôi</button>
+          </div>
+          <p class="hint hidden" id="mcVnSample">🗣 Đọc to, tự nhiên câu này: <b>“Xin chào cả nhà! Chào mừng mọi người đến với phòng cờ vua của mình. Hôm nay mình đánh vài ván thật vui nha, ai muốn thử sức thì bình luận để vào chơi liền nè!”</b> (đọc xong bấm Dừng)</p>
+          <p class="hint tiny" id="mcVnMsg"></p>
+          <p class="hint tiny">Giọng VieNeu chạy ngay trên máy (không cần mạng, miễn phí). Thu giọng: đọc to câu mẫu hiện ra (khoảng 10 giây), chỗ yên tĩnh, nói tự nhiên như lúc LIVE. Chỉ dùng giọng của chính bạn hoặc người đã đồng ý.</p>
+        </div>
         <label class="chk"><input type="checkbox" id="mcReadGame"> MC ảo đọc lời điều phối / trọng tài của game (thay giọng máy cũ)</label>
         <label class="chk"><input type="checkbox" id="mcOneVoice"> Một giọng: nhân vật đọc luôn lời trọng tài bằng giọng của nhân vật</label>
         <label class="chk"><input type="checkbox" id="mcOldVoice"> Mất giọng Edge (mất mạng) thì đọc tạm bằng giọng máy cũ (tắt: chỉ hiện chữ)</label>

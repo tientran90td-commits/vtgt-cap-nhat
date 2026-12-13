@@ -58,11 +58,15 @@ class Giong {
     return crypto.createHash('sha1').update(voice + '|' + (face || '') + '|' + text).digest('hex');
   }
 
-  /** Lấy file tiếng (mp3) của 1 câu. */
+  /**
+   * Lấy file tiếng của 1 câu: mp3 (giọng Edge) hoặc WAV (giọng VieNeu "vn:<tên>", chạy trên máy - vieneu.js).
+   * Giọng VieNeu lỗi / chưa bật -> tự đọc bằng giọng Edge Hoài My để MC không bị câm.
+   */
   doc(text, voice = 'vi-VN-HoaiMyNeural', face = null) {
     text = speakable(String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT));
     if (!PROSODY[face]) face = null;
     if (!text) return Promise.reject(new Error('Câu trống'));
+    if (typeof voice === 'string' && voice.startsWith('vn:') && this.vn) return this.docVieNeu(text, voice.slice(3), face);
     if (!VOICES[voice]) voice = 'vi-VN-HoaiMyNeural';
     const k = this.key(text, voice, face);
     if (this.cache.has(k)) {
@@ -72,6 +76,28 @@ class Giong {
       return p;
     }
     const p = this.enqueue(voice, () => this.synth(voice, text, face));
+    this.cache.set(k, p);
+    p.catch(() => this.cache.delete(k));
+    while (this.cache.size > MAX_CACHE) this.cache.delete(this.cache.keys().next().value);
+    return p;
+  }
+
+  docVieNeu(text, name, face) {
+    const k = this.key(text, 'vn:' + name, ''); // VieNeu không đổi tốc độ / cao độ theo cảm xúc
+    if (this.cache.has(k)) return this.cache.get(k);
+    const p = this.enqueue('vn', async () => {
+      try {
+        const buf = await this.vn.tts(text, name);
+        this.vnError = null;
+        this.lastOkAt = Date.now();
+        return buf;
+      } catch (e) {
+        const msg = (e && e.message) || String(e);
+        if (this.vnError !== msg) this.log('MC ảo: giọng VieNeu chưa dùng được (' + msg + '), tạm đọc bằng giọng Edge.');
+        this.vnError = msg;
+        return this.synth('vi-VN-HoaiMyNeural', text, face);
+      }
+    });
     this.cache.set(k, p);
     p.catch(() => this.cache.delete(k));
     while (this.cache.size > MAX_CACHE) this.cache.delete(this.cache.keys().next().value);
@@ -144,7 +170,7 @@ class Giong {
   }
 
   status() {
-    return { ok: !this.lastError, error: this.lastError, lastOkAt: this.lastOkAt };
+    return { ok: !this.lastError, error: this.lastError, vnError: this.vnError || null, lastOkAt: this.lastOkAt };
   }
 }
 

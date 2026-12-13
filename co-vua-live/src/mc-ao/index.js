@@ -19,6 +19,7 @@ const { Nho } = require('./nho');
 const { DEFAULT_PERSONA, OLD_PERSONA, parseReply, gameContext, systemPrompt } = require('./tra-loi');
 const { BanCo } = require('./ban-co');
 const { listModels } = require('./nhan-vat');
+const { VieNeu } = require('./vieneu');
 
 const DEFAULTS = {
   on: false,
@@ -84,6 +85,9 @@ class McAo {
       /* bỏ qua */
     }
     this.giong = new Giong(this.log);
+    this.vieneu = new VieNeu(this.log); // giọng chạy trên máy, clone được (gói GiongMC-VieNeu)
+    this.giong.vn = this.vieneu;
+    this.prefetched = new Set();
     this.ai = new Gemini(path.join(dataDir, 'mc-ao-khoa.txt'), this.log);
     this.nho = new Nho(path.join(dataDir, 'nho-nguoi-xem.json'), this.log);
     this.banCo = new BanCo(this.log);
@@ -125,8 +129,9 @@ class McAo {
       if (p[k] !== undefined && Number.isFinite(Number(p[k]))) this.s[k] = Math.min(hi, Math.max(lo, Number(p[k])));
     if (['nguc', 'nua', 'toan'].includes(p.frame)) this.s.frame = p.frame;
     if (typeof p.model === 'string' && p.model.length < 80) this.s.model = p.model;
-    if (VOICES[p.voiceMc]) this.s.voiceMc = p.voiceMc;
-    if (VOICES[p.voiceRef]) this.s.voiceRef = p.voiceRef;
+    const okVoice = (v) => typeof v === 'string' && (VOICES[v] || /^vn:.{1,60}$/.test(v));
+    if (okVoice(p.voiceMc)) this.s.voiceMc = p.voiceMc;
+    if (okVoice(p.voiceRef)) this.s.voiceRef = p.voiceRef;
     if (typeof p.persona === 'string') this.s.persona = p.persona.trim().slice(0, 1500) || DEFAULT_PERSONA;
     if (typeof p.mcName === 'string') this.s.mcName = p.mcName.trim().slice(0, 30);
     if (typeof p.aiModel === 'string' && /^[\w.:\/\-]{3,80}$/.test(p.aiModel.trim())) this.s.aiModel = p.aiModel.trim();
@@ -291,6 +296,25 @@ class McAo {
     }
     this.pumpChat(now, phase);
     this.idleTalk(now, phase);
+    this.prefetchCues();
+  }
+
+  /** Giọng VieNeu chạy bằng CPU (mỗi câu 1-2 giây): đọc trước lời của game ngay khi có, để màn hình LIVE phát được liền. */
+  prefetchCues() {
+    const usesVn = String(this.s.voiceMc).startsWith('vn:') || String(this.s.voiceRef).startsWith('vn:');
+    this.vieneu.wanted = (this.s.on && usesVn) || Date.now() < this.vieneu.manualUntil; // manualUntil: người dùng vừa bấm bật / thu giọng
+    if (!this.vieneu.wanted) return;
+    this.vieneu.poll();
+    if (!this.s.readGame || !this.vieneu.st.ready) return;
+    const cues = (this.hub.match && this.hub.match.voice && this.hub.match.voice.cues) || [];
+    for (const c of cues) {
+      if (this.prefetched.has(c.id)) continue;
+      this.prefetched.add(c.id);
+      if (Date.now() - (c.at || 0) > 15000) continue;
+      const voice = this.s.oneVoice || c.role !== 'ref' ? this.s.voiceMc : this.s.voiceRef;
+      if (String(voice).startsWith('vn:')) this.giong.doc(c.text, voice, null).catch(() => {});
+    }
+    if (this.prefetched.size > 500) this.prefetched = new Set(Array.from(this.prefetched).slice(-100));
   }
 
   /** Phòng im lặng lâu: MC tự bắt chuyện (học theo yoki: không để LIVE "chết"). */
@@ -390,6 +414,7 @@ class McAo {
       voiceMc: this.s.voiceMc,
       voiceRef: this.s.voiceRef,
       voices: VOICES,
+      vieneu: this.vieneu.view(),
       chatGapSec: this.s.chatGapSec,
       chatGapPlayingSec: this.s.chatGapPlayingSec,
       commentGapSec: this.s.commentGapSec,

@@ -23,6 +23,9 @@ kbd { background: #2c3450; border-radius: 4px; padding: 0 5px; }
 button { font: inherit; color: var(--txt); background: #2a3250; border: 1px solid #3a4468; padding: 7px 12px; border-radius: 9px; cursor: pointer; }
 button:hover { background: #343e63; }
 button:active { transform: translateY(1px); }
+.btn-file { display: inline-block; color: var(--txt); background: #2a3250; border: 1px solid #3a4468; padding: 7px 12px; border-radius: 9px; cursor: pointer; }
+.btn-file:hover { background: #343e63; }
+.mc-vn { border: 1px dashed #3a4468; border-radius: 10px; padding: 6px 10px; margin: 6px 0; }
 button.big { padding: 13px 18px; font-size: 16px; font-weight: 600; }
 button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
 button.primary:hover { background: #ff6573; }
