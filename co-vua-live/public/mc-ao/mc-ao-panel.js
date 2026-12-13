@@ -4,6 +4,7 @@
 import { connect } from '../net.js';
 import { setupGiongPanel, vnEntries } from './mc-ao-giong-panel.js';
 import { setupCuoiPanel, renderLaughs } from './mc-ao-cuoi-panel.js';
+import { setupHocPanel, renderHoc } from './mc-ao-hoc-panel.js';
 
 const $ = (id) => document.getElementById(id);
 let cur = null;
@@ -54,6 +55,7 @@ function render(s) {
   fillSelect($('mcFrame'), [['nguc', 'Từ ngực trở lên'], ['nua', 'Nửa người'], ['toan', 'Cả người']], v.frame);
   fillVoices(v);
   renderLaughs(v);
+  renderHoc(v);
   if (idle($('mcVolume'))) $('mcVolume').value = v.volume;
   for (const [id, k] of [['mcReadGame', 'readGame'], ['mcOneVoice', 'oneVoice'], ['mcOldVoice', 'oldVoice'], ['mcChatOn', 'chatOn'], ['mcCommentOn', 'commentOn'], ['mcGreetOn', 'greetOn']]) if (idle($(id))) $(id).checked = !!v[k];
   if (idle($('mcName'))) {
@@ -74,6 +76,7 @@ function render(s) {
 const net = connect(render, null);
 setupGiongPanel({ set, command: (c, a) => net.command(c, a), onVoices: () => cur && fillVoices(cur) });
 setupCuoiPanel({ command: (c, a) => net.command(c, a) });
+setupHocPanel({ command: (c, a) => net.command(c, a) });
 
 $('mcOn').addEventListener('change', (e) => set({ on: e.target.checked }));
 $('mcKeySave').addEventListener('click', () => {

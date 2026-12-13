@@ -490,3 +490,10 @@ LOGO TEN KENH (MOI)
        nghi 1 nhip giua 2 cau; MC chi tu noi (tra loi, binh luan, bat chuyen) khi phong dang yen; dang don thi bo cau phu.
    - Ban 60: MC KHONG tra loi binh luan ban / nhac nuoc di (vd "di 34 56 la ngon", "e4", "ma f3") va binh luan co @ten
      (nguoi xem dang tra loi nhau). Goi thang MC (vd "mc oi", ten nhan vat) thi van tra loi.
+   - Ban 61: MC HOC DAN (muc "🧠 MC hoc dan" trong MC ao):
+     * Moi luot nguoi xem hoi -> MC tra loi duoc luu tren may: data\mc-ao-hoc\hoi-dap.jsonl (cap nhat game khong mat).
+       Moi dong ghi: ten, cau hoi, cau tra loi, luc nao, nguoi do co noi tiep khong (💬 = tra loi trung), ban cham 👍/👎.
+       File dang JSONL chuan: sau nay dung day (fine-tune) AI khac, hoac dua cho AI khac doc lai, phan tich duoc.
+     * "Day MC": go 1 dieu ve kenh (lich LIVE, ten admin, luat rieng...) -> MC luon nho (data\mc-ao-hoc\kien-thuc.json).
+     * 👍 cau hay: lan sau gap cau hoi giong, MC hoc cach tra loi do. 👎 cau do: khong bao gio hoc theo.
+     * Che do thu (khan gia ao) khong ghi gi.

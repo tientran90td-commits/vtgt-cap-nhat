@@ -111,3 +111,10 @@ label input[type=number], label select { margin-top: 3px; }
 .fair-list .row span { flex: 1; }
 .fair-list button { padding: 2px 8px; font-size: 12px; }
 #fairWhy { margin-top: 6px; }
+.hoc-facts, .hoc-recent { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hoc-facts li { font-size: 13px; }
+.hoc-facts li button, .hoc-btns button { padding: 2px 7px; }
+.hoc-recent li { border: 1px solid #3a4468; border-radius: 8px; padding: 4px 8px; font-size: 12.5px; }
+.hoc-q { color: #aab3d6; }
+.hoc-btns { float: right; display: flex; gap: 4px; }
+.hoc-btns button.on { background: #4a5ea8; border-color: #7f95e6; }

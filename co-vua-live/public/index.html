@@ -259,6 +259,18 @@
           <p class="hint tiny" id="mcCuoiMsg"></p>
           <p class="hint tiny">Câu có "haha / hì hì / hehe" thì MC không đọc chữ đó mà phát 1 tiếng cười thật (chọn ngẫu nhiên, không lặp liền), miệng nhép + mắt cười + rung vai theo tiếng cười. Có sẵn tiếng cười nữ của người thật (game tự chọn tiếng hợp cao độ giọng MC). Muốn khớp giọng hơn thì tự thu 3-5 kiểu cười cùng giọng với giọng MC.</p>
         </div>
+        <div class="mc-vn">
+          <p class="hint tiny"><b>🧠 MC học dần</b> - mọi lượt hỏi đáp được lưu trên máy này (thư mục data\mc-ao-hoc) để MC khôn hơn theo thời gian và sau này dùng lại được.</p>
+          <p class="hint tiny" id="mcHocState"></p>
+          <div class="row">
+            <input id="mcHocText" type="text" maxlength="160" style="flex:1;min-width:220px" placeholder="Dạy MC 1 điều, vd: Kênh LIVE 8h tối mỗi ngày, admin tên Tiền">
+            <button type="button" id="mcHocAdd">➕ Dạy MC</button>
+            <button type="button" id="mcHocFolder">📂 Dữ liệu học</button>
+          </div>
+          <ul id="mcHocFacts" class="hoc-facts"></ul>
+          <p class="hint tiny">Mấy câu MC vừa trả lời: bấm 👍 câu hay (gặp câu hỏi giống, MC học theo), 👎 câu dở (không học theo). 💬 = người xem nói tiếp sau khi được trả lời.</p>
+          <ul id="mcHocRecent" class="hoc-recent"></ul>
+        </div>
         <label class="chk hidden"><input type="checkbox" id="mcReadGame"> MC ảo đọc lời điều phối / trọng tài của game (thay giọng máy cũ)</label>
         <label class="chk"><input type="checkbox" id="mcOneVoice"> Một giọng: nhân vật đọc luôn lời trọng tài bằng giọng của nhân vật</label>
         <label class="chk"><input type="checkbox" id="mcOldVoice"> Mất giọng Edge (mất mạng) thì đọc tạm bằng giọng máy cũ (tắt: chỉ hiện chữ)</label>

@@ -71,8 +71,9 @@ function parseReply(raw) {
 }
 
 /** Câu hỏi hệ thống gửi AI mỗi lượt. Ngắn gọn (khóa tính token): tính cách + luật + giọng mẫu + bối cảnh. */
-function systemPrompt({ persona, name, mood, said, room, ctx }) {
+function systemPrompt({ persona, name, mood, said, room, ctx, facts }) {
   const parts = [String(persona || DEFAULT_PERSONA).replace(/\{ten\}/g, name || 'MC'), FORMAT_RULE, STYLE];
+  if (facts) parts.push(facts); // điều chủ kênh dạy (hoc.js)
   if (ctx) parts.push(ctx);
   if (mood) parts.push(`Tâm trạng của bạn lúc này: ${mood} (giữ mạch cảm xúc, đừng đổi đột ngột).`);
   if (said && said.length) parts.push('Mấy câu bạn vừa nói (ĐỪNG lặp lại ý hay câu mở đầu): ' + said.map((t) => `"${t}"`).join(' | '));

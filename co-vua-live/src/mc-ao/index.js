@@ -22,6 +22,7 @@ const { listModels } = require('./nhan-vat');
 const { VieNeu } = require('./vieneu');
 const { TiengCuoi } = require('./cuoi');
 const { KhaiCuoc } = require('./khai-cuoc');
+const { Hoc } = require('./hoc');
 
 const DEFAULTS = {
   on: false,
@@ -138,6 +139,7 @@ class McAo {
     this.said = []; // mấy câu MC vừa nói (gửi AI để không lặp lại)
     this.recent = []; // nhiều câu đã nói gần đây (không nói lại y hệt, chọn câu mẫu chưa nói)
     this.khaiCuoc = new KhaiCuoc();
+    this.hoc = new Hoc(path.join(dataDir, 'mc-ao-hoc'), this.log); // MC học dần (hoc.js)
     this.khaiCuoc.onOpening = (o) => this.onOpening(o);
     this.room = []; // mấy bình luận gần nhất của khán giả (để AI hiểu không khí phòng)
     this.mood = null;
@@ -206,6 +208,13 @@ class McAo {
       }
     } else if (act === 'test') this.test(msg.text);
     else if (act === 'forget') this.nho.clear();
+    else if (act === 'hoc') {
+      // bảng điều khiển: dạy MC / xoá điều đã dạy / chấm câu trả lời / mở thư mục dữ liệu
+      if (msg.op === 'day') this.hoc.addFact(msg.text);
+      else if (msg.op === 'xoa') this.hoc.removeFact(msg.i);
+      else if (msg.op === 'cham') this.hoc.rate(msg.id, msg.v);
+      else if (msg.op === 'thuMuc') this.openFolder(this.hoc.dir);
+    }
     else if (act === 'resetUsage') this.ai.resetUsage();
     else if (act === 'openFolder') this.openFolder();
     else if (act === 'openLaughFolder') this.openFolder(this.cuoi.dir);
@@ -267,7 +276,7 @@ class McAo {
   }
 
   async ask(userMsgs, { prio = 2, kind = 'chat', who = null, maxTokens = 200 } = {}) {
-    const sys = systemPrompt({ persona: this.s.persona, name: this.mcName(), mood: MOOD_WORD[this.mood] || '', said: this.said, room: this.room, ctx: gameContext(this.hub.match) });
+    const sys = systemPrompt({ persona: this.s.persona, name: this.mcName(), mood: MOOD_WORD[this.mood] || '', said: this.said, room: this.room, ctx: gameContext(this.hub.match), facts: this.hoc.factLine() });
     const out = await this.ai.chat([{ role: 'system', content: sys }, ...userMsgs], { model: this.s.aiModel, maxTokens, baseUrl: this.s.aiUrl }).catch((e) => {
       this.log('MC ảo: ' + e.message);
       return null;
@@ -294,7 +303,10 @@ class McAo {
 
   onChat(user, text, now = Date.now()) {
     if (!user || !user.id) return;
-    if (!this.demo()) this.nho.chat(user, text, now);
+    if (!this.demo()) {
+      this.nho.chat(user, text, now);
+      this.hoc.followUp(user.id, now); // vừa được MC trả lời mà nói tiếp: câu trả lời đó "trúng"
+    }
     this.room.push({ name: String(user.name || '?').slice(0, 24), text: String(text || '').trim().slice(0, 80) });
     if (this.room.length > 5) this.room.shift();
     if (!this.s.on || !this.s.chatOn || !this.ai.hasKey()) return;
@@ -507,11 +519,18 @@ class McAo {
     const st = this.hub.stats;
     const rec = st && st.record ? st.record(c.user.id) : null;
     const mem = this.nho.lineFor(c.user, rec);
+    const ex = this.hoc.examples(c.text); // hỏi đáp cũ giống câu này, đã trả lời "trúng"
+    const exLine = ex.length ? 'Lần trước có người hỏi giống vậy, câu trả lời được khen (học cách trả lời, đừng chép nguyên văn): ' + ex.map((r) => `"${r.hoi}" -> "${r.dap}"`).join(' | ') + '\n' : '';
     const q =
       (mem ? mem + '\n' : '') +
+      exLine +
       `Người xem ${c.user.name} bình luận: "${c.text}". Trả lời họ. ` +
       'Nếu bình luận không cần MC trả lời (spam, vô nghĩa, người xem đang trả lời nhau, bàn hoặc nhắc nước đi cho người chơi, chửi bới, nhạy cảm, đã trả lời rồi) thì chỉ viết đúng [bỏ qua].';
-    this.ask([{ role: 'user', content: q }], { prio: 2, kind: 'chat', who: c.user }).finally(() => (this.thinking = false));
+    this.ask([{ role: 'user', content: q }], { prio: 2, kind: 'chat', who: c.user })
+      .then((it) => {
+        if (it && !this.demo()) this.hoc.record(c.user, c.text, it.text, { phase: this.hub.match ? this.hub.match.phase : '' });
+      })
+      .finally(() => (this.thinking = false));
   }
 
   // ------------------------------------------------------------------ cho màn hình LIVE + bảng điều khiển
@@ -569,6 +588,7 @@ class McAo {
       ai: this.ai.status(),
       giong: this.giong.status(),
       remembered: this.nho.count(),
+      hoc: this.hoc.view(),
       folder: this.userDir,
     };
   }
