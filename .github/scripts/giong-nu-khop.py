@@ -126,7 +126,7 @@ for n, (s, lp, sp, med, hi, snr, k, path, a) in enumerate(picked[:30], 1):
     seg = seg / (np.abs(seg).max() or 1) * 0.85
     name = f"cuoi-nu-{n:02d}"
     sf.write(os.path.join(OUT, "cuoi", name + ".wav"), seg, 16000, subtype="PCM_16")
-    r = {"file": name, "src": path or f"row{k}", "laugh": round(lp, 3), "speech": round(sp, 3), "f0": round(med, 1), "f0_90": round(hi, 1), "snr": round(snr, 1), "sec": round(len(seg) / 16000, 2)}
-    print("CUOI", json.dumps(r), flush=True)
+    r = {"file": name, "src": path or f"row{k}", "laugh": round(lp, 3), "speech": round(sp, 3), "f0": round(med, 1), "f0_90": round(hi, 1), "snr": round(float(snr), 1), "sec": round(len(seg) / 16000, 2)}
+    print("CUOI", json.dumps(r, default=float), flush=True)
     res["cuoi"].append(r)
-json.dump(res, open(os.path.join(OUT, "ket-qua.json"), "w"), ensure_ascii=False, indent=1)
+json.dump(res, open(os.path.join(OUT, "ket-qua.json"), "w"), ensure_ascii=False, indent=1, default=float)
