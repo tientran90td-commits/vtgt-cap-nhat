@@ -1,0 +1,30 @@
+name: Giong nu + tieng cuoi khop
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/giong-nu-khop.py'
+      - '.github/workflows/giong-nu-khop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "vieneu==3.8.7" "transformers==4.46.3" "datasets<4" librosa scipy soundfile numpy
+      - run: python .github/scripts/giong-nu-khop.py out
+      - run: |
+          cd out
+          git init -q -b giong-nu-khop
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "giong nu + tieng cuoi"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" giong-nu-khop
