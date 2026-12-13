@@ -21,10 +21,10 @@ def f0_med(a, sr):
 
 # ---------- 1. giọng nữ VieNeu
 from vieneu import Vieneu
-tts = Vieneu()
+tts = Vieneu() if not os.environ.get("BO_GIONG") else None
 SR = getattr(tts, "sample_rate", 48000)
 CAU = "Chào cả nhà! Hôm nay mình đánh cờ vui vẻ nha. Ai muốn thử sức thì bình luận để vào chơi liền nè, nhanh tay lên!"
-for i, (label, vid) in enumerate(tts.list_preset_voices()):
+for i, (label, vid) in enumerate(tts.list_preset_voices() if tts else []):
     a = np.asarray(tts.infer(CAU, voice=vid), dtype=np.float32).reshape(-1)
     med, hi = f0_med(a, SR)
     nu = ("Nữ" in label) or ("nữ" in label) or (med > 165)
@@ -105,11 +105,12 @@ cands.sort(reverse=True)
 print("ung vien:", len(cands), "co ten file:", sum(1 for c in cands if c[2]), flush=True)
 
 picked = []
-for snr, k, path in cands[:500]:
+for snr, k, path in cands[:600]:
     a, _ = sf.read(io.BytesIO(ds[k]["audio"]["bytes"]), dtype="float32", always_2d=True)
     a = a.mean(1)
     lp, sp = score(a)
-    if lp < 0.6 or sp > 0.25:
+    print("DIEM", path, round(lp, 3), round(sp, 3), flush=True)
+    if lp < 0.25 or sp > 0.4:
         continue
     med, hi = f0_med(a, 16000)
     if path[:1] != "f" and med < 230:

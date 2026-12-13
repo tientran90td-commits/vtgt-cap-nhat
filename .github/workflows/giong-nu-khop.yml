@@ -22,6 +22,8 @@ jobs:
           python-version: '3.11'
       - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "vieneu==3.8.7" "transformers==4.46.3" "datasets<4" librosa scipy soundfile numpy
       - run: python .github/scripts/giong-nu-khop.py out
+        env:
+          BO_GIONG: '1'
       - run: |
           cd out
           git init -q -b giong-nu-khop
