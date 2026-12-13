@@ -1,0 +1,47 @@
+name: Build Luna AI TikFinity
+
+# Luna AI (MC ảo AI, github.com/Ikaros-521/AI-Vtuber, GPL-3.0) biến tấu: nhận bình luận / quà TikTok qua TikFinity,
+# cấu hình tiếng Việt + Gemini. Gói Windows đăng ở Releases, bản "luna-ai".
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'luna-ai/**'
+      - '.github/scripts/build-luna.py'
+      - '.github/workflows/luna-ai.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: luna-ai
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Đóng gói
+        run: python .github/scripts/build-luna.py luna-ai LunaAI-TikFinity-Windows.zip
+
+      - name: Đăng lên Releases (link tải cố định)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: luna-ai
+          name: Luna AI - MC ảo TikTok qua TikFinity (Windows)
+          body: |
+            Tải LunaAI-TikFinity-Windows.zip, giải nén ra ổ đĩa, đọc HUONG-DAN.txt rồi bấm đúp MO-LUNA-AI.bat.
+            Bản biến tấu của Luna AI (https://github.com/Ikaros-521/AI-Vtuber, GPL-3.0). Mã nguồn phần biến tấu: thư mục luna-ai trong repo này.
+          files: LunaAI-TikFinity-Windows.zip
+          make_latest: false

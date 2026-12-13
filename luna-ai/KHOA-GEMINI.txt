@@ -1,0 +1,3 @@
+# Dan khoa API Gemini (lay o aistudio.google.com, muc "Get API key") vao dong duoi day roi luu file.
+# Khong gui khoa nay cho ai.
+

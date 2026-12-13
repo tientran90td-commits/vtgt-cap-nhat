@@ -1,0 +1,28 @@
+LUNA AI - MC ẢO NÓI CHUYỆN VỚI NGƯỜI XEM TIKTOK (qua TikFinity)
+=================================================================
+
+CHUẨN BỊ (làm 1 lần)
+1. Lấy khóa Gemini miễn phí: vào aistudio.google.com, đăng nhập Google, bấm "Get API key" -> "Create API key", sao chép khóa.
+2. Mở file KHOA-GEMINI.txt, dán khóa vào dòng trống phía dưới, lưu lại (Ctrl+S).
+3. Chọn nhân vật: mở file NHAN-VAT.txt, ghi Hiyori, Haru hoặc Hibiki, lưu lại.
+
+MỖI LẦN LIVE
+1. Mở TikFinity Desktop và kết nối LIVE (giống khi chơi Cờ Vua LIVE).
+2. Bấm đúp MO-LUNA-AI.bat. Cửa sổ đen hiện lên, chờ khoảng 10-20 giây.
+3. Trình duyệt tự mở trang nhân vật (http://127.0.0.1:12345/Live2D/).
+   Trong TikTok LIVE Studio thêm nguồn "Liên kết" (nếu có) với địa chỉ đó,
+   hoặc dùng "Chụp cửa sổ" chọn cửa sổ trình duyệt.
+4. Người xem bình luận -> nhân vật trả lời bằng giọng tiếng Việt.
+   Có người vào phòng, theo dõi, tặng quà -> nhân vật chào / cảm ơn.
+   Âm thanh phát ra loa máy tính: nhớ bật thu "âm thanh máy tính" trong TikTok LIVE Studio.
+
+TẮT: đóng cửa sổ đen.
+
+GHI CHÚ
+- Không có khóa Gemini thì nhân vật vẫn đọc bình luận và cảm ơn quà, nhưng không tự trả lời.
+- Gói Gemini miễn phí có giới hạn số câu mỗi phút / mỗi ngày. Hết lượt thì nhân vật tạm im.
+- Cài đặt nâng cao (tiếng Trung): http://127.0.0.1:8081 khi Luna AI đang chạy.
+- Đây là bản biến tấu của Luna AI (github.com/Ikaros-521/AI-Vtuber, giấy phép GPL-3.0).
+  Tác giả gốc: dùng cá nhân miễn phí; dùng để kiếm tiền phải xin phép tác giả.
+- Nhân vật là mẫu của hãng Live2D: cá nhân / doanh nghiệp nhỏ (doanh thu dưới 10 triệu yên/năm) dùng miễn phí.
+- TikTok có quy định về nội dung do AI tạo: nên ghi rõ trên LIVE là "MC ảo AI".
