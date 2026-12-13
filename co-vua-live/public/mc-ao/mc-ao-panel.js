@@ -47,6 +47,12 @@ function render(s) {
   fillSelect($('mcVoiceRef'), voices, v.voiceRef);
   if (idle($('mcVolume'))) $('mcVolume').value = v.volume;
   for (const [id, k] of [['mcReadGame', 'readGame'], ['mcChatOn', 'chatOn'], ['mcCommentOn', 'commentOn'], ['mcGreetOn', 'greetOn']]) if (idle($(id))) $(id).checked = !!v[k];
+  if (idle($('mcName'))) {
+    $('mcName').value = v.mcName || '';
+    $('mcName').placeholder = 'để trống = ' + (v.mcNameShown || 'tên nhân vật');
+  }
+  if (idle($('mcIdleTalk'))) $('mcIdleTalk').checked = !!v.idleTalk;
+  if (idle($('mcIdleSec'))) $('mcIdleSec').value = v.idleSec;
   if (idle($('mcChatGap'))) $('mcChatGap').value = v.chatGapSec;
   if (idle($('mcChatGapPlaying'))) $('mcChatGapPlaying').value = v.chatGapPlayingSec;
   if (idle($('mcCommentGap'))) $('mcCommentGap').value = v.commentGapSec;
@@ -79,6 +85,9 @@ $('mcVoiceRef').addEventListener('change', (e) => set({ voiceRef: e.target.value
 $('mcVolume').addEventListener('change', (e) => set({ volume: Number(e.target.value) }));
 for (const [id, k] of [['mcReadGame', 'readGame'], ['mcChatOn', 'chatOn'], ['mcCommentOn', 'commentOn'], ['mcGreetOn', 'greetOn']])
   $(id).addEventListener('change', (e) => set({ [k]: e.target.checked }));
+$('mcName').addEventListener('change', (e) => set({ mcName: e.target.value }));
+$('mcIdleTalk').addEventListener('change', (e) => set({ idleTalk: e.target.checked }));
+$('mcIdleSec').addEventListener('change', (e) => set({ idleSec: Number(e.target.value) }));
 $('mcChatGap').addEventListener('change', (e) => set({ chatGapSec: Number(e.target.value) }));
 $('mcChatGapPlaying').addEventListener('change', (e) => set({ chatGapPlayingSec: Number(e.target.value) }));
 $('mcCommentGap').addEventListener('change', (e) => set({ commentGapSec: Number(e.target.value) }));

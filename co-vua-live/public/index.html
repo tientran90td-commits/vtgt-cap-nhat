@@ -231,6 +231,11 @@
         <label class="chk"><input type="checkbox" id="mcReadGame"> MC ảo đọc lời điều phối / trọng tài của game (thay giọng máy cũ)</label>
         <label class="chk"><input type="checkbox" id="mcChatOn"> Trả lời bình luận thường của người xem (cần khóa Gemini; bỏ qua nước cờ và lệnh game)</label>
         <label class="chk"><input type="checkbox" id="mcCommentOn"> Bình luận ván cờ: giới thiệu kỳ thủ, nước hay, nước hớ, lật thế, kết quả (Stockfish chấm)</label>
+        <div class="row">
+          <label>Tên MC <input id="mcName" type="text" maxlength="30" style="width:140px" placeholder="để trống = tên nhân vật"></label>
+          <label class="chk"><input type="checkbox" id="mcIdleTalk"> Phòng im lặng thì MC tự bắt chuyện sau</label>
+          <label><input id="mcIdleSec" type="number" min="20" max="600" style="width:60px"> giây</label>
+        </div>
         <label class="chk"><input type="checkbox" id="mcGreetOn"> Chào người xem quen khi họ quay lại (MC ảo tự nhớ người xem)</label>
         <div class="row">
           <label>Trả lời bình luận tối đa 1 câu / <input id="mcChatGap" type="number" min="3" max="120" style="width:60px"> giây (lúc chờ ván)</label>

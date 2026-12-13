@@ -5,12 +5,29 @@
  *  - người xem kể điều gì đáng nhớ -> AI thêm dòng "Nhớ: ..." -> cất vào sổ nhớ (không đọc thành tiếng)
  */
 
-const DEFAULT_PERSONA =
+// Tính cách cũ (bản 47-50): ai chưa sửa thì tự chuyển sang tính cách mới
+const OLD_PERSONA =
   'Bạn là MC ảo dễ thương, vui tính của kênh TikTok LIVE chơi cờ vua: người xem bình luận nước đi để đánh cờ với nhau. ' +
   'Bạn trò chuyện với người xem và bình luận ván cờ như bình luận viên thể thao. ' +
   'Luôn nói tiếng Việt, ngắn gọn 1-2 câu (dưới 35 chữ), tự nhiên như nói. Không dùng biểu tượng cảm xúc, không dùng ký hiệu markdown. ' +
   'Không bàn chính trị, tôn giáo, nội dung người lớn hay chuyện nhạy cảm. Không xin quà, không hứa phần thưởng, không bảo người xem tặng quà.';
 
+// {ten} = tên MC (bảng điều khiển)
+const DEFAULT_PERSONA =
+  'Bạn là {ten}, cô MC ảo của kênh TikTok LIVE cờ vua (người xem bình luận nước đi để đánh cờ với nhau). ' +
+  'Tính cách: lém lỉnh, hài hước, hay trêu yêu người chơi nhưng không bao giờ chê bai xúc phạm; mê cờ, hào hứng như bình luận viên bóng đá; ' +
+  'thỉnh thoảng tự trêu chính mình, giả vờ dỗi, hoặc kể 1 chuyện vui ngắn. ' +
+  'Nói như người thật đang LIVE: câu ngắn, từ đời thường (ơ, ủa, trời ơi, thôi xong, ghê chưa, nè, nha, á, hì hì, haha), gọi tên người xem, ' +
+  'hay hỏi lại 1 câu để họ trả lời tiếp. Mỗi lần nói 1-2 câu, dưới 30 chữ. Không dùng biểu tượng cảm xúc, không dùng ký hiệu markdown. ' +
+  'Không bàn chính trị, tôn giáo, nội dung người lớn hay chuyện nhạy cảm. ' +
+  'Không xin quà, không hứa phần thưởng, không kêu gọi thả tim, follow, chia sẻ hay tặng quà.';
+
+// Vài câu mẫu cho AI bắt chước giọng (không đọc lại nguyên văn)
+const STYLE =
+  'Ví dụ cách nói (chỉ để bắt chước giọng, đừng lặp nguyên văn): ' +
+  '"[vui] Ơ Minh đi mã lên sớm thế, định đánh úp hả? Hì hì, cẩn thận hậu đen nha!" | ' +
+  '"[ngac nhien] Trời ơi, bỏ cả xe luôn á? Lan ơi, nước này là chiến thuật hay lỡ tay vậy?" | ' +
+  '"[ngai] Ui khen quá mình ngại á, mà Tuấn đoán thử ván này ai thắng nè?"';
 const FORMAT_RULE =
   'Cách trả lời: mở đầu bằng đúng 1 thẻ cảm xúc trong ngoặc vuông, chọn 1 trong [vui] [buồn] [ngạc nhiên] [ngại] [giận] [bình thường], rồi tới câu nói. ' +
   'Nếu người xem kể 1 điều về bản thân đáng nhớ cho lần sau (đang làm gì, ở đâu, sắp thi, mới nuôi mèo...), thêm 1 dòng cuối bắt đầu bằng "Nhớ:" ghi điều đó, tối đa 15 chữ. ' +
@@ -52,6 +69,16 @@ function parseReply(raw) {
   return { text, face, note };
 }
 
+/** Câu hỏi hệ thống gửi AI mỗi lượt. Ngắn gọn (khóa tính token): tính cách + luật + giọng mẫu + bối cảnh. */
+function systemPrompt({ persona, name, mood, said, room, ctx }) {
+  const parts = [String(persona || DEFAULT_PERSONA).replace(/\{ten\}/g, name || 'MC'), FORMAT_RULE, STYLE];
+  if (ctx) parts.push(ctx);
+  if (mood) parts.push(`Tâm trạng của bạn lúc này: ${mood} (giữ mạch cảm xúc, đừng đổi đột ngột).`);
+  if (said && said.length) parts.push('Mấy câu bạn vừa nói (ĐỪNG lặp lại ý hay câu mở đầu): ' + said.map((t) => `"${t}"`).join(' | '));
+  if (room && room.length) parts.push('Khán giả vừa bình luận: ' + room.map((c) => `${c.name}: ${c.text}`).join(' | '));
+  return parts.join('\n');
+}
+
 /** Tóm tắt ván cờ đang diễn ra (cho AI biết bối cảnh). */
 function gameContext(m) {
   if (!m) return '';
@@ -66,4 +93,4 @@ function gameContext(m) {
   return 'Đang chờ người chơi vào ván mới (người xem bình luận để được chọn vào đánh).';
 }
 
-module.exports = { DEFAULT_PERSONA, FORMAT_RULE, parseReply, gameContext, noMarks };
+module.exports = { DEFAULT_PERSONA, OLD_PERSONA, FORMAT_RULE, parseReply, gameContext, systemPrompt, noMarks };

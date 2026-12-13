@@ -10,6 +10,27 @@ const VOICES = {
   'vi-VN-HoaiMyNeural': 'Hoài My (nữ)',
   'vi-VN-NamMinhNeural': 'Nam Minh (nam)',
 };
+// Giọng đổi theo cảm xúc (tốc độ / cao độ), cho nghe giống người thật hơn
+const PROSODY = {
+  vui: { rate: '+8%', pitch: '+6%' },
+  ngac_nhien: { rate: '+6%', pitch: '+12%' },
+  buon: { rate: '-8%', pitch: '-6%' },
+  ngai: { rate: '-4%', pitch: '+5%' },
+  gian: { rate: '+6%', pitch: '-4%' },
+};
+
+/** Chữ hiện trên màn hình -> chữ cho giọng đọc: "hahaha" đọc thành tiếng cười, bỏ ký hiệu lạ. */
+function speakable(t) {
+  return String(t)
+    .replace(/\b(?:ha){2,}\b/gi, (m) => 'ha '.repeat(Math.min(3, m.length / 2)).trim())
+    .replace(/\b(?:hi){2,}\b/gi, 'hi hi')
+    .replace(/\b(?:he){2,}\b/gi, 'he he')
+    .replace(/\bk{3,}\b/gi, 'khà khà')
+    .replace(/[~^*_#]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const MAX_CACHE = 160;
 const MAX_TEXT = 300;
 
@@ -33,23 +54,24 @@ class Giong {
     return this.lib;
   }
 
-  key(text, voice, rate) {
-    return crypto.createHash('sha1').update(voice + '|' + rate + '|' + text).digest('hex');
+  key(text, voice, face) {
+    return crypto.createHash('sha1').update(voice + '|' + (face || '') + '|' + text).digest('hex');
   }
 
   /** Lấy file tiếng (mp3) của 1 câu. */
-  doc(text, voice = 'vi-VN-HoaiMyNeural', rate = 1) {
-    text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+  doc(text, voice = 'vi-VN-HoaiMyNeural', face = null) {
+    text = speakable(String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT));
+    if (!PROSODY[face]) face = null;
     if (!text) return Promise.reject(new Error('Câu trống'));
     if (!VOICES[voice]) voice = 'vi-VN-HoaiMyNeural';
-    const k = this.key(text, voice, rate);
+    const k = this.key(text, voice, face);
     if (this.cache.has(k)) {
       const p = this.cache.get(k);
       this.cache.delete(k); // đưa lên cuối (mới dùng)
       this.cache.set(k, p);
       return p;
     }
-    const p = this.enqueue(voice, () => this.synth(voice, text, rate));
+    const p = this.enqueue(voice, () => this.synth(voice, text, face));
     this.cache.set(k, p);
     p.catch(() => this.cache.delete(k));
     while (this.cache.size > MAX_CACHE) this.cache.delete(this.cache.keys().next().value);
@@ -84,11 +106,12 @@ class Giong {
     return tts;
   }
 
-  async synth(voice, text, rate, retried = false) {
+  async synth(voice, text, face, retried = false) {
     let tts;
     try {
       tts = await this.connect(voice);
-      const opts = rate && rate !== 1 ? { rate } : undefined;
+      const pr = PROSODY[face];
+      const opts = pr ? { rate: pr.rate, pitch: pr.pitch, volume: '+0%' } : undefined;
       const { audioStream } = tts.toStream(escapeXml(text), opts);
       const buf = await new Promise((resolve, reject) => {
         const parts = [];
@@ -112,7 +135,7 @@ class Giong {
         c.tts = null;
         c.ready = null;
       }
-      if (!retried) return this.synth(voice, text, rate, true);
+      if (!retried) return this.synth(voice, text, face, true);
       const msg = (e && e.message) || String(e);
       if (this.lastError !== msg) this.log('MC ảo: chưa lấy được giọng Edge (' + msg + '). Màn hình LIVE sẽ dùng giọng máy thay thế.');
       this.lastError = msg;
@@ -125,4 +148,4 @@ class Giong {
   }
 }
 
-module.exports = { Giong, VOICES };
+module.exports = { Giong, VOICES, speakable };

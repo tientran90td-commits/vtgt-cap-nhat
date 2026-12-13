@@ -264,6 +264,26 @@ export class McAo {
     // hơi nhìn sang trái (về phía bàn cờ) cho tự nhiên
     add('ParamAngleX', -6);
     add('ParamEyeBallX', -0.25);
+    // ĐANG NÓI: gật gù theo nhịp giọng, người hơi đung đưa - nhìn như người thật đang nói chuyện
+    const t = now / 1000;
+    const talk = this.talkLevel || 0;
+    const speaking = !!this.current && (this.mouth > 0.02 || this.fakeTalk);
+    this.talkLevel = talk + ((speaking ? 1 : 0) - talk) * 0.05;
+    if (this.talkLevel > 0.01) {
+      const k = this.talkLevel;
+      add('ParamAngleY', k * (3 * Math.sin(t * 5.2) + 6 * this.mouth));
+      add('ParamAngleX', k * 4 * Math.sin(t * 1.3));
+      add('ParamAngleZ', k * 2.5 * Math.sin(t * 0.9));
+      add('ParamBodyAngleX', k * 2 * Math.sin(t * 1.1));
+    }
+    // CƯỜI (câu có "haha", "hihi"...): mắt cười, rung vai, đầu lắc nhẹ
+    if (this.current && this.current.laugh && speaking) {
+      add('ParamEyeLSmile', 0.8);
+      add('ParamEyeRSmile', 0.8);
+      add('ParamMouthForm', 0.6);
+      add('ParamAngleZ', 3 * Math.sin(t * 13));
+      add('ParamBodyAngleY', 3 * Math.abs(Math.sin(t * 13)));
+    }
   }
 
   setFace(name, ms = 6000) {
@@ -290,7 +310,7 @@ export class McAo {
   /** item = { id, text, face, audio (đường dẫn file tiếng hoặc ''), prio, at (giờ máy), maxAge } */
   say(item) {
     if (!item || !item.text) return;
-    this.queue.push({ ...item, queuedAt: Date.now() });
+    this.queue.push({ ...item, laugh: /\b(?:ha ?ha|hi ?hi|he ?he|khà|k{3,})/i.test(item.text), queuedAt: Date.now() });
     this.queue.sort((a, b) => (b.prio || 2) - (a.prio || 2) || a.queuedAt - b.queuedAt);
     if (this.queue.length > 12) this.queue.length = 12;
     if (!this.current) this.next();

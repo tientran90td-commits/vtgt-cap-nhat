@@ -16,7 +16,7 @@ const path = require('path');
 const { Giong, VOICES } = require('./giong');
 const { Gemini } = require('./gemini');
 const { Nho } = require('./nho');
-const { DEFAULT_PERSONA, FORMAT_RULE, parseReply, gameContext } = require('./tra-loi');
+const { DEFAULT_PERSONA, OLD_PERSONA, parseReply, gameContext, systemPrompt } = require('./tra-loi');
 const { BanCo } = require('./ban-co');
 const { listModels } = require('./nhan-vat');
 
@@ -37,11 +37,14 @@ const DEFAULTS = {
   chatGapPlayingSec: 20, // ... khi đang đánh cờ (nói ít hơn)
   commentGapSec: 15, // ít nhất bao nhiêu giây giữa 2 câu bình luận nước đi
   persona: DEFAULT_PERSONA,
+  mcName: '', // tên MC; để trống = tên nhân vật đang chọn (vd Noya)
+  idleTalk: true, // phòng im lặng lâu: MC tự bắt chuyện (hỏi han, đố, dự đoán ai thắng...)
+  idleSec: 60, // im lặng bao nhiêu giây thì tự bắt chuyện
   aiModel: 'gemini-3.8-flash',
   aiUrl: '', // địa chỉ API kiểu OpenAI của bên bán lại khóa; để trống = Google
 };
-const BOOL_KEYS = ['on', 'readGame', 'chatOn', 'commentOn', 'greetOn'];
-const NUM_KEYS = { volume: [0, 1], chatGapSec: [3, 120], chatGapPlayingSec: [5, 300], commentGapSec: [5, 300] };
+const BOOL_KEYS = ['on', 'readGame', 'chatOn', 'commentOn', 'greetOn', 'idleTalk'];
+const NUM_KEYS = { volume: [0, 1], chatGapSec: [3, 120], chatGapPlayingSec: [5, 300], commentGapSec: [5, 300], idleSec: [20, 600] };
 const ITEM_KEEP = 16;
 
 const FALLBACK_LINES = {
@@ -51,6 +54,12 @@ const FALLBACK_LINES = {
   lat: ['Thế cờ đảo chiều rồi cả nhà ơi!', 'Bất ngờ chưa, ván cờ lật ngược thế rồi!'],
 };
 const FACE_OF = { ho: 'ngac_nhien', sai: 'buon', hay: 'vui', lat: 'ngac_nhien' };
+const MOOD_WORD = { vui: 'vui vẻ, hào hứng', buon: 'hơi buồn', ngac_nhien: 'bất ngờ', ngai: 'ngại ngùng', gian: 'hơi dỗi' };
+// Tự bắt chuyện khi không có khóa AI (câu mẫu)
+const IDLE_LINES = {
+  lobby: ['Phòng im re vậy cả nhà, mọi người hôm nay thế nào rồi?', 'Đố cả nhà biết quân nào duy nhất đi được hình chữ L? Hì hì, dễ quá phải không!', 'Mẹo nhỏ nè: khai cuộc nhớ đưa mã với tượng ra sớm, đừng đi hậu vội nha!'],
+  playing: ['Cả nhà đoán ván này ai thắng? Bình luận tên người bạn ủng hộ đi!', 'Hai kỳ thủ suy nghĩ căng ghê, mình nín thở luôn á.', 'Ai thấy nước nào hay thì bình luận gợi ý cho vui nha, hì hì.'],
+};
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => (o[k] != null ? o[k] : ''));
 
@@ -86,6 +95,11 @@ class McAo {
     this.models = [];
     this.modelsAt = 0;
     this.lastPhase = null;
+    this.said = []; // mấy câu MC vừa nói (để AI không lặp lại)
+    this.room = []; // mấy bình luận gần nhất của khán giả (để AI hiểu không khí phòng)
+    this.mood = null;
+    this.lastSpokeAt = Date.now();
+    if (this.s.persona === OLD_PERSONA) this.s.persona = DEFAULT_PERSONA; // nâng tính cách cũ lên bản "người thật"
     this.applyOn();
   }
 
@@ -111,7 +125,8 @@ class McAo {
     if (typeof p.model === 'string' && p.model.length < 80) this.s.model = p.model;
     if (VOICES[p.voiceMc]) this.s.voiceMc = p.voiceMc;
     if (VOICES[p.voiceRef]) this.s.voiceRef = p.voiceRef;
-    if (typeof p.persona === 'string') this.s.persona = p.persona.trim().slice(0, 1200) || DEFAULT_PERSONA;
+    if (typeof p.persona === 'string') this.s.persona = p.persona.trim().slice(0, 1500) || DEFAULT_PERSONA;
+    if (typeof p.mcName === 'string') this.s.mcName = p.mcName.trim().slice(0, 30);
     if (typeof p.aiModel === 'string' && /^[\w.:\/\-]{3,80}$/.test(p.aiModel.trim())) this.s.aiModel = p.aiModel.trim();
     if (typeof p.aiUrl === 'string') {
       const u = p.aiUrl.trim();
@@ -167,7 +182,13 @@ class McAo {
     const it = { id: 'm' + Date.now().toString(36) + (++this.seq), text, face, role, prio, kind, voice, at: Date.now() };
     this.items.push(it);
     if (this.items.length > ITEM_KEEP) this.items.splice(0, this.items.length - ITEM_KEEP);
-    this.giong.doc(text, voice).catch(() => {}); // tải giọng trước cho màn hình phát ngay
+    this.giong.doc(text, voice, face).catch(() => {}); // tải giọng trước cho màn hình phát ngay
+    this.lastSpokeAt = Date.now();
+    if (role === 'mc') {
+      this.said.push(text.slice(0, 90));
+      if (this.said.length > 4) this.said.shift();
+      if (face) this.mood = face;
+    }
     return it;
   }
 
@@ -178,7 +199,7 @@ class McAo {
   }
 
   async ask(userMsgs, { prio = 2, kind = 'chat', who = null, maxTokens = 200 } = {}) {
-    const sys = this.s.persona + '\n' + FORMAT_RULE + '\n' + gameContext(this.hub.match);
+    const sys = systemPrompt({ persona: this.s.persona, name: this.mcName(), mood: MOOD_WORD[this.mood] || '', said: this.said, room: this.room, ctx: gameContext(this.hub.match) });
     const out = await this.ai.chat([{ role: 'system', content: sys }, ...userMsgs], { model: this.s.aiModel, maxTokens, baseUrl: this.s.aiUrl }).catch((e) => {
       this.log('MC ảo: ' + e.message);
       return null;
@@ -196,9 +217,17 @@ class McAo {
     return !!(this.hub.demo || (this.hub.cfg && this.hub.cfg.demo));
   }
 
+  mcName() {
+    if (this.s.mcName) return this.s.mcName;
+    const m = this.modelList().find((x) => x.id === this.s.model);
+    return m ? m.name : 'MC';
+  }
+
   onChat(user, text, now = Date.now()) {
     if (!user || !user.id) return;
     if (!this.demo()) this.nho.chat(user, text, now);
+    this.room.push({ name: String(user.name || '?').slice(0, 24), text: String(text || '').trim().slice(0, 80) });
+    if (this.room.length > 5) this.room.shift();
     if (!this.s.on || !this.s.chatOn || !this.ai.hasKey()) return;
     const t = String(text || '').trim();
     if (t.length < 2 || /^[\d\s.,!?]+$/.test(t)) return; // "1", "??"...
@@ -259,6 +288,36 @@ class McAo {
       if (phase === 'finished' && prev === 'playing') setTimeout(() => this.onGameEnd(match), 5000);
     }
     this.pumpChat(now, phase);
+    this.idleTalk(now, phase);
+  }
+
+  /** Phòng im lặng lâu: MC tự bắt chuyện (học theo yoki: không để LIVE "chết"). */
+  idleTalk(now, phase) {
+    if (!this.s.idleTalk || this.thinking) return;
+    if (!['lobby', 'playing'].includes(phase)) return;
+    const quiet = now - Math.max(this.lastSpokeAt, this.lastChatAt, this.lastCueAt());
+    if (quiet < this.s.idleSec * 1000) return;
+    this.lastSpokeAt = now; // không hỏi dồn
+    const names = (() => {
+      const P = (this.hub.match && this.hub.match.players) || {};
+      return { X: (P.X && P.X.name) || 'bên trắng', O: (P.O && P.O.name) || 'bên đen' };
+    })();
+    if (!this.ai.ready()) {
+      this.say(pick(IDLE_LINES[phase]), { face: 'vui', prio: 1, kind: 'idle' });
+      return;
+    }
+    const q =
+      phase === 'playing'
+        ? `Phòng đang im lặng. Ván cờ đang diễn ra (${this.banCo.standing(names)}). Hãy tự bắt chuyện cho vui: hỏi khán giả đoán ai thắng, trêu nhẹ người đang suy nghĩ lâu, hoặc kể 1 mẹo cờ vua ngắn. 1-2 câu.`
+        : 'Phòng đang im lặng, đang chờ ván mới. Hãy tự bắt chuyện cho vui: hỏi han khán giả, đố 1 câu về cờ vua, hoặc kể 1 chuyện vui ngắn về cờ. Không nhắc tới quà, tim, follow. 1-2 câu.';
+    this.thinking = true;
+    this.ask([{ role: 'user', content: q }], { prio: 1, kind: 'idle', maxTokens: 140 }).finally(() => (this.thinking = false));
+  }
+
+  /** Lúc game vừa đọc lời điều phối / trọng tài gần nhất. */
+  lastCueAt() {
+    const c = this.hub.match && this.hub.match.voice && this.hub.match.voice.cues;
+    return c && c.length ? Number(c[c.length - 1].at) || 0 : 0;
   }
 
   onGameStart(match) {
@@ -331,6 +390,10 @@ class McAo {
       chatGapPlayingSec: this.s.chatGapPlayingSec,
       commentGapSec: this.s.commentGapSec,
       persona: this.s.persona,
+      mcName: this.s.mcName,
+      mcNameShown: this.mcName(),
+      idleTalk: this.s.idleTalk,
+      idleSec: this.s.idleSec,
       aiModel: this.s.aiModel,
       aiUrl: this.s.aiUrl,
       model: m ? { id: m.id, url: m.url, credit, hide: hideOn ? m.preset.an : [], preset: m.preset ? m.preset.label : '', hideOn } : null,

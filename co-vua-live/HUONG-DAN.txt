@@ -444,3 +444,7 @@ LOGO TEN KENH (MOI)
    - Du lieu MC ao: data\mc-ao.json (cai dat), data\mc-ao-khoa.txt (khoa, khong gui di dau), data\nho-nguoi-xem.json (tri nho),
      data\nhan-vat\ (nhan vat tu them). Cap nhat game khong mat cac file nay.
    - Che do thu (khan gia ao) khong ghi vao tri nho nguoi xem that.
+   - Noi nhu nguoi that (ban 51): tinh cach lem linh hay treu yeu, goi ten nguoi xem, hoi lai; nho mach cam xuc va khong lap cau vua noi;
+     biet khong khi phong (vai binh luan gan nhat); giong nhanh/cao khi vui, cham/tram khi buon; vua noi vua gat gu,
+     cau co "haha / hihi" thi mat cuoi + rung vai. "Ten MC" de trong = ten nhan vat (vd Noya).
+     Phong im lang lau (mac dinh 60 giay): MC tu bat chuyen (hoi han, do vui, meo co, doan ai thang). Khong keu goi tim / follow / qua.

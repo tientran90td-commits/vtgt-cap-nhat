@@ -85,9 +85,10 @@ export function setupMcAo({ sceneWrap, voice }) {
     return mc;
   }
 
-  function audioUrl(role, text, voiceName) {
+  function audioUrl(role, text, voiceName, face) {
     const q = new URLSearchParams({ r: role === 'ref' ? 'ref' : 'mc', t: text });
     if (voiceName) q.set('v', voiceName);
+    if (face) q.set('c', face); // giọng đổi theo cảm xúc
     return '/mc-ao/giong?' + q.toString();
   }
 
@@ -120,7 +121,7 @@ export function setupMcAo({ sceneWrap, voice }) {
         if (seen.has(it.id)) continue;
         seen.add(it.id);
         if (firstState) continue; // mở trang giữa chừng: không đọc lại câu cũ
-        m.say({ ...it, audio: it.tts === false ? '' : audioUrl(it.role, it.text, it.voice) });
+        m.say({ ...it, audio: it.tts === false ? '' : audioUrl(it.role, it.text, it.voice, it.face) });
       }
       firstState = false;
       if (seen.size > 400) {

@@ -1,7 +1,7 @@
 'use strict';
 /*
  * ĐƯỜNG DẪN WEB CỦA MC ẢO (server.js gọi):
- *   /mc-ao/giong?r=mc|ref&t=<câu>&v=<giọng>   -> file tiếng mp3 (giọng Edge). Lỗi -> 503, màn hình tự dùng giọng máy.
+ *   /mc-ao/giong?r=mc|ref&t=<câu>&v=<giọng>&c=<cảm xúc> -> file tiếng mp3 (giọng Edge). Lỗi -> 503, màn hình tự dùng giọng máy.
  *   /mc-ao/nv/<thư mục>/<file>                -> file nhân vật tự thêm (data/nhan-vat)
  * Chỉ trả cho trang chạy trên chính máy này.
  */
@@ -22,7 +22,7 @@ function handle(mc, req, res, url, isLocal) {
     const text = url.searchParams.get('t') || '';
     const voice = url.searchParams.get('v') || (role === 'ref' ? mc.s.voiceRef : mc.s.voiceMc);
     mc.giong
-      .doc(text, voice)
+      .doc(text, voice, url.searchParams.get('c') || null)
       .then((buf) => {
         res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': buf.length, 'Cache-Control': 'max-age=600' });
         res.end(buf);
