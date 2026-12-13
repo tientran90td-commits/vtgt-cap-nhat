@@ -23,6 +23,7 @@ const { VieNeu } = require('./vieneu');
 const { TiengCuoi } = require('./cuoi');
 const { KhaiCuoc } = require('./khai-cuoc');
 const { Hoc } = require('./hoc');
+const { asksRules, gameRules, quickAnswer } = require('./luat-game');
 
 const DEFAULTS = {
   on: false,
@@ -58,7 +59,8 @@ const ITEM_KEEP = 16;
 const FALLBACK_LINES = {
   ho: ['Ối, {name} vừa đi {move}, nước này hớ rồi!', 'Chết rồi, {move} của {name} để lộ sơ hở lớn!', 'Ấy ấy, {move} hả {name}? Đối thủ đang cười thầm đó!', 'Trời ơi {name}, nước {move} này tặng quà cho đối thủ rồi.', 'Ui, {name} đi {move}, mình thót tim luôn á.', '{move}... {name} ơi, nhìn lại bàn cờ chút đi!'],
   sai: ['{name} đi {move}, hơi đáng tiếc đó nha.', 'Nước {move} chưa phải tốt nhất đâu {name} ơi.', 'Hmm, {move} của {name} hơi phí, còn nước hay hơn đó.', '{name} chọn {move}, chưa tối ưu lắm nhưng vẫn còn cửa.', 'Nước {move} này máy chấm không khen lắm đâu {name}.'],
-  hay: ['Hay quá! {name} tìm ra {move}!', 'Nước {move} của {name} rất tinh tế!', 'Ồ, {move}! {name} đọc cờ sâu ghê.', 'Đỉnh thật sự, {name} đi {move} chuẩn bài luôn!', 'Vỗ tay cho {name} nào, {move} là nước rất đẹp!'],
+  hay: ['Nước {move} này quá cao tay, {name} bên {color} đọc cờ sâu thật!', 'Hay quá! {name} tìm ra {move}!', 'Nước {move} của {name} rất tinh tế!', 'Ồ, {move}! {name} đọc cờ sâu ghê.', 'Đỉnh thật sự, {name} đi {move} chuẩn bài luôn!', 'Vỗ tay cho {name} nào, {move} là nước rất đẹp!'],
+  tot: ['{name} bên {color} đi {move}, chuẩn như sách luôn!', 'Nước {move} rất chắc tay đó {name}!', 'Đẹp! {move} của bên {color} đúng ý máy chấm luôn.', '{name} đi {move}, cao tay ghê nha!', 'Ồ, {move}! Bên {color} chơi càng lúc càng hay.'],
   lat: ['Thế cờ đảo chiều rồi cả nhà ơi!', 'Bất ngờ chưa, ván cờ lật ngược thế rồi!', 'Ơ kìa, gió đổi chiều rồi nha!', 'Đúng là cờ chưa hết thì chưa biết ai thắng, lật thế rồi!', 'Kịch tính quá, thế cờ vừa xoay chuyển!'],
 };
 const OPENING_LINES = [
@@ -76,7 +78,7 @@ const CALL_LINES = [
   '{ten} ơi, {mc} đang theo dõi ván cờ cùng mọi người nè!',
   'Có {mc} đây, {ten} cứ bình luận tiếp nha!',
 ];
-const FACE_OF = { ho: 'ngac_nhien', sai: 'buon', hay: 'vui', lat: 'ngac_nhien' };
+const FACE_OF = { ho: 'ngac_nhien', sai: 'buon', hay: 'vui', lat: 'ngac_nhien', tot: 'vui' };
 const MOOD_WORD = { vui: 'vui vẻ, hào hứng', buon: 'hơi buồn', ngac_nhien: 'bất ngờ', ngai: 'ngại ngùng', gian: 'hơi dỗi' };
 // Tự bắt chuyện khi không có khóa AI (câu mẫu)
 const IDLE_LINES = {
@@ -330,10 +332,15 @@ class McAo {
       // chưa có AI mà được gọi tên: đáp câu mẫu cho khỏi lơ người xem
       return void this.say(this.pickFresh(CALL_LINES, { ten: String(user.name || 'bạn').slice(0, 24), mc: this.mcName() }), { face: 'vui', prio: 2, kind: 'chat' });
     }
+    if (this.s.on && this.s.chatOn && !this.ai.ready() && asksRules(t) && this.quiet(now, 1500) && now - (this.lastRuleAt || 0) > 30000) {
+      // chưa có AI mà có người hỏi cách vào chơi: trả lời câu mẫu theo đúng cơ chế game
+      this.lastRuleAt = now;
+      return void this.say(quickAnswer(this.hub.cfg || {}, String(user.name || 'bạn').slice(0, 24)), { face: 'vui', prio: 2, kind: 'chat' });
+    }
     if (!this.s.on || !this.s.chatOn || !this.ai.hasKey()) return;
     if (!this.worthReply(user, t, now)) return;
     const called = this.callsMc(t);
-    this.chatQueue.push({ user: { id: user.id, name: user.name }, text: t.slice(0, 200), at: now, called, ask: called || /\?|\b(ad|admin)\b|ơi/i.test(t) });
+    this.chatQueue.push({ user: { id: user.id, name: user.name }, text: t.slice(0, 200), at: now, called, ask: called || asksRules(t) || /\?|\b(ad|admin)\b|ơi/i.test(t) });
     if (this.chatQueue.length > 6) this.chatQueue.shift();
   }
 
@@ -443,10 +450,12 @@ class McAo {
     if (!this.quiet(now, m.weight >= 3 ? 800 : 2000)) return; // đang có người nói: bỏ, không đọc dồn
     this.lastCommentAt = now;
     const names = { X: (match.players.X && match.players.X.name) || 'bên trắng', O: (match.players.O && match.players.O.name) || 'bên đen' };
-    const label = { ho: 'nước hớ nặng', sai: 'nước sai lầm', hay: 'nước rất hay', lat: 'nước làm lật thế cờ' }[m.kind];
+    if (m.kind === 'tot' && Math.random() < 0.5) return; // nước tốt: nói thưa thôi
+    const label = { ho: 'nước hớ nặng', sai: 'nước sai lầm', hay: 'nước rất hay (gần như nước duy nhất tốt)', lat: 'nước làm lật thế cờ', tot: 'nước tốt, đúng nước máy chọn' }[m.kind];
     if (this.ai.ready()) {
       const q =
-        `Bình luận 1 câu thật ngắn (dưới 25 chữ) như bình luận viên về nước vừa đi: ${m.name} (quân ${m.color}) đi ${m.move}. ` +
+        `Bình luận 1 câu thật ngắn (dưới 25 chữ) như bình luận viên bóng đá về nước vừa đi: ${m.name} (bên ${m.color}) đi ${m.move}. ` +
+        'Dùng từ sống động hợp với loại nước đi (vd nước hay: "quá cao tay", "đọc cờ sâu"; nước hớ: "toang rồi", "tặng quà cho đối thủ"), gọi tên hoặc bên trắng/đen. ' +
         `Máy chấm: đây là ${label}${m.best && m.kind !== 'hay' ? `, nước tốt hơn là ${m.best}` : ''}. Hiện tại ${this.banCo.standing(names)}.`;
       this.ask([{ role: 'user', content: q }], { prio: 2, kind: 'comment', maxTokens: 120 });
     } else {
@@ -578,6 +587,7 @@ class McAo {
     const q =
       (mem ? mem + '\n' : '') +
       exLine +
+      (asksRules(c.text) ? gameRules(this.hub.cfg || {}, this.hub.match) + '\n' : '') +
       this.chessFacts(c.text) +
       `Người xem ${c.user.name} bình luận: "${c.text}". Trả lời họ. ` +
       (c.called

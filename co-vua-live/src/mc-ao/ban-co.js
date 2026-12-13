@@ -6,6 +6,7 @@
  *   'sai'     sai lầm (mất >= 1.5 tốt)
  *   'hay'     nước hay: tìm đúng nước duy nhất tốt hơn hẳn các nước khác
  *   'lat'     lật thế cờ: bên đang thua chuyển sang thắng thế (hoặc ngược lại)
+ *   'tot'     nước tốt: đúng nước máy chọn, ăn quân / chiếu / hơn hẳn nước khác (nói ít hơn các loại trên)
  * Kết quả gửi về qua onMoment(moment). Máy chấm riêng (không dùng chung với máy chống gian lận).
  */
 const { Chess } = require('chess.js');
@@ -106,6 +107,9 @@ class BanCo {
     if (loss >= 150 && !decidedBefore && e.ply > 6) return { ...base, kind: 'sai', weight: 2 };
     if (playedLine && best.move === e.uci && second && best.cp - second.cp >= 200 && best.cp >= 120 && e.ply > 8) return { ...base, kind: 'hay', weight: 2 };
     if (Math.abs(before) < 600 && Math.sign(before) !== Math.sign(afterW) && Math.abs(before) >= 250 && Math.abs(afterW) >= 250) return { ...base, kind: 'lat', weight: 2 };
+    // nước tốt: đúng nước máy chọn, ăn quân / chiếu / hơn hẳn nước thứ 2 (không cần "duy nhất" như 'hay')
+    const sharp = mv && (mv.captured || mv.san.includes('+'));
+    if (playedLine && best.move === e.uci && e.ply > 6 && !decidedBefore && ((second && best.cp - second.cp >= 120) || (sharp && best.cp >= 80))) return { ...base, kind: 'tot', weight: 1 };
     return null;
   }
 

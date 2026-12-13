@@ -501,3 +501,9 @@ LOGO TEN KENH (MOI)
      tra loi nhanh hon (chi can cach cau truoc 4 giay), goi ten nguoi hoi; duoc khen / to tinh thi dap lai de thuong.
      Hoi ve van co ("the co gi", "khai cuoc gi", "ai dang hon") -> MC dung thong tin that: ten khai cuoc + Stockfish cham.
      Chua co khoa AI: duoc goi ten thi MC dap cau mau ngan.
+   - Ban 63:
+     * Binh luan nuoc di song dong hon, dua tren Stockfish cham that: nuoc hay -> "nuoc nay qua cao tay", them loai "nuoc tot"
+       (dung nuoc may chon, an quan / chieu / hon han nuoc khac; noi thua thoi), goi ten hoac ben trang / den.
+     * Hoi cach choi ("lam sao de vao choi", "len ban kieu gi", "di quan sao", "diem tinh the nao", "bao gio den luot"...)
+       -> MC tra loi DUNG co che game theo cai dat hien tai (vd che do cay diem: het van co 60 giay, binh luan / tha tim / chia se
+       len TOP diem la duoc choi), kem tinh hinh luc do (dang danh thi doi het van...). Chua co khoa AI: tra loi cau mau dung co che.
