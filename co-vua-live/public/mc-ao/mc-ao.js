@@ -401,7 +401,7 @@ export class McAo {
 
   async playFallback(it) {
     if (!this.opts.fallbackSpeak) return;
-    this.fakeTalk = it.role !== 'ref';
+    this.fakeTalk = it.role !== 'ref' && this.opts.fakeTalkOnFallback !== false;
     try {
       await this.opts.fallbackSpeak(it);
     } finally {

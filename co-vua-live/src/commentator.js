@@ -314,10 +314,34 @@ class Commentator {
   }
 
   /** Nhắc định kỳ. Luôn trả về câu để hiện lên màn hình; có đọc thành tiếng hay không tùy mức nói. */
+  /** Người mới vào phòng (sự kiện "vào phòng" của TikTok / TikFinity, hoặc bình luận lần đầu): gom lại, đến giờ nhắc thì chào cả nhóm. */
+  noteNewcomer(user) {
+    if (!user || !user.id) return;
+    if (!this.newcomers) this.newcomers = new Map();
+    if (this.greetedBatch && this.greetedBatch.has(user.id)) return;
+    this.newcomers.set(user.id, this.nm(user, 'bạn mới'));
+    if (this.newcomers.size > 30) this.newcomers.delete(this.newcomers.keys().next().value);
+  }
+
   remind(kind, now) {
     const pts = this.cfg.points || {};
-    const key = kind === 'share' ? 'remindShare' : 'remindFollow';
+    let key = kind === 'share' ? 'remindShare' : 'remindFollow';
     const vars = { diem: kind === 'share' ? pts.share : pts.follow };
+    // có người mới vào từ lần nhắc trước: chào cả nhóm luôn trong câu nhắc
+    if (this.newcomers && this.newcomers.size && !this.inMatch()) {
+      const ids = Array.from(this.newcomers.keys()).slice(-6);
+      const names = ids.map((id) => this.newcomers.get(id)).reverse();
+      const k2 = kind === 'share' ? 'greetShare' : 'greetFollow';
+      const it = this.script.item(k2);
+      if (it && it.enabled) {
+        key = k2;
+        vars.ds = require('./thoai-them').nameList(names, 3);
+        if (!this.greetedBatch) this.greetedBatch = new Set();
+        for (const id of this.newcomers.keys()) this.greetedBatch.add(id);
+        if (this.greetedBatch.size > 5000) this.greetedBatch.clear();
+        this.newcomers.clear();
+      }
+    }
     const cue = this.say(key, vars, { at: now });
     if (cue) return cue;
     const text = this.script.render(key, vars);

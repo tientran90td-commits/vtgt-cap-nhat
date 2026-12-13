@@ -21,6 +21,7 @@ const SAMPLE = {
   so: '3',
   lydo: 'hết giờ quá nhiều lần và bị xử thua',
   canhgioi: 'Trúc Cơ',
+  ds: 'Minh Anh, Tuấn Kiệt và 2 bạn nữa',
 };
 
 const VAR_HELP = {
@@ -36,6 +37,7 @@ const VAR_HELP = {
   so: 'số lượng / số ván',
   lydo: 'lý do xử thua',
   canhgioi: 'tên cảnh giới (rank)',
+  ds: 'danh sách người mới vào phòng',
 };
 
 // role: 'mc' = điều phối viên, 'ref' = trọng tài
@@ -127,6 +129,7 @@ const DEFAULTS = [
   { key: 'shareThanks', group: 'Cảm ơn', role: 'mc', label: 'Cảm ơn chia sẻ LIVE', vars: ['ten'],
     text: 'Cảm ơn {ten} đã chia sẻ buổi LIVE!\nCảm ơn {ten} đã chia sẻ live, bạn tốt quá!\n{ten} chia sẻ live rồi, hội cờ vua sắp đông thêm rồi!' },
 ];
+require('./thoai-them').addTo(DEFAULTS); // thêm nhiều cách nói cho mỗi mục + mục chào nhóm người mới (thoai-them.js)
 
 // Câu thoại cũ (do người dùng đã lưu) có yếu tố bạo lực sẽ bị bỏ qua, game dùng câu gốc mới thay thế
 const VIOLENT = /sét đánh|thiên lôi|lôi kiếp|lôi đài|bá khí|bá đạo|mãnh hổ|báo thù|ăn hành|đánh cho|cắn quân|bắt nạt|chạy trốn|cướp ngôi|kiếm hiệp|luận võ|tan tác|cháy đen|thảm hại|dồn vào góc|chiến đấu|sấm sét/i;

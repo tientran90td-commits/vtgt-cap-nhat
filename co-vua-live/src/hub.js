@@ -62,7 +62,8 @@ class Hub {
     const before = m.game.moves.length;
     const phaseBefore = m.phase;
     this.interaction.addComment(user, now);
-    this.commentator.greet(user, now);
+    const firstTime = !!user && !this.commentator.seen.has(user.id);
+    if (!this.commentator.greet(user, now) && firstTime) this.commentator.noteNewcomer(user); // chưa kịp chào riêng: chào chung lúc nhắc follow
     m.onComment(user, text, now);
 
     const mark = m.markOf(user.id);
@@ -97,6 +98,17 @@ class Hub {
       if (!chessLike) this.mcAo.onChat(user, text, now);
     } catch (e) {
       /* MC ảo lỗi không được làm hỏng game */
+    }
+  }
+
+  /** Người vào phòng LIVE (chưa bình luận gì): ghi nhận để chào cả nhóm lúc nhắc follow / chia sẻ, MC ảo nhớ người quen. */
+  onMember(user, now = Date.now()) {
+    if (!user || !user.id || this.match.isHost(user)) return;
+    this.commentator.noteNewcomer(user);
+    try {
+      this.mcAo.onJoin(user, now);
+    } catch (e) {
+      /* bỏ qua */
     }
   }
 

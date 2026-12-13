@@ -111,6 +111,12 @@ function makeHandlers(hub) {
       const user = who(data && data.user);
       if (user) hub.onFollow(user);
     },
+
+    // người vào phòng LIVE (chưa bình luận): để MC chào cả nhóm người mới mỗi lần nhắc follow / chia sẻ
+    member(data) {
+      const user = who(data && data.user);
+      if (user && hub.onMember) hub.onMember(user);
+    },
   };
 }
 
@@ -177,6 +183,7 @@ function startTikTok(cfg, hub, log = console.log) {
       conn.on(WebcastEvent.GIFT, safe(handlers.gift));
       conn.on(WebcastEvent.SHARE, safe(handlers.share));
       conn.on(WebcastEvent.FOLLOW, safe(handlers.follow));
+      if (WebcastEvent.MEMBER) conn.on(WebcastEvent.MEMBER, safe(handlers.member));
       conn.on(ControlEvent.ERROR, (e) => log('Cảnh báo TikTok:', (e && e.message) || e));
       conn.on(ControlEvent.DISCONNECTED, () => {
         hub.setConnection('error', 'Mất kết nối TikTok, đang thử lại…');

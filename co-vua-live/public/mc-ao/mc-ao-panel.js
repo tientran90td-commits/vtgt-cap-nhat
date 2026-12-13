@@ -46,7 +46,7 @@ function render(s) {
   fillSelect($('mcVoiceMc'), voices, v.voiceMc);
   fillSelect($('mcVoiceRef'), voices, v.voiceRef);
   if (idle($('mcVolume'))) $('mcVolume').value = v.volume;
-  for (const [id, k] of [['mcReadGame', 'readGame'], ['mcChatOn', 'chatOn'], ['mcCommentOn', 'commentOn'], ['mcGreetOn', 'greetOn']]) if (idle($(id))) $(id).checked = !!v[k];
+  for (const [id, k] of [['mcReadGame', 'readGame'], ['mcOneVoice', 'oneVoice'], ['mcOldVoice', 'oldVoice'], ['mcChatOn', 'chatOn'], ['mcCommentOn', 'commentOn'], ['mcGreetOn', 'greetOn']]) if (idle($(id))) $(id).checked = !!v[k];
   if (idle($('mcName'))) {
     $('mcName').value = v.mcName || '';
     $('mcName').placeholder = 'để trống = ' + (v.mcNameShown || 'tên nhân vật');
@@ -83,7 +83,7 @@ $('mcRefresh').addEventListener('click', () => net.command('mcAo', { act: 'refre
 $('mcVoiceMc').addEventListener('change', (e) => set({ voiceMc: e.target.value }));
 $('mcVoiceRef').addEventListener('change', (e) => set({ voiceRef: e.target.value }));
 $('mcVolume').addEventListener('change', (e) => set({ volume: Number(e.target.value) }));
-for (const [id, k] of [['mcReadGame', 'readGame'], ['mcChatOn', 'chatOn'], ['mcCommentOn', 'commentOn'], ['mcGreetOn', 'greetOn']])
+for (const [id, k] of [['mcReadGame', 'readGame'], ['mcOneVoice', 'oneVoice'], ['mcOldVoice', 'oldVoice'], ['mcChatOn', 'chatOn'], ['mcCommentOn', 'commentOn'], ['mcGreetOn', 'greetOn']])
   $(id).addEventListener('change', (e) => set({ [k]: e.target.checked }));
 $('mcName').addEventListener('change', (e) => set({ mcName: e.target.value }));
 $('mcIdleTalk').addEventListener('change', (e) => set({ idleTalk: e.target.checked }));

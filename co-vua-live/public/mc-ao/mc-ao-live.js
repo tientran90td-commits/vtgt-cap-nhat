@@ -7,16 +7,29 @@
  */
 import { McAo } from './mc-ao.js';
 
+// Nét mặt + giọng (nhanh/chậm, cao/thấp) theo từng loại lời của game
+const CUE_FACE = {
+  welcome: 'vui', lobbyStart: 'vui', farmStart: 'vui', greet: 'vui', greetFollow: 'vui', greetShare: 'vui', pickedPair: 'vui', pickedChamp: 'vui',
+  congrats: 'vui', streak: 'vui', rankUp: 'vui', winGame: 'vui', winForfeit: 'vui', giftThanks: 'vui', giftBig: 'ngac_nhien',
+  followThanks: 'vui', shareThanks: 'vui', remindFollow: 'vui', remindShare: 'vui', tourChampion: 'vui', confirmOk: 'vui',
+  rankDown: 'buon', loseComfort: 'buon', confirmFail: 'buon', confirmFailNone: 'buon',
+  lobbyWarn: 'ngac_nhien', confirmWarn: 'ngac_nhien', warn10: 'ngac_nhien', timeoutAuto: 'ngac_nhien', lobbyEmpty: 'ngai',
+};
+
 export function setupMcAo({ sceneWrap, voice }) {
   let mc = null;
   let on = false;
   let readGame = true;
+  let oneVoice = true;
+  let oldVoice = false;
+  let voiceMc = '';
   let muted = false;
   const seen = new Set();
   let firstState = true;
 
   function fallbackSpeak(it) {
-    // giọng máy cũ (Web Speech) - đọc ngay, chờ đọc xong
+    // giọng máy cũ (Web Speech) - chỉ khi bật "mất giọng Edge thì dùng giọng máy cũ"; tắt thì chỉ hiện chữ
+    if (!oldVoice) return new Promise((resolve) => setTimeout(resolve, Math.min(9000, 1200 + String(it.text || '').length * 70)));
     return new Promise((resolve) => {
       try {
         voice.speak({ role: it.role === 'ref' ? 'ref' : 'mc', text: it.text, prio: 3, at: Date.now(), noCaption: true }, true);
@@ -80,7 +93,13 @@ export function setupMcAo({ sceneWrap, voice }) {
     const el = document.createElement('div');
     el.id = 'mcAo';
     sceneWrap.appendChild(el);
-    mc = new McAo(el, { fallbackSpeak, log: (...a) => console.warn(...a) });
+    mc = new McAo(el, {
+      fallbackSpeak,
+      log: (...a) => console.warn(...a),
+      get fakeTalkOnFallback() {
+        return oldVoice; // không có tiếng thì miệng không mấp máy
+      },
+    });
     mc.setMuted(muted);
     return mc;
   }
@@ -113,6 +132,9 @@ export function setupMcAo({ sceneWrap, voice }) {
       const m = ensure();
       fitTop();
       readGame = v.readGame !== false;
+      oneVoice = v.oneVoice !== false;
+      oldVoice = !!v.oldVoice;
+      voiceMc = v.voiceMc || '';
       m.setFrame(v.frame || 'nguc');
       m.setVolume(v.volume == null ? 1 : v.volume);
       if (v.model && v.model.url) m.setModel(v.model.url, v.model.credit || '').catch((e) => console.warn('MC ảo: không tải được nhân vật', e));
@@ -134,7 +156,11 @@ export function setupMcAo({ sceneWrap, voice }) {
     /** Lời của game (cue). Trả về true nếu MC ảo nhận đọc (live.js không cần đọc bằng giọng cũ nữa). */
     routeCue(c) {
       if (!on || !readGame || !mc) return false;
-      mc.say({ id: 'cue' + c.id, text: c.text, role: c.role, prio: c.prio || 2, audio: audioUrl(c.role, c.text) });
+      const key = c.re && c.re.key;
+      const face = CUE_FACE[key] || null;
+      // 1 giọng: nhân vật đọc cả lời trọng tài, bằng giọng của chính nhân vật
+      const role = oneVoice ? 'mc' : c.role;
+      mc.say({ id: 'cue' + c.id, text: c.text, role, face, prio: c.prio || 2, audio: audioUrl(role, c.text, role === 'mc' ? voiceMc : '', face) });
       return true;
     },
 

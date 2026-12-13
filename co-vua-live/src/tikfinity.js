@@ -33,6 +33,9 @@ function dispatch(handlers, msg) {
     case 'follow':
       handlers.follow(data);
       return 'follow';
+    case 'member':
+      if (handlers.member) handlers.member(data);
+      return 'member';
     case 'share':
       handlers.share(data);
       return 'share';

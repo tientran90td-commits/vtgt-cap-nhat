@@ -23,6 +23,8 @@ const { listModels } = require('./nhan-vat');
 const DEFAULTS = {
   on: false,
   readGame: true, // MC ảo đọc lời điều phối / trọng tài của game (thay giọng máy cũ)
+  oneVoice: true, // nhân vật đọc luôn lời trọng tài (1 giọng duy nhất); tắt = trọng tài dùng giọng riêng
+  oldVoice: false, // mất giọng Edge thì đọc bằng giọng máy cũ (tắt = chỉ hiện chữ)
   chatOn: true, // trả lời bình luận thường bằng AI
   commentOn: true, // bình luận ván cờ (nước hay / nước hớ / lật thế)
   greetOn: true, // chào người xem quen quay lại
@@ -43,7 +45,7 @@ const DEFAULTS = {
   aiModel: 'gemini-3.8-flash',
   aiUrl: '', // địa chỉ API kiểu OpenAI của bên bán lại khóa; để trống = Google
 };
-const BOOL_KEYS = ['on', 'readGame', 'chatOn', 'commentOn', 'greetOn', 'idleTalk'];
+const BOOL_KEYS = ['on', 'readGame', 'oneVoice', 'oldVoice', 'chatOn', 'commentOn', 'greetOn', 'idleTalk'];
 const NUM_KEYS = { volume: [0, 1], chatGapSec: [3, 120], chatGapPlayingSec: [5, 300], commentGapSec: [5, 300], idleSec: [20, 600] };
 const ITEM_KEEP = 16;
 
@@ -378,6 +380,8 @@ class McAo {
     return {
       on: this.s.on,
       readGame: this.s.readGame,
+      oneVoice: this.s.oneVoice,
+      oldVoice: this.s.oldVoice,
       chatOn: this.s.chatOn,
       commentOn: this.s.commentOn,
       greetOn: this.s.greetOn,

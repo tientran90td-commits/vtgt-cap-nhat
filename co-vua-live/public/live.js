@@ -35,7 +35,11 @@ const forceMuted = params.has('mute');
 
 const stage = $('stage');
 const boardView = new BoardView($('board'), 8);
-const tutorial = new Tutorial($('sceneWrap'), (text) => voice.push({ role: 'mc', text, prio: 2 })); // đoạn hướng dẫn cách đi quân mỗi ván (tutorial.js)
+let tutSeq = 0;
+// đoạn hướng dẫn cách đi quân mỗi ván (tutorial.js) - MC ảo bật thì nhân vật đọc
+const tutorial = new Tutorial($('sceneWrap'), (text) => {
+  if (!(mcAo && mcAo.routeCue({ id: 'tut' + ++tutSeq, role: 'mc', text, prio: 2, re: { key: 'howTo' } }))) voice.push({ role: 'mc', text, prio: 2 });
+});
 const boardAnim = new BoardAnim($('boardBox')); // thu / mở bàn cờ khi hết ván và bắt đầu ván (board-anim.js, chép từ Caro)
 let scene;
 try {

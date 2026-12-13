@@ -448,3 +448,10 @@ LOGO TEN KENH (MOI)
      biet khong khi phong (vai binh luan gan nhat); giong nhanh/cao khi vui, cham/tram khi buon; vua noi vua gat gu,
      cau co "haha / hihi" thi mat cuoi + rung vai. "Ten MC" de trong = ten nhan vat (vd Noya).
      Phong im lang lau (mac dinh 60 giay): MC tu bat chuyen (hoi han, do vui, meo co, doan ai thang). Khong keu goi tim / follow / qua.
+   - Ban 52: MOT GIONG - nhan vat doc ca loi dieu phoi va trong tai bang giong cua nhan vat (o tich "Mot giong");
+     giong may cu bo han (chi dung lai neu tich "Mat giong Edge thi doc tam bang giong may cu").
+     Cu moi lan nhac follow / chia se (muc "Nhac follow/chia se moi ... giay", mac dinh 150 giay = 2,5 phut) MC chao luon
+     ca nhom nguoi MOI VAO PHONG tu lan nhac truoc (ke ca nguoi chua binh luan), vd "Chao An, Binh va 3 ban nua moi vao nha!...".
+     Muon thua / day hon: doi so giay o muc do. Loi chao + nhac: muc Loi thoai > Nhac nho (greetFollow, greetShare).
+     Moi muc dieu phoi hay nghe nhat (vong moi, cay diem, cach choi, chao nguoi moi) co khoang 20 cach noi, nhac follow / chia se 12 cach,
+     game luan phien nen it lap lai. Ai da tu sua loi thoai thi giu loi cua minh: bam "Mac dinh" de lay bo moi.
