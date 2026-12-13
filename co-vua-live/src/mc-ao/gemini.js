@@ -94,7 +94,10 @@ class Gemini {
       const text = await res.text();
       if (!res.ok) {
         let msg = `Gemini báo lỗi ${res.status}`;
-        if ((res.status === 400 || res.status === 404) && /model/i.test(text)) msg = `Tên model "${model}" không dùng được - đổi ở bảng điều khiển`;
+        const resold = /^sk-/.test(this.key) && !String(baseUrl || '').trim();
+        if (resold && res.status >= 400 && res.status < 500 && res.status !== 429) msg = 'Khóa "sk-..." là khóa MUA NGOÀI: mở mục "Tính cách MC ảo + model AI + địa chỉ API", điền Địa chỉ API của bên bán (vd https://.../v1) rồi bấm Lưu';
+        else if (res.status === 400 && /api[_ ]?key/i.test(text)) msg = 'Khóa Gemini không hợp lệ - kiểm tra lại khóa';
+        else if ((res.status === 400 || res.status === 404) && /model/i.test(text)) msg = `Tên model "${model}" không dùng được - đổi ở bảng điều khiển`;
         else if (res.status === 404) msg = 'Địa chỉ API không đúng (404) - kiểm tra ô "Địa chỉ API"';
         else if (res.status === 402) msg = 'Khóa đã hết tiền / hết token';
         else if (res.status === 401 || res.status === 403) msg = 'Khóa Gemini sai hoặc chưa bật - kiểm tra lại khóa';
