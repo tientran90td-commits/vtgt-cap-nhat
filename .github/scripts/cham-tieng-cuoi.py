@@ -10,7 +10,7 @@ model = ASTForAudioClassification.from_pretrained(M).eval()
 lab = model.config.id2label
 want = ["Laughter", "Giggle", "Chuckle, chortle", "Belly laugh", "Snicker", "Baby laughter", "Speech", "Female speech, woman speaking", "Male speech, man speaking", "Singing", "Breathing"]
 idx = {w: i for i, w in lab.items() if w in want}
-idx = {v: k for k, v in idx.items()}
+print("NHAN:", idx, flush=True)
 
 def score(a, sr):
     if sr != 16000:
