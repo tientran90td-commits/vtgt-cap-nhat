@@ -23,6 +23,7 @@ class Gemini {
     this.key = '';
     this.lastError = null;
     this.calls = 0;
+    this.tokens = 0; // tổng token đã dùng từ lúc mở game (theo số máy chủ AI báo về)
     this.blockedUntil = 0; // hết lượt miễn phí: nghỉ 1 lúc
     // Đếm token đã dùng (lấy từ trả lời của máy chủ). Lưu ở data/mc-ao-token.json để theo dõi khóa mua theo token.
     this.usageFile = keyFile.replace(/mc-ao-khoa\.txt$/, 'mc-ao-token.json');
@@ -116,6 +117,7 @@ class Gemini {
         this.saveUsage();
       }
       const out = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if (j && j.usage) this.tokens += Number(j.usage.total_tokens) || (Number(j.usage.prompt_tokens) || 0) + (Number(j.usage.completion_tokens) || 0);
       this.lastError = null;
       return String(out || '').trim();
     } catch (e) {
@@ -150,7 +152,7 @@ class Gemini {
   }
 
   status() {
-    return { hasKey: this.hasKey(), error: this.lastError, calls: this.calls, resting: Date.now() < this.blockedUntil, usage: this.usage };
+    return { hasKey: this.hasKey(), error: this.lastError, calls: this.calls, tokens: this.tokens, resting: Date.now() < this.blockedUntil, usage: this.usage };
   }
 }
 

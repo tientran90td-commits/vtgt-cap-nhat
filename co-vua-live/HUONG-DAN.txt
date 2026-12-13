@@ -444,3 +444,6 @@ LOGO TEN KENH (MOI)
    - Du lieu MC ao: data\mc-ao.json (cai dat), data\mc-ao-khoa.txt (khoa, khong gui di dau), data\nho-nguoi-xem.json (tri nho),
      data\nhan-vat\ (nhan vat tu them). Cap nhat game khong mat cac file nay.
    - Che do thu (khan gia ao) khong ghi vao tri nho nguoi xem that.
+   - Khoa mua ngoai (ban lai, "chuan OpenAI"): dan khoa vao o Khoa Gemini; mo "Tinh cach MC ao + model AI + dia chi API",
+     dien Dia chi API + ten model theo huong dan ben ban (vd gemini-3.8-flash), Luu, roi bam Noi thu (de trong cau) de kiem tra.
+     Dong trang thai hien so lan AI tra loi + so token da dung tu luc mo game.
