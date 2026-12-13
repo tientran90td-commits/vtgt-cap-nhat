@@ -33,6 +33,9 @@ jobs:
           python-version: '3.11'
 
       - name: Đóng gói
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: '1'
         run: python .github/scripts/build-luna.py luna-ai LunaAI-TikFinity-Windows.zip
 
       - name: Đăng lên Releases (link tải cố định)

@@ -8,6 +8,12 @@ Không ghi khóa API nào: người dùng tự dán khóa Gemini trong trang cà
 import json
 import sys
 
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 path = sys.argv[1] if len(sys.argv) > 1 else "config.json"
 with open(path, encoding="utf-8") as f:
     c = json.load(f)

@@ -14,6 +14,12 @@ import time
 import urllib.request
 import webbrowser
 
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ROOT)
 CONFIG = os.path.join(ROOT, "config.json")
