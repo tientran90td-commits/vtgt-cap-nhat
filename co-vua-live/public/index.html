@@ -240,6 +240,18 @@
           <p class="hint tiny" id="mcVnMsg"></p>
           <p class="hint tiny">Giọng VieNeu chạy ngay trên máy (không cần mạng, miễn phí). Thu giọng: đọc to câu mẫu hiện ra (khoảng 10 giây), chỗ yên tĩnh, nói tự nhiên như lúc LIVE. Chỉ dùng giọng của chính bạn hoặc người đã đồng ý.</p>
         </div>
+        <div class="mc-vn">
+          <p class="hint tiny" id="mcCuoiState">😂 Tiếng cười thật</p>
+          <div class="row">
+            <button type="button" id="mcCuoiRec">😂 Thu tiếng cười</button>
+            <label class="btn-file">📁 Thêm file tiếng cười <input type="file" id="mcCuoiFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm" multiple style="display:none"></label>
+            <button type="button" id="mcCuoiFolder">📂 Thư mục tiếng cười</button>
+            <button type="button" id="mcCuoiTest">🗣 MC thử cười</button>
+          </div>
+          <div class="row" id="mcCuoiList"></div>
+          <p class="hint tiny" id="mcCuoiMsg"></p>
+          <p class="hint tiny">Câu có "haha / hì hì / hehe" thì MC không đọc chữ đó mà phát 1 tiếng cười thật (chọn ngẫu nhiên, không lặp liền), miệng nhép + mắt cười + rung vai theo tiếng cười. Nên thu 3-5 kiểu cười cùng giọng với giọng MC.</p>
+        </div>
         <label class="chk"><input type="checkbox" id="mcReadGame"> MC ảo đọc lời điều phối / trọng tài của game (thay giọng máy cũ)</label>
         <label class="chk"><input type="checkbox" id="mcOneVoice"> Một giọng: nhân vật đọc luôn lời trọng tài bằng giọng của nhân vật</label>
         <label class="chk"><input type="checkbox" id="mcOldVoice"> Mất giọng Edge (mất mạng) thì đọc tạm bằng giọng máy cũ (tắt: chỉ hiện chữ)</label>

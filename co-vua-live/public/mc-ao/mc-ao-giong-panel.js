@@ -5,6 +5,8 @@
  *  - Cung cấp danh sách giọng VieNeu ("vn:<tên>") cho ô chọn giọng của MC ảo.
  * Máy chủ: src/mc-ao/vieneu.js + src/mc-ao/http.js (/mc-ao/vieneu/...).
  */
+import { decodeToWav, recordMic } from './thu-am.js';
+
 const $ = (id) => document.getElementById(id);
 export const MY_VOICE = 'Giọng của tôi';
 const REC_SEC = 12;
@@ -49,49 +51,11 @@ function show() {
   $('mcVnDel').classList.toggle('hidden', !has);
 }
 
-function toWav(buf) {
-  const sr = buf.sampleRate;
-  const n = Math.min(buf.length, sr * 30); // tối đa 30 giây
-  const mono = new Float32Array(n);
-  for (let c = 0; c < buf.numberOfChannels; c++) {
-    const d = buf.getChannelData(c);
-    for (let i = 0; i < n; i++) mono[i] += d[i] / buf.numberOfChannels;
-  }
-  // cắt khoảng lặng đầu / cuối
-  let a = 0;
-  let b = n;
-  while (a < n && Math.abs(mono[a]) < 0.01) a++;
-  while (b > a && Math.abs(mono[b - 1]) < 0.01) b--;
-  a = Math.max(0, a - Math.round(sr * 0.15));
-  b = Math.min(n, b + Math.round(sr * 0.25));
-  const pcm = mono.subarray(a, b);
-  const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
-  const str = (o, s) => [...s].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
-  str(0, 'RIFF');
-  out.setUint32(4, 36 + pcm.length * 2, true);
-  str(8, 'WAVE');
-  str(12, 'fmt ');
-  out.setUint32(16, 16, true);
-  out.setUint16(20, 1, true);
-  out.setUint16(22, 1, true);
-  out.setUint32(24, sr, true);
-  out.setUint32(28, sr * 2, true);
-  out.setUint16(32, 2, true);
-  out.setUint16(34, 16, true);
-  str(36, 'data');
-  out.setUint32(40, pcm.length * 2, true);
-  for (let i = 0; i < pcm.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 0x7fff, true);
-  return { blob: new Blob([out.buffer], { type: 'audio/wav' }), sec: pcm.length / sr };
-}
-
 async function sendClone(arrayBuf, opts) {
   busy = '⏳ Đang đọc đoạn ghi âm...';
   show();
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const audio = await ctx.decodeAudioData(arrayBuf.slice(0));
-    ctx.close();
-    const { blob, sec } = toWav(audio);
+    const { blob, sec } = await decodeToWav(arrayBuf);
     if (sec < 3) throw new Error(`đoạn ghi âm chỉ có ${sec.toFixed(1)} giây tiếng nói - cần ít nhất 3 giây (tốt nhất 8-15 giây)`);
     busy = '⏳ Đang bật Giọng MC VieNeu...';
     show();
@@ -119,43 +83,26 @@ async function sendClone(arrayBuf, opts) {
 }
 
 let recorder = null;
-let recTimer = null;
 
 async function toggleRecord(opts) {
   if (recorder) {
     recorder.stop();
     return;
   }
-  let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+    recorder = await recordMic(REC_SEC, (left) => ($('mcVnRec').textContent = `⏹ Dừng (${left}s)`));
   } catch (e) {
     $('mcVnMsg').textContent = '⚠ Không mở được micro (' + ((e && e.message) || e) + '). Có thể dùng nút "📁 Chọn file ghi âm".';
     return;
   }
   refresh(true); // bật sẵn chương trình giọng trong lúc thu
-  const chunks = [];
-  recorder = new MediaRecorder(stream);
-  recorder.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
-  recorder.onstop = async () => {
-    clearInterval(recTimer);
-    stream.getTracks().forEach((t) => t.stop());
-    recorder = null;
-    $('mcVnRec').textContent = '🎤 Thu giọng của tôi';
-    $('mcVnSample').classList.add('hidden');
-    const buf = await new Blob(chunks).arrayBuffer();
-    sendClone(buf, opts);
-  };
-  recorder.start();
   $('mcVnSample').classList.remove('hidden');
   $('mcVnMsg').textContent = '';
-  let left = REC_SEC;
-  const tick = () => {
-    $('mcVnRec').textContent = `⏹ Dừng (${left}s)`;
-    if (left-- <= 0 && recorder) recorder.stop();
-  };
-  tick();
-  recTimer = setInterval(tick, 1000);
+  const buf = await recorder.done;
+  recorder = null;
+  $('mcVnRec').textContent = '🎤 Thu giọng của tôi';
+  $('mcVnSample').classList.add('hidden');
+  sendClone(buf, opts);
 }
 
 export function setupGiongPanel(opts) {

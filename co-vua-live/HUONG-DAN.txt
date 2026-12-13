@@ -464,3 +464,9 @@ LOGO TEN KENH (MOI)
      O "Giong MC" con co giong mau VieNeu va giong Edge (Hoai My / Nam Minh) nhu cu. Nghe chua giong: thu lai cho yen tinh, noi tu nhien.
      May yeu (moi cau doc lau): quay lai giong Edge. VieNeu loi thi MC tu doc tam bang Hoai My.
      Chi clone giong cua chinh ban hoac nguoi da dong y. Giong da thu luu o GiongMC-VieNeu\giong-cua-toi.
+   - Ban 54: TIENG CUOI THAT. Cau co "haha / hi hi / hehe / kha kha / kkk" thi MC KHONG doc chu do nua (het kieu doc "hi hi" nhu may),
+     ma phat 1 file tieng cuoi that truoc cau (chu cuoi o dau cau) hoac sau cau (o cuoi cau); mieng nhep + mat cuoi + rung vai theo tieng cuoi.
+     Muc MC ao > khung tieng cuoi: "😂 Thu tieng cuoi" (cuoi 1 trang 2-4 giay roi bam Dung), hoac "📁 Them file tieng cuoi"
+     (file wav/mp3 tai ve), ▶ nghe lai, ✕ xoa. Nen co 3-5 kieu cuoi CUNG GIONG voi giong MC (MC giong nu thi dung tieng cuoi nu).
+     File luu o data\tieng-cuoi (nut "📂 Thu muc tieng cuoi"), cap nhat game khong mat. "🗣 MC thu cuoi" de nghe thu.
+     Chua co file tieng cuoi: MC chi cuoi bang net mat; dung giong VieNeu thi giong VieNeu tu cuoi.

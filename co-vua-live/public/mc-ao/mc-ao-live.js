@@ -6,6 +6,7 @@
  *  - Câu MC ảo tự nói (trả lời bình luận, bình luận ván cờ) lấy từ state.mcAo.items.
  */
 import { McAo } from './mc-ao.js';
+import { makePicker } from './cuoi.js';
 
 // Nét mặt + giọng (nhanh/chậm, cao/thấp) theo từng loại lời của game
 const CUE_FACE = {
@@ -22,6 +23,8 @@ export function setupMcAo({ sceneWrap, voice }) {
   let readGame = true;
   let oneVoice = true;
   let oldVoice = false;
+  let laughs = [];
+  const pickLaugh = makePicker();
   let voiceMc = '';
   let muted = false;
   const seen = new Set();
@@ -99,6 +102,7 @@ export function setupMcAo({ sceneWrap, voice }) {
       get fakeTalkOnFallback() {
         return oldVoice; // không có tiếng thì miệng không mấp máy
       },
+      laughClip: () => pickLaugh(laughs), // file tiếng cười thật (cuoi.js)
     });
     mc.setMuted(muted);
     return mc;
@@ -134,6 +138,7 @@ export function setupMcAo({ sceneWrap, voice }) {
       readGame = v.readGame !== false;
       oneVoice = v.oneVoice !== false;
       oldVoice = !!v.oldVoice;
+      laughs = v.laughs || [];
       voiceMc = v.voiceMc || '';
       m.setFrame(v.frame || 'nguc');
       m.setVolume(v.volume == null ? 1 : v.volume);

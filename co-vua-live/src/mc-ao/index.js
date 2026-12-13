@@ -20,6 +20,7 @@ const { DEFAULT_PERSONA, OLD_PERSONA, parseReply, gameContext, systemPrompt } = 
 const { BanCo } = require('./ban-co');
 const { listModels } = require('./nhan-vat');
 const { VieNeu } = require('./vieneu');
+const { TiengCuoi } = require('./cuoi');
 
 const DEFAULTS = {
   on: false,
@@ -87,6 +88,8 @@ class McAo {
     this.giong = new Giong(this.log);
     this.vieneu = new VieNeu(this.log); // giọng chạy trên máy, clone được (gói GiongMC-VieNeu)
     this.giong.vn = this.vieneu;
+    this.cuoi = new TiengCuoi(path.join(dataDir, 'tieng-cuoi'), this.log);
+    this.giong.cuoi = this.cuoi;
     this.prefetched = new Set();
     this.ai = new Gemini(path.join(dataDir, 'mc-ao-khoa.txt'), this.log);
     this.nho = new Nho(path.join(dataDir, 'nho-nguoi-xem.json'), this.log);
@@ -167,14 +170,16 @@ class McAo {
     else if (act === 'forget') this.nho.clear();
     else if (act === 'resetUsage') this.ai.resetUsage();
     else if (act === 'openFolder') this.openFolder();
+    else if (act === 'openLaughFolder') this.openFolder(this.cuoi.dir);
     else if (act === 'refreshModels') this.modelsAt = 0;
     return { ok: true };
   }
 
-  openFolder() {
+  openFolder(dir = this.userDir) {
     if (process.platform !== 'win32') return;
     try {
-      require('child_process').spawn('explorer', [this.userDir], { detached: true, stdio: 'ignore' }).unref();
+      require('fs').mkdirSync(dir, { recursive: true });
+      require('child_process').spawn('explorer', [dir], { detached: true, stdio: 'ignore' }).unref();
     } catch (e) {
       /* bỏ qua */
     }
@@ -415,6 +420,8 @@ class McAo {
       voiceRef: this.s.voiceRef,
       voices: VOICES,
       vieneu: this.vieneu.view(),
+      laughs: this.cuoi.list(), // file tiếng cười thật (data/tieng-cuoi)
+      laughDir: this.cuoi.dir,
       chatGapSec: this.s.chatGapSec,
       chatGapPlayingSec: this.s.chatGapPlayingSec,
       commentGapSec: this.s.commentGapSec,

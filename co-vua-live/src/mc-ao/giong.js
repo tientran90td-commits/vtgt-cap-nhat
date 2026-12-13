@@ -5,6 +5,7 @@
  *  - đọc lần lượt từng câu (1 kết nối mỗi giọng), lỗi thì báo cho bảng điều khiển; màn hình LIVE tự dùng giọng máy cũ thay thế
  */
 const crypto = require('crypto');
+const { stripLaugh, LAUGH_SRC } = require('./cuoi');
 
 const VOICES = {
   'vi-VN-HoaiMyNeural': 'Hoài My (nữ)',
@@ -19,15 +20,17 @@ const PROSODY = {
   gian: { rate: '+6%', pitch: '-4%' },
 };
 
-/** Chữ hiện trên màn hình -> chữ cho giọng đọc: "hahaha" đọc thành tiếng cười, bỏ ký hiệu lạ. */
-function speakable(t) {
-  return String(t)
-    .replace(/\b(?:ha){2,}\b/gi, (m) => 'ha '.repeat(Math.min(3, m.length / 2)).trim())
-    .replace(/\b(?:hi){2,}\b/gi, 'hi hi')
-    .replace(/\b(?:he){2,}\b/gi, 'he he')
-    .replace(/\bk{3,}\b/gi, 'khà khà')
+/**
+ * Chữ hiện trên màn hình -> chữ cho giọng đọc. Chữ cười ("haha", "hì hì"...) KHÔNG đọc thành chữ:
+ *  - mặc định bỏ đi (màn hình LIVE phát tiếng cười thật - cuoi.js);
+ *  - laughTag: thay bằng thẻ "[cười]" cho giọng VieNeu tự cười (khi chưa có file tiếng cười nào).
+ */
+function speakable(t, laughTag = false) {
+  t = laughTag ? String(t).replace(new RegExp(LAUGH_SRC, 'giu'), ' [cười] ') : stripLaugh(t);
+  return t
     .replace(/[~^*_#]+/g, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/\s+([,.!?])/g, '$1')
     .trim();
 }
 
@@ -63,10 +66,13 @@ class Giong {
    * Giọng VieNeu lỗi / chưa bật -> tự đọc bằng giọng Edge Hoài My để MC không bị câm.
    */
   doc(text, voice = 'vi-VN-HoaiMyNeural', face = null) {
-    text = speakable(String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT));
+    const raw = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
     if (!PROSODY[face]) face = null;
-    if (!text) return Promise.reject(new Error('Câu trống'));
-    if (typeof voice === 'string' && voice.startsWith('vn:') && this.vn) return this.docVieNeu(text, voice.slice(3), face);
+    const vn = typeof voice === 'string' && voice.startsWith('vn:') && this.vn;
+    // giọng VieNeu tự cười bằng thẻ [cười] khi chưa có file tiếng cười thật nào
+    text = speakable(raw, vn && !(this.cuoi && this.cuoi.has()));
+    if (!text) return Promise.reject(new Error('Câu trống')); // câu chỉ có tiếng cười: màn hình phát file tiếng cười
+    if (vn) return this.docVieNeu(text, voice.slice(3), face);
     if (!VOICES[voice]) voice = 'vi-VN-HoaiMyNeural';
     const k = this.key(text, voice, face);
     if (this.cache.has(k)) {
@@ -95,7 +101,9 @@ class Giong {
         const msg = (e && e.message) || String(e);
         if (this.vnError !== msg) this.log('MC ảo: giọng VieNeu chưa dùng được (' + msg + '), tạm đọc bằng giọng Edge.');
         this.vnError = msg;
-        return this.synth('vi-VN-HoaiMyNeural', text, face);
+        const plain = text.replace(/\[cười\]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!plain) throw e;
+        return this.synth('vi-VN-HoaiMyNeural', plain, face);
       }
     });
     this.cache.set(k, p);

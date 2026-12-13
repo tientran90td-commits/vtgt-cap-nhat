@@ -26,6 +26,8 @@ button:active { transform: translateY(1px); }
 .btn-file { display: inline-block; color: var(--txt); background: #2a3250; border: 1px solid #3a4468; padding: 7px 12px; border-radius: 9px; cursor: pointer; }
 .btn-file:hover { background: #343e63; }
 .mc-vn { border: 1px dashed #3a4468; border-radius: 10px; padding: 6px 10px; margin: 6px 0; }
+.cuoi-chip { display: inline-flex; gap: 2px; margin: 2px 6px 2px 0; }
+.cuoi-chip button { padding: 4px 8px; }
 button.big { padding: 13px 18px; font-size: 16px; font-weight: 600; }
 button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
 button.primary:hover { background: #ff6573; }

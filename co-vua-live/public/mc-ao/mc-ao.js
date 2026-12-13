@@ -12,6 +12,7 @@
  * Live2D Cubism Core (của Live2D Inc., tải bản mới nhất từ trang Live2D, mất mạng thì dùng bản đi kèm).
  */
 
+import { hasLaugh, hasWords, laughWhere } from './cuoi.js';
 const LIB = '/mc-ao/lib/';
 const CORE_ONLINE = 'https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js';
 
@@ -276,8 +277,9 @@ export class McAo {
       add('ParamAngleZ', k * 2.5 * Math.sin(t * 0.9));
       add('ParamBodyAngleX', k * 2 * Math.sin(t * 1.1));
     }
-    // CƯỜI (câu có "haha", "hihi"...): mắt cười, rung vai, đầu lắc nhẹ
-    if (this.current && this.current.laugh && speaking) {
+    // CƯỜI (câu có "haha", "hì hì"...): mắt cười, rung vai, đầu lắc nhẹ.
+    // Có file tiếng cười thật: chỉ rung lúc đang phát tiếng cười; không có: rung suốt câu như cũ.
+    if (this.current && this.current.laugh && (this.laughing || (speaking && !this.current.laughClip))) {
       add('ParamEyeLSmile', 0.8);
       add('ParamEyeRSmile', 0.8);
       add('ParamMouthForm', 0.6);
@@ -310,7 +312,7 @@ export class McAo {
   /** item = { id, text, face, audio (đường dẫn file tiếng hoặc ''), prio, at (giờ máy), maxAge } */
   say(item) {
     if (!item || !item.text) return;
-    this.queue.push({ ...item, laugh: /\b(?:ha ?ha|hi ?hi|he ?he|khà|k{3,})/i.test(item.text), queuedAt: Date.now() });
+    this.queue.push({ ...item, laugh: hasLaugh(item.text), queuedAt: Date.now() });
     this.queue.sort((a, b) => (b.prio || 2) - (a.prio || 2) || a.queuedAt - b.queuedAt);
     if (this.queue.length > 12) this.queue.length = 12;
     if (!this.current) this.next();
@@ -364,14 +366,21 @@ export class McAo {
     if (!it) return;
     if (it.face) this.setFace(it.face, 4000 + it.text.length * 90);
     this.showBubble(it.text, it.role);
-    try {
-      if (it.audio && !this.muted) await this.playAudio(it.audio);
-      else if (!this.muted) await this.playFallback(it);
-    } catch (e) {
+    // tiếng cười thật (file trong data/tieng-cuoi) trước hoặc sau câu
+    it.laughClip = it.laugh && !this.muted && this.opts.laughClip ? this.opts.laughClip(it) : null;
+    const where = it.laughClip ? laughWhere(it.text) : null;
+    if (where === 'truoc') await this.playLaugh(it.laughClip);
+    if (hasWords(it.text) || !it.laughClip) {
       try {
-        if (!this.muted) await this.playFallback(it);
-      } catch (e2) {}
+        if (it.audio && !this.muted) await this.playAudio(it.audio);
+        else if (!this.muted) await this.playFallback(it);
+      } catch (e) {
+        try {
+          if (!this.muted) await this.playFallback(it);
+        } catch (e2) {}
+      }
     }
+    if (where === 'sau') await this.playLaugh(it.laughClip);
     this.hideBubbleSoon();
     this.current = null;
     setTimeout(() => this.next(), 250);
@@ -397,6 +406,17 @@ export class McAo {
       a.volume = this.volume;
       a.play().catch(() => end(false));
     });
+  }
+
+  async playLaugh(url) {
+    this.laughing = true;
+    try {
+      await this.playAudio(url);
+    } catch (e) {
+      /* file hỏng: bỏ qua */
+    } finally {
+      this.laughing = false;
+    }
   }
 
   async playFallback(it) {

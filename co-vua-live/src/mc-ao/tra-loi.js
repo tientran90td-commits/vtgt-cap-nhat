@@ -31,7 +31,8 @@ const STYLE =
 const FORMAT_RULE =
   'Cách trả lời: mở đầu bằng đúng 1 thẻ cảm xúc trong ngoặc vuông, chọn 1 trong [vui] [buồn] [ngạc nhiên] [ngại] [giận] [bình thường], rồi tới câu nói. ' +
   'Nếu người xem kể 1 điều về bản thân đáng nhớ cho lần sau (đang làm gì, ở đâu, sắp thi, mới nuôi mèo...), thêm 1 dòng cuối bắt đầu bằng "Nhớ:" ghi điều đó, tối đa 15 chữ. ' +
-  'Lời chào hỏi xã giao thì không ghi.';
+  'Lời chào hỏi xã giao thì không ghi. ' +
+  'Muốn cười thì viết "haha" hoặc "hì hì" ở ĐẦU hoặc CUỐI câu (MC sẽ phát tiếng cười thật), không chèn giữa câu, không cười trong mọi câu.';
 
 const FACES = {
   vui: 'vui', 'vui ve': 'vui', 'hao hung': 'vui', cuoi: 'vui', thich: 'vui', 'tu hao': 'vui',
