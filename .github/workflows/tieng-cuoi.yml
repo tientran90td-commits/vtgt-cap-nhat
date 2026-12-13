@@ -1,0 +1,26 @@
+name: Tao tieng cuoi MC ao
+
+# Tạo tiếng cười mẫu (Bark, MIT) cho MC ảo của Cờ Vua LIVE. Chạy tay; kết quả là artifact để chọn bản tốt.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/gen-tieng-cuoi.py'
+      - '.github/workflows/tieng-cuoi.yml'
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "transformers==4.46.3" scipy soundfile numpy
+      - run: python .github/scripts/gen-tieng-cuoi.py out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tieng-cuoi
+          path: out/
