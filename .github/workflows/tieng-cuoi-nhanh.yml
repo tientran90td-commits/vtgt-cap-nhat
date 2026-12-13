@@ -1,0 +1,30 @@
+name: Dua tieng cuoi mau len nhanh git
+
+# Lấy artifact "tieng-cuoi" của 1 lần chạy rồi đẩy lên nhánh tieng-cuoi-mau (để tải bằng git).
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tieng-cuoi-nhanh.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tieng-cuoi
+          path: out
+          run-id: 49094651128
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          cd out
+          git init -q -b tieng-cuoi-mau
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "tieng cuoi mau (Bark)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" tieng-cuoi-mau
