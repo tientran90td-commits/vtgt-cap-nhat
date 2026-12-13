@@ -1,0 +1,9 @@
+MC AO - cac thanh phan ben ngoai
+- lib/pixi.min.js: PixiJS 7.4.3 (MIT) - LICENSE-pixi.txt
+- lib/cubism4.min.js: pixi-live2d-display ban lipsyncpatch 0.5.0-ls-8 (MIT, github.com/RaSan147/pixi-live2d-display) - LICENSE-pixi-live2d-display.txt
+- lib/live2dcubismcore.min.js: Live2D Cubism Core 5.0 cua Live2D Inc. (Live2D Proprietary Software License,
+  file nam trong danh sach duoc phep phan phoi lai - RedistributableFiles.txt, LICENSE-live2dcubismcore.md).
+  Man hinh LIVE uu tien tai ban moi nhat tu cubism.live2d.com, mat mang moi dung ban nay.
+- nhan-vat/Hiyori: nhan vat mau "Hiyori Momose" cua Live2D Inc. (Live2D Free Material License; ca nhan / doanh nghiep nho
+  doanh thu duoi 10 trieu yen/nam duoc dung ca muc dich thuong mai). Ghi cong "Hiyori © Live2D Inc." hien duoi goc.
+- Nhan vat tu them (data/nhan-vat) KHONG dua vao goi phan phoi: moi nguoi tu tai theo dieu khoan cua tac gia.

@@ -91,6 +91,7 @@ function serveMusicList(res) {
 // ---------- thẻ "Kết nối app Trợ Thủ" (chỉ cho trang trên chính máy này) ----------
 const applink = require('./applink');
 const remoteHttp = require('./remote-http');
+const mcAoHttp = require('./mc-ao/http');
 const { Remote } = require('./remote');
 function serveAppLink(req, res, url) {
   const send = (code, obj) => {
@@ -120,6 +121,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/app-link')) return serveAppLink(req, res, url);
   if (url.pathname.startsWith('/remote') && remoteHttp.handle(req, res, url)) return;
   if (url.pathname === '/music-list') return serveMusicList(res);
+  if (url.pathname.startsWith('/mc-ao/') && mcAoHttp.handle(hub.mcAo, req, res, url, applink.isLocalRequest)) return; // MC ảo: giọng đọc + nhân vật tự thêm
   if (url.pathname.startsWith('/update/') && !applink.viaProxy(req) && updater.handle(req, res, url, { log })) return;
   if (url.pathname === '/viewers') {
     // chỉ trả cho trang chạy trên chính máy này

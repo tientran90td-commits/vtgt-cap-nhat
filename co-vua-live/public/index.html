@@ -201,6 +201,54 @@
         </div>
       </div>
 
+      <div class="card" id="mcCard">
+        <h2>🎙 MC ảo <small class="muted">nhân vật Live2D góc dưới phải, AI trò chuyện + bình luận ván cờ</small></h2>
+        <label class="chk"><input type="checkbox" id="mcOn"> Bật MC ảo trên màn hình LIVE</label>
+        <div id="mcState" class="hint tiny"></div>
+        <div class="row">
+          <label>Khóa Gemini <input id="mcKey" type="password" autocomplete="off" placeholder="dán khóa vào đây" style="width:220px"></label>
+          <button type="button" id="mcKeySave">💾 Lưu khóa</button>
+          <button type="button" id="mcKeyDel" class="danger">Xoá khóa</button>
+        </div>
+        <p class="hint tiny">Lấy khóa miễn phí: vào <b>aistudio.google.com</b> → đăng nhập Google → <b>Get API key</b> → Create API key → chép dán vào ô trên. Khóa chỉ lưu trên máy này, không hiện lại, không gửi cho ai. Không có khóa: MC ảo vẫn đọc lời game và bình luận nước đi bằng câu mẫu, chỉ không tự trò chuyện.</p>
+        <div class="row">
+          <label>Nhân vật <select id="mcModel"></select></label>
+          <label>Khung <select id="mcFrame"><option value="nguc">Từ ngực trở lên</option><option value="nua">Nửa người</option><option value="toan">Cả người</option></select></label>
+          <button type="button" id="mcFolder">📂 Thư mục nhân vật tự thêm</button>
+          <button type="button" id="mcRefresh">🔄</button>
+        </div>
+        <div class="row">
+          <label>Ghi công nhân vật (hiện nhỏ dưới góc) <input id="mcCredit" type="text" maxlength="60" style="width:220px" placeholder="vd Noya - @IamKyoki"></label>
+        </div>
+        <p class="hint tiny" id="mcFolderHint">Thêm nhân vật: giải nén nhân vật Live2D (loại dùng cho VTube Studio, có file .model3.json) vào thư mục nhân vật tự thêm, mỗi nhân vật 1 thư mục, rồi bấm 🔄. Nhớ đọc điều khoản của tác giả (nhiều mẫu bắt buộc ghi công).</p>
+        <div class="row">
+          <label>Giọng MC <select id="mcVoiceMc"></select></label>
+          <label>Giọng trọng tài <select id="mcVoiceRef"></select></label>
+          <label>Âm lượng <input id="mcVolume" type="range" min="0" max="1" step="0.05" style="width:110px"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="mcReadGame"> MC ảo đọc lời điều phối / trọng tài của game (thay giọng máy cũ)</label>
+        <label class="chk"><input type="checkbox" id="mcChatOn"> Trả lời bình luận thường của người xem (cần khóa Gemini; bỏ qua nước cờ và lệnh game)</label>
+        <label class="chk"><input type="checkbox" id="mcCommentOn"> Bình luận ván cờ: giới thiệu kỳ thủ, nước hay, nước hớ, lật thế, kết quả (Stockfish chấm)</label>
+        <label class="chk"><input type="checkbox" id="mcGreetOn"> Chào người xem quen khi họ quay lại (MC ảo tự nhớ người xem)</label>
+        <div class="row">
+          <label>Trả lời bình luận tối đa 1 câu / <input id="mcChatGap" type="number" min="3" max="120" style="width:60px"> giây (lúc chờ ván)</label>
+          <label><input id="mcChatGapPlaying" type="number" min="5" max="300" style="width:60px"> giây (lúc đang đánh)</label>
+          <label>Bình luận nước đi tối đa 1 câu / <input id="mcCommentGap" type="number" min="5" max="300" style="width:60px"> giây</label>
+        </div>
+        <details>
+          <summary>Tính cách MC ảo + model AI</summary>
+          <textarea id="mcPersona" rows="4" maxlength="1200"></textarea>
+          <div class="row">
+            <label>Model Gemini <input id="mcAiModel" type="text" maxlength="60" style="width:180px"></label>
+            <button type="button" id="mcPersonaSave">💾 Lưu tính cách + model</button>
+          </div>
+        </details>
+        <div class="row">
+          <input id="mcTestText" type="text" maxlength="200" placeholder="câu muốn MC nói thử (để trống: AI tự chào)" style="width:260px">
+          <button type="button" id="mcTest">🎙 Nói thử</button>
+          <button type="button" id="mcForget" class="danger">Xoá trí nhớ người xem</button>
+        </div>
+      </div>
       <div class="card" id="fairCard">
         <h2>🛡 Chống gian lận <small class="muted">chỉ bạn thấy, không hiện trên LIVE</small></h2>
         <label class="chk"><input type="checkbox" id="fairOn"> Bật chống gian lận (Stockfish chấm từng nước người chơi đi)</label>
@@ -349,6 +397,7 @@
   <script type="module" src="update-panel.js"></script>
   <script type="module" src="announce-panel.js"></script>
   <script type="module" src="fairplay-panel.js"></script>
+  <script type="module" src="mc-ao/mc-ao-panel.js"></script>
   <script type="module" src="applink-panel.js"></script>
 </body>
 </html>

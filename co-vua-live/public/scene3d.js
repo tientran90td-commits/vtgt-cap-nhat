@@ -615,7 +615,9 @@ export class Scene3D {
     // màn hẹp (khung gần vuông) -> mở rộng góc nhìn để đủ chỗ cho 2 nhân vật
     this.camera.fov = this.camera.aspect < 1.25 ? 62 : this.camera.aspect < 1.6 ? 50 : 42;
     // dịch cả cảnh (bàn cờ + 2 nhân vật) sang TRÁI một chút: chừa góc dưới phải cho bảng quà (gift-boards.css)
-    this.camera.setViewOffset(w, h, Math.round(w * SCENE_SHIFT_LEFT), 0, w, h);
+    // MC ảo đang bật (nhân vật góc dưới phải, mc-ao/): dịch thêm sang trái cho khỏi bị che
+    const shift = document.body.classList.contains('mcao-on') ? SCENE_SHIFT_LEFT + 0.17 : SCENE_SHIFT_LEFT;
+    this.camera.setViewOffset(w, h, Math.round(w * shift), 0, w, h);
     this.camera.updateProjectionMatrix();
   }
 

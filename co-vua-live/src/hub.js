@@ -16,7 +16,8 @@ const { Commentator } = require('./commentator');
 const { Settings } = require('./settings');
 const { Script, SAMPLE, VAR_HELP } = require('./script');
 const { checkAnnouncement } = require('./safety');
-const { parseChessMove } = require('./commands');
+const { parseChessMove, parseCommand } = require('./commands');
+const { McAo } = require('./mc-ao'); // MC ảo: nhân vật Live2D + AI trò chuyện + bình luận ván cờ (thư mục mc-ao/)
 
 class Hub {
   constructor(cfg) {
@@ -37,8 +38,15 @@ class Hub {
       this.promo = { id: now, kind, text, until: now + 11000 };
     };
     this.match.applySettings();
-    this.match.onMovePlayed = (e) => this.fair.onMove(e);
-    this.match.onGameOver = (e) => this.fair.endGame(e);
+    this.mcAo = new McAo(this, dataDir, (t) => console.log(t));
+    this.match.onMovePlayed = (e) => {
+      this.fair.onMove(e);
+      this.mcAo.onMove(e);
+    };
+    this.match.onGameOver = (e) => {
+      this.fair.endGame(e);
+      this.mcAo.onGameOver(e);
+    };
     this.fair.setOn(this.cfg.antiCheatOn !== false);
     this.chatLog = [];
     this.chatSeq = 0;
@@ -82,6 +90,14 @@ class Hub {
       status,
     });
     if (this.chatLog.length > 14) this.chatLog.shift();
+    // MC ảo: nhớ người xem + trả lời bình luận thường (bỏ qua nước cờ, lệnh game)
+    try {
+      this.mcAo.onJoin(user, now);
+      const chessLike = !!label || !!parseCommand(text) || parseChessMove(text, m.game, null).reason !== 'none';
+      if (!chessLike) this.mcAo.onChat(user, text, now);
+    } catch (e) {
+      /* MC ảo lỗi không được làm hỏng game */
+    }
   }
 
   /** Tim đến nhưng TikTok không cho biết ai thả: đếm lại, cứ 1 phút báo 1 lần trong dòng tin để chủ phòng biết. */
@@ -95,6 +111,11 @@ class Hub {
   }
 
   onGift(user, gift, now = Date.now()) {
+    try {
+      this.mcAo.onGift(user, gift);
+    } catch (e) {
+      /* bỏ qua */
+    }
     // giftPoints = false: quà chỉ để cảm ơn, KHÔNG cộng điểm chọn người chơi (an toàn nhất với quy định quà tặng của TikTok)
     const banking = this.interaction.frozen; // đang trong ván: điểm quà được giữ lại, hết ván mới cộng
     const pts = this.cfg.giftPoints !== false ? this.interaction.addGift(user, Number(gift.diamonds) || 0, Number(gift.count) || 1) : 0;
@@ -217,6 +238,12 @@ class Hub {
         if (msg.key === '*') this.script.resetAll();
         else this.script.reset(String(msg.key));
         return done({ ok: true });
+      case 'mcAo': {
+        const r = this.mcAo.command(msg);
+        if (r && r.ok === false) this.notice = { id: Date.now(), text: r.error || 'MC ảo: không thực hiện được', kind: 'warn' };
+        else if (msg.act === 'key') this.notice = { id: Date.now(), text: msg.key ? 'Đã lưu khóa Gemini cho MC ảo' : 'Đã xoá khóa Gemini', kind: 'ok' };
+        return r || { ok: true };
+      }
       case 'fairClear':
         this.fair.clear(msg.id ? String(msg.id) : null);
         return done({ ok: true });
@@ -293,6 +320,11 @@ class Hub {
 
   tick(now = Date.now()) {
     this.match.tick(now);
+    try {
+      this.mcAo.tick(now);
+    } catch (e) {
+      /* bỏ qua */
+    }
     this.fair.setOn(this.cfg.antiCheatOn !== false); // nút bật/tắt chống gian lận
     // bảng "quà ván này": bắt đầu ghi từ lúc tung đồng xu / vào đánh, thôi ghi khi hết ván
     const ph = this.match.phase;
@@ -326,6 +358,7 @@ class Hub {
     s.recent = this.chatLog;
     s.demo = !!this.cfg.demo; // đang chạy chế độ thử (khán giả ảo)
     s.crowd = this.crowd(now);
+    s.mcAo = this.mcAo.view(); // MC ảo (public/mc-ao/)
     s.fairplay = this.fair.view(); // chỉ bảng điều khiển hiện (màn hình LIVE bỏ qua)
     s.fairLive = this.cfg.fairShowLive === false ? null : this.fair.liveView(); // dòng 🛡 dưới tên người chơi
     s.gifts = this.cfg.giftBoardsOn === false ? null : this.gifts.view(Number(this.cfg.giftTopN) || 5, Number(this.cfg.giftRoundN) || 5);

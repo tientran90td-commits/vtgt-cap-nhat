@@ -14,6 +14,7 @@ import { CoinFx } from './coin.js'; // đồng xu 3D (chép từ Caro)
 import { setPieceSet } from './pieceset.js'; // chọn bộ quân cờ
 import { renderTour, tourBadge } from './tournament.js'; // sơ đồ nhánh giải đấu
 import { Voice } from './voice.js';
+import { setupMcAo } from './mc-ao/mc-ao-live.js'; // MC ảo: nhân vật Live2D góc dưới phải (thư mục mc-ao/)
 import { Sfx } from './sfx.js';
 import { Music } from './music.js';
 import { Fx } from './fx.js';
@@ -65,6 +66,8 @@ const voice = new Voice({
   },
 });
 voice.forceMute = forceMuted;
+const mcAo = setupMcAo({ sceneWrap: $('sceneWrap'), voice });
+mcAo.setMuted(forceMuted);
 const sfx = new Sfx();
 const coinFx = new CoinFx(document.getElementById('coinScene'), sfx);
 sfx.forceMute = forceMuted;
@@ -144,6 +147,7 @@ function speakerCheck(s) {
   otherSpeaker = other;
   const mute = forceMuted || other;
   voice.forceMute = sfx.forceMute = music.forceMute = mute;
+  mcAo.setMuted(mute);
   if (other) { try { voice.stop(); } catch (e) {} }
   let note = document.getElementById('muteNote');
   if (!note) {
@@ -165,6 +169,7 @@ const net = connect(
     offset = s.serverNow - Date.now();
     if (first) for (const c of s.cues) spoken.add(c.id); // không đọc lại thoại cũ khi mở trang
     director.onState(s, offset);
+    mcAo.update(s);
     demoRibbon(!!s.demo);
     if (s.settings) {
       voice.setSettings(s.settings.voice);
@@ -565,7 +570,7 @@ function processVoice() {
     if (playing || (holdResult && c.gate && c.gate.k === 'result')) continue;
     spoken.add(c.id);
     if (now - c.at > (c.gate && c.gate.k === 'result' ? 60000 : 15000)) continue; // câu đã quá cũ
-    voice.push(c);
+    if (!mcAo.routeCue(c)) voice.push(c);
   }
   const need = !forceMuted && ((voice.supported && voice.settings.on && voice.needsGesture) || sfx.needsGesture() || music.needsGesture());
   $('unlock').classList.toggle('hidden', !need);
@@ -662,7 +667,7 @@ function frame(t) {
     renderSign(state, now);
     clockTick(state, eff, now);
     processVoice();
-    music.duck(!!voice.current || celebrate.active());
+    music.duck(!!voice.current || celebrate.active() || mcAo.speaking());
     celebrate.tick();
     rankup.tick(eff === 'finished' && director.resultReady, celebrate.active());
     if (celebrate.active() && eff !== 'finished') celebrate.stop(); // sang bước khác (ván mới...) thì dừng ăn mừng
@@ -674,6 +679,7 @@ requestAnimationFrame(frame);
 // ---------------------------------------------------------------- bàn phím + mở khóa tiếng
 function unlockVoice() {
   voice.unlock();
+  mcAo.unlock();
   sfx.unlock();
   music.unlock();
 }
@@ -697,6 +703,7 @@ window.addEventListener('keydown', (e) => {
     music.forceMute = voice.forceMute;
     sfx.setOptions({});
     music.setOptions({});
+    mcAo.setMuted(voice.forceMute);
     if (voice.forceMute) voice.stop();
   }
 });

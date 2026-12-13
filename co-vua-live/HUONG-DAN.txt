@@ -422,3 +422,19 @@ LOGO TEN KENH (MOI)
    - Dong duoi ten: cac quan da an duoc + chenh lech quan (vd ♟♟♞ +5), chua an gi thi ghi "Cam quan TRANG/DEN".
    - Hang nhan: "Van dau tien" / "🔥 Chuoi thang 3", "🛡 Do chinh xac 85%" (may cham chong gian lan; "🛡 May dang cham nuoc di" khi chua du nuoc).
    - Code: public/records.js (setCardElo, capturedLine, setCardRecord, setCardFair), public/records.css.
+
+27) MC AO (nhan vat Live2D goc duoi ben phai)
+   - Bat: bang dieu khien > muc "MC ao" > tich "Bat MC ao tren man hinh LIVE".
+     Nhan vat hien goc duoi ben phai, tu nguc tro len; QUA VAN NAY chuyen len duoi TOP TANG QUA.
+   - Nhep mieng theo giong, doi net mat (vui, buon, ngac nhien, ngai, gian), chu thoai hien trong bong bong canh nhan vat.
+   - Giong doc: giong tieng Viet cua Edge (Hoai My nu / Nam Minh nam, mien phi, can mang). Mat mang thi tu dung giong may cu.
+   - Khoa Gemini (mien phi): aistudio.google.com > Get API key > Create API key > dan vao o "Khoa Gemini" > Luu khoa.
+     Co khoa: MC ao tra loi binh luan thuong (bo qua nuoc co va lenh game), gioi thieu ky thu, binh luan nuoc hay / nuoc ho,
+     chuc mung nguoi thang, nho nguoi xem quen (nho ca dieu ho ke, vd "dang on thi") va chao khi ho quay lai.
+     Khong co khoa: MC ao van doc loi dieu phoi / trong tai va binh luan nuoc di bang cau mau.
+   - Them nhan vat (vd Noya): bam "Thu muc nhan vat tu them", giai nen nhan vat Live2D (loai cho VTube Studio, co file .model3.json)
+     vao do, moi nhan vat 1 thu muc (vd data\nhan-vat\Noya), bam nut 🔄 roi chon trong o "Nhan vat".
+     Doc dieu khoan cua tac gia: Noya bat buoc ghi @IamKyoki -> o "Ghi cong nhan vat" tu dien san, hien nho duoi goc.
+   - Du lieu MC ao: data\mc-ao.json (cai dat), data\mc-ao-khoa.txt (khoa, khong gui di dau), data\nho-nguoi-xem.json (tri nho),
+     data\nhan-vat\ (nhan vat tu them). Cap nhat game khong mat cac file nay.
+   - Che do thu (khan gia ao) khong ghi vao tri nho nguoi xem that.
