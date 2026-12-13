@@ -314,7 +314,12 @@ class McAo {
     if (/https?:\/\/|www\./i.test(t)) return false;
     const n = norm(t);
     const callsMc = /\b(mc|ad|admin|bot)\b/i.test(t) || n.includes(norm(this.mcName()));
-    if (/^@\S+/.test(t) && !callsMc) return false; // đang nói với người khác
+    if (/@\S+/.test(t) && !callsMc) return false; // có @tên: người xem đang trả lời nhau
+    // bàn về nước đi / nhắc nước cho người chơi: "đi 34 56 là ngon", "53 37", "e4", "mã f3" -> để người chơi tự xử lý
+    const SQ = '(?:[1-9]|[1-5]\\d|6[0-4])';
+    if (new RegExp(`(?:^|\\D)${SQ}\\s*[-,.>\\s]\\s*${SQ}(?:\\D|$)`).test(t)) return false;
+    if (/(?:^|[^a-z])[a-h][1-8](?:[^a-z0-9]|$)/i.test(t) || /\b[KQRBN]x?[a-h][1-8]\b/.test(t)) return false;
+    if (/\b(đi|nước|ăn|chiếu|nhập thành|phong hậu)\b.*\d/i.test(t) && !callsMc) return false;
     if (!callsMc && /^(hi+|hello+|helo|alo+|chào|chao|xin chào|hey|yo|ok+|oke|uk|ừ|ờ|vâng|dạ|haha+|hihi+|kk+|=+\)+)( (cả nhà|mọi người|mn|ae|all|shop|bạn|ad))?$/i.test(n)) return false;
     if (!callsMc && n.split(' ').length < 2 && !/\?/.test(t)) return false; // 1 chữ, không hỏi
     this.lastByUser = this.lastByUser || new Map();
@@ -505,7 +510,7 @@ class McAo {
     const q =
       (mem ? mem + '\n' : '') +
       `Người xem ${c.user.name} bình luận: "${c.text}". Trả lời họ. ` +
-      'Nếu bình luận không cần MC trả lời (spam, vô nghĩa, chuyện riêng giữa người xem, chửi bới, nhạy cảm, đã trả lời rồi) thì chỉ viết đúng [bỏ qua].';
+      'Nếu bình luận không cần MC trả lời (spam, vô nghĩa, người xem đang trả lời nhau, bàn hoặc nhắc nước đi cho người chơi, chửi bới, nhạy cảm, đã trả lời rồi) thì chỉ viết đúng [bỏ qua].';
     this.ask([{ role: 'user', content: q }], { prio: 2, kind: 'chat', who: c.user }).finally(() => (this.thinking = false));
   }
 

@@ -488,3 +488,5 @@ LOGO TEN KENH (MOI)
        lap lai; cau con lai AI tu quyet, khong can tra loi thi im lang.
      * KHONG DOC DE / KHONG DOC DON: khi MC ao bat, moi loi cua game di qua MC (1 hang doi, khong con giong may cu doc chen);
        nghi 1 nhip giua 2 cau; MC chi tu noi (tra loi, binh luan, bat chuyen) khi phong dang yen; dang don thi bo cau phu.
+   - Ban 60: MC KHONG tra loi binh luan ban / nhac nuoc di (vd "di 34 56 la ngon", "e4", "ma f3") va binh luan co @ten
+     (nguoi xem dang tra loi nhau). Goi thang MC (vd "mc oi", ten nhan vat) thi van tra loi.
