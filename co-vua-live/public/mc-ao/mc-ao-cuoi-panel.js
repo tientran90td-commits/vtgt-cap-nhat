@@ -27,10 +27,14 @@ async function upload(arrayBuf) {
 
 /** Gọi mỗi lần có trạng thái mới (mc-ao-panel.js). */
 export function renderLaughs(v) {
-  const list = v.laughs || [];
+  const list = v.laughOwn || [];
+  const KIND = { nu: 'tiếng cười nữ người thật có sẵn, chọn hợp giọng MC' };
   $('mcCuoiState').textContent = list.length
-    ? `😂 Có ${list.length} tiếng cười thật - câu nào có "haha / hì hì / hehe" MC sẽ cười bằng các tiếng này (không đọc chữ "hì hì" nữa).`
-    : '😂 Chưa có tiếng cười thật: MC bỏ chữ "haha / hì hì" khi đọc và chỉ cười bằng nét mặt' + (String(v.voiceMc).startsWith('vn:') ? ' (giọng VieNeu tự cười).' : '.');
+    ? `😂 Đang dùng ${list.length} tiếng cười bạn tự thêm - câu có "haha / hì hì / hehe" MC cười bằng các tiếng này.`
+    : KIND[v.laughKind]
+      ? `😂 Đang dùng ${KIND[v.laughKind]} (${(v.laughs || []).length} kiểu cười) - tự thêm tiếng cười thì game dùng tiếng của bạn.`
+      : '😂 Không phát tiếng cười: MC bỏ chữ "haha / hì hì" khi đọc' + (String(v.voiceMc).startsWith('vn:') ? ', giọng VieNeu tự cười bằng chính giọng đó.' : ' và chỉ cười bằng nét mặt.');
+  if (document.activeElement !== $('mcLaughDefault')) $('mcLaughDefault').value = v.laughDefault || 'tu-dong';
   const key = list.join('|');
   if (key === lastKey) return;
   lastKey = key;
@@ -91,6 +95,7 @@ export function setupCuoiPanel({ command }) {
     }
     if (ok) msg(`✅ Đã thêm ${ok} tiếng cười.`);
   });
+  $('mcLaughDefault').addEventListener('change', (e) => command('mcAo', { act: 'set', patch: { laughDefault: e.target.value } }));
   $('mcCuoiFolder').addEventListener('click', () => command('mcAo', { act: 'openLaughFolder' }));
   $('mcCuoiTest').addEventListener('click', () => command('mcAo', { act: 'test', text: 'Haha, trời ơi nước đi này làm mình cười muốn xỉu luôn á!' }));
 }

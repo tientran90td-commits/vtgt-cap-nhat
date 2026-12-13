@@ -70,7 +70,7 @@ class Giong {
     if (!PROSODY[face]) face = null;
     const vn = typeof voice === 'string' && voice.startsWith('vn:') && this.vn;
     // giọng VieNeu tự cười bằng thẻ [cười] khi chưa có file tiếng cười thật nào
-    text = speakable(raw, vn && !(this.cuoi && this.cuoi.has()));
+    text = speakable(raw, vn && !(this.hasLaughClips && this.hasLaughClips()));
     if (!text) return Promise.reject(new Error('Câu trống')); // câu chỉ có tiếng cười: màn hình phát file tiếng cười
     if (vn) return this.docVieNeu(text, voice.slice(3), face);
     if (!VOICES[voice]) voice = 'vi-VN-HoaiMyNeural';

@@ -248,9 +248,16 @@
             <button type="button" id="mcCuoiFolder">📂 Thư mục tiếng cười</button>
             <button type="button" id="mcCuoiTest">🗣 MC thử cười</button>
           </div>
+          <div class="row">
+            <label>Tiếng cười có sẵn (khi chưa tự thêm) <select id="mcLaughDefault">
+              <option value="tu-dong">Tự động: giọng MC nữ thì dùng tiếng cười nữ hợp giọng</option>
+              <option value="nu">Luôn dùng tiếng cười nữ</option>
+              <option value="tat">Không dùng</option>
+            </select></label>
+          </div>
           <div class="row" id="mcCuoiList"></div>
           <p class="hint tiny" id="mcCuoiMsg"></p>
-          <p class="hint tiny">Câu có "haha / hì hì / hehe" thì MC không đọc chữ đó mà phát 1 tiếng cười thật (chọn ngẫu nhiên, không lặp liền), miệng nhép + mắt cười + rung vai theo tiếng cười. Nên thu 3-5 kiểu cười cùng giọng với giọng MC.</p>
+          <p class="hint tiny">Câu có "haha / hì hì / hehe" thì MC không đọc chữ đó mà phát 1 tiếng cười thật (chọn ngẫu nhiên, không lặp liền), miệng nhép + mắt cười + rung vai theo tiếng cười. Có sẵn tiếng cười nữ của người thật (game tự chọn tiếng hợp cao độ giọng MC). Muốn khớp giọng hơn thì tự thu 3-5 kiểu cười cùng giọng với giọng MC.</p>
         </div>
         <label class="chk"><input type="checkbox" id="mcReadGame"> MC ảo đọc lời điều phối / trọng tài của game (thay giọng máy cũ)</label>
         <label class="chk"><input type="checkbox" id="mcOneVoice"> Một giọng: nhân vật đọc luôn lời trọng tài bằng giọng của nhân vật</label>

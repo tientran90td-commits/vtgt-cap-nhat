@@ -1,0 +1,6 @@
+TIẾNG CƯỜI CÓ SẴN CỦA MC ẢO
+Các file trong thư mục nu/ là tiếng cười người thật, lấy từ bộ dữ liệu VocalSound
+(Y. Gong, J. Yu, J. Glass, "Vocalsound: A Dataset for Improving Human Vocal Sounds Recognition", ICASSP 2022),
+giấy phép Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Đã chỉnh sửa: cắt ngắn (khoảng 1-2 giây), làm mờ đầu/cuối, chuẩn hoá âm lượng. Các file đã chỉnh sửa này cũng theo giấy phép CC BY-SA 4.0.
+nguon.json ghi file gốc và cao độ (Hz) của từng tiếng cười - game dùng để chọn tiếng cười hợp với giọng MC.

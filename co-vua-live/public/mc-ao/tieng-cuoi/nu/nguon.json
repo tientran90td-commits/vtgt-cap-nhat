@@ -1,0 +1,80 @@
+[
+ {
+  "file": "cuoi-nu-01.wav",
+  "f0": 335.1,
+  "giay": 1.93,
+  "nguon": "f2436_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-02.wav",
+  "f0": 285.1,
+  "giay": 1.92,
+  "nguon": "f0743_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-03.wav",
+  "f0": 199.8,
+  "giay": 2.02,
+  "nguon": "f0194_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-04.wav",
+  "f0": 325.6,
+  "giay": 1.99,
+  "nguon": "f0177_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-05.wav",
+  "f0": 390.6,
+  "giay": 2.04,
+  "nguon": "f1254_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-06.wav",
+  "f0": 365.5,
+  "giay": 1.2,
+  "nguon": "f0739_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-07.wav",
+  "f0": 519.8,
+  "giay": 1.41,
+  "nguon": "f0969_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-08.wav",
+  "f0": 380.5,
+  "giay": 1.44,
+  "nguon": "f2155_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-09.wav",
+  "f0": 404.3,
+  "giay": 1.74,
+  "nguon": "f1813_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-10.wav",
+  "f0": 387.2,
+  "giay": 1.84,
+  "nguon": "f0332_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-11.wav",
+  "f0": 212.3,
+  "giay": 1.98,
+  "nguon": "f2106_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-12.wav",
+  "f0": 316.3,
+  "giay": 1.75,
+  "nguon": "f1414_0_laughter.wav"
+ },
+ {
+  "file": "cuoi-nu-13.wav",
+  "f0": 291.8,
+  "giay": 1.99,
+  "nguon": "f0461_0_laughter.wav"
+ }
+]

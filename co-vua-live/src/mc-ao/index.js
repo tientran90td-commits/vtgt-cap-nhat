@@ -46,6 +46,7 @@ const DEFAULTS = {
   idleSec: 60, // im lặng bao nhiêu giây thì tự bắt chuyện
   aiModel: 'gemini-3.8-flash',
   aiUrl: '', // địa chỉ API kiểu OpenAI của bên bán lại khóa; để trống = Google
+  laughDefault: 'tu-dong', // tiếng cười có sẵn khi chưa tự thu: tu-dong (giọng MC nữ -> cười nữ) | nu | tat
 };
 const BOOL_KEYS = ['on', 'readGame', 'oneVoice', 'oldVoice', 'chatOn', 'commentOn', 'greetOn', 'idleTalk'];
 const NUM_KEYS = { volume: [0, 1], chatGapSec: [3, 120], chatGapPlayingSec: [5, 300], commentGapSec: [5, 300], idleSec: [20, 600] };
@@ -89,7 +90,7 @@ class McAo {
     this.vieneu = new VieNeu(this.log); // giọng chạy trên máy, clone được (gói GiongMC-VieNeu)
     this.giong.vn = this.vieneu;
     this.cuoi = new TiengCuoi(path.join(dataDir, 'tieng-cuoi'), this.log);
-    this.giong.cuoi = this.cuoi;
+    this.giong.hasLaughClips = () => this.laughPack().urls.length > 0;
     this.prefetched = new Set();
     this.ai = new Gemini(path.join(dataDir, 'mc-ao-khoa.txt'), this.log);
     this.nho = new Nho(path.join(dataDir, 'nho-nguoi-xem.json'), this.log);
@@ -131,6 +132,7 @@ class McAo {
     for (const [k, [lo, hi]] of Object.entries(NUM_KEYS))
       if (p[k] !== undefined && Number.isFinite(Number(p[k]))) this.s[k] = Math.min(hi, Math.max(lo, Number(p[k])));
     if (['nguc', 'nua', 'toan'].includes(p.frame)) this.s.frame = p.frame;
+    if (['tu-dong', 'nu', 'tat'].includes(p.laughDefault)) this.s.laughDefault = p.laughDefault;
     if (typeof p.model === 'string' && p.model.length < 80) this.s.model = p.model;
     const okVoice = (v) => typeof v === 'string' && (VOICES[v] || /^vn:.{1,60}$/.test(v));
     if (okVoice(p.voiceMc)) this.s.voiceMc = p.voiceMc;
@@ -173,6 +175,11 @@ class McAo {
     else if (act === 'openLaughFolder') this.openFolder(this.cuoi.dir);
     else if (act === 'refreshModels') this.modelsAt = 0;
     return { ok: true };
+  }
+
+  /** Tiếng cười đang dùng: tự thu (nếu có), không thì bộ có sẵn nữ / nam theo giọng MC. */
+  laughPack() {
+    return this.cuoi.pack(this.s.laughDefault, this.s.voiceMc);
   }
 
   openFolder(dir = this.userDir) {
@@ -420,8 +427,10 @@ class McAo {
       voiceRef: this.s.voiceRef,
       voices: VOICES,
       vieneu: this.vieneu.view(),
-      laughs: this.cuoi.list(), // file tiếng cười thật (data/tieng-cuoi)
-      laughDir: this.cuoi.dir,
+      laughs: this.laughPack().urls, // tiếng cười thật màn hình LIVE phát (cuoi.js)
+      laughKind: this.laughPack().kind,
+      laughOwn: this.cuoi.list(), // tiếng cười tự thu (data/tieng-cuoi)
+      laughDefault: this.s.laughDefault,
       chatGapSec: this.s.chatGapSec,
       chatGapPlayingSec: this.s.chatGapPlayingSec,
       commentGapSec: this.s.commentGapSec,

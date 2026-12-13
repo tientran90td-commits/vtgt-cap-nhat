@@ -23,14 +23,14 @@ export function laughWhere(text) {
   return m.index <= t.length * 0.5 ? 'truoc' : 'sau';
 }
 
-/** Chọn 1 file tiếng cười, tránh lặp lại file vừa phát. */
+/** Chọn 1 tiếng cười (đường dẫn), tránh lặp lại tiếng vừa phát. */
 export function makePicker() {
   let last = '';
-  return (files) => {
-    if (!files || !files.length) return null;
-    let f = files[Math.floor(Math.random() * files.length)];
-    if (files.length > 1 && f === last) f = files[(files.indexOf(f) + 1) % files.length];
+  return (urls) => {
+    if (!urls || !urls.length) return null;
+    let f = urls[Math.floor(Math.random() * urls.length)];
+    if (urls.length > 1 && f === last) f = urls[(urls.indexOf(f) + 1) % urls.length];
     last = f;
-    return '/mc-ao/cuoi/f/' + encodeURIComponent(f);
+    return f;
   };
 }

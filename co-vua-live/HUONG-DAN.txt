@@ -470,3 +470,8 @@ LOGO TEN KENH (MOI)
      (file wav/mp3 tai ve), ▶ nghe lai, ✕ xoa. Nen co 3-5 kieu cuoi CUNG GIONG voi giong MC (MC giong nu thi dung tieng cuoi nu).
      File luu o data\tieng-cuoi (nut "📂 Thu muc tieng cuoi"), cap nhat game khong mat. "🗣 MC thu cuoi" de nghe thu.
      Chua co file tieng cuoi: MC chi cuoi bang net mat; dung giong VieNeu thi giong VieNeu tu cuoi.
+   - Ban 55: CO SAN TIENG CUOI NU NGUOI THAT (13 tieng, bo VocalSound, giay phep CC BY-SA 4.0 - xem public\mc-ao\tieng-cuoi\GHI-CONG.txt).
+     Khong can thu: giong MC nu (Hoai My hoac giong nu VieNeu) thi game tu dung, tu chon 6 tieng cuoi co CAO DO HOP voi giong MC.
+     O "Tieng cuoi co san": Tu dong / Luon dung tieng cuoi nu / Khong dung. Tu them tieng cuoi thi game uu tien tieng cua ban.
+     GIONG NU GIONG NGUOI THAT HON Hoai My: cai Giong MC VieNeu (muc 27, ban 53) roi o "Giong MC" chon 1 giong nu VieNeu,
+     vd Truc Ly, Doan Trang, Ngoc Tran, Ngoc Huyen, My Duyen, Quynh Anh (giong goc tu nguoi that, chay tren may, mien phi).
