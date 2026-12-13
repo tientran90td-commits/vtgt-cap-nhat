@@ -437,6 +437,10 @@ LOGO TEN KENH (MOI)
      Doc dieu khoan cua tac gia: Noya bat buoc ghi @IamKyoki -> o "Ghi cong nhan vat" tu dien san, hien nho duoi goc.
      Noya ban mien phi co MAT NA DEN che nua mat (thiet ke goc, ban tra phi moi co nut tat). Game tu bo mat na:
      o tich "Bo mat na den che nua mat" trong muc MC ao (bo tich de hien lai dung thiet ke goc).
+   - Khoa mua cua ben ban lai ("chuan OpenAI"): dan khoa vao o Khoa Gemini; mo muc "Tinh cach MC ao + model AI + dia chi API",
+     dien Dia chi API (vd https://ten-mien/v1) va Model AI (vd gemini-3.8-flash) theo huong dan ben ban, bam Luu, bam Noi thu.
+     Dong "Token AI da dung" cho biet da ton bao nhieu (khoa tinh he so x2 thi bi tru gap doi). Bam "Dem lai tu 0" khi nap khoa moi.
+     MC ao chi gui cau hoi ngan, khong gui lai ca doan chat cu, va xin AI "suy nghi it" de do ton token.
    - Du lieu MC ao: data\mc-ao.json (cai dat), data\mc-ao-khoa.txt (khoa, khong gui di dau), data\nho-nguoi-xem.json (tri nho),
      data\nhan-vat\ (nhan vat tu them). Cap nhat game khong mat cac file nay.
    - Che do thu (khan gia ao) khong ghi vao tri nho nguoi xem that.

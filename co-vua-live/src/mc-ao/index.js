@@ -38,6 +38,7 @@ const DEFAULTS = {
   commentGapSec: 15, // ít nhất bao nhiêu giây giữa 2 câu bình luận nước đi
   persona: DEFAULT_PERSONA,
   aiModel: 'gemini-3.8-flash',
+  aiUrl: '', // địa chỉ API kiểu OpenAI của bên bán lại khóa; để trống = Google
 };
 const BOOL_KEYS = ['on', 'readGame', 'chatOn', 'commentOn', 'greetOn'];
 const NUM_KEYS = { volume: [0, 1], chatGapSec: [3, 120], chatGapPlayingSec: [5, 300], commentGapSec: [5, 300] };
@@ -111,7 +112,11 @@ class McAo {
     if (VOICES[p.voiceMc]) this.s.voiceMc = p.voiceMc;
     if (VOICES[p.voiceRef]) this.s.voiceRef = p.voiceRef;
     if (typeof p.persona === 'string') this.s.persona = p.persona.trim().slice(0, 1200) || DEFAULT_PERSONA;
-    if (typeof p.aiModel === 'string' && /^[\w.\-]{3,60}$/.test(p.aiModel.trim())) this.s.aiModel = p.aiModel.trim();
+    if (typeof p.aiModel === 'string' && /^[\w.:\/\-]{3,80}$/.test(p.aiModel.trim())) this.s.aiModel = p.aiModel.trim();
+    if (typeof p.aiUrl === 'string') {
+      const u = p.aiUrl.trim();
+      if (!u || /^https?:\/\/[^\s]{3,200}$/i.test(u)) this.s.aiUrl = u;
+    }
     if (p.credit && typeof p.credit === 'object' && typeof p.credit.model === 'string') {
       const t = String(p.credit.text || '').trim().slice(0, 60);
       this.s.credits = { ...this.s.credits };
@@ -138,6 +143,7 @@ class McAo {
       }
     } else if (act === 'test') this.test(msg.text);
     else if (act === 'forget') this.nho.clear();
+    else if (act === 'resetUsage') this.ai.resetUsage();
     else if (act === 'openFolder') this.openFolder();
     else if (act === 'refreshModels') this.modelsAt = 0;
     return { ok: true };
@@ -173,7 +179,7 @@ class McAo {
 
   async ask(userMsgs, { prio = 2, kind = 'chat', who = null, maxTokens = 200 } = {}) {
     const sys = this.s.persona + '\n' + FORMAT_RULE + '\n' + gameContext(this.hub.match);
-    const out = await this.ai.chat([{ role: 'system', content: sys }, ...userMsgs], { model: this.s.aiModel, maxTokens }).catch((e) => {
+    const out = await this.ai.chat([{ role: 'system', content: sys }, ...userMsgs], { model: this.s.aiModel, maxTokens, baseUrl: this.s.aiUrl }).catch((e) => {
       this.log('MC ảo: ' + e.message);
       return null;
     });
@@ -326,6 +332,7 @@ class McAo {
       commentGapSec: this.s.commentGapSec,
       persona: this.s.persona,
       aiModel: this.s.aiModel,
+      aiUrl: this.s.aiUrl,
       model: m ? { id: m.id, url: m.url, credit, hide: hideOn ? m.preset.an : [], preset: m.preset ? m.preset.label : '', hideOn } : null,
       models: models.map((x) => ({ id: x.id, name: x.name, user: x.user, credit: this.s.credits[x.id] || x.credit || '' })),
       items: this.s.on ? this.items.slice(-8) : [],

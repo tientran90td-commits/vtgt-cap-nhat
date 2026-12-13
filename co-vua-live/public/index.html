@@ -205,6 +205,7 @@
         <h2>🎙 MC ảo <small class="muted">nhân vật Live2D góc dưới phải, AI trò chuyện + bình luận ván cờ</small></h2>
         <label class="chk"><input type="checkbox" id="mcOn"> Bật MC ảo trên màn hình LIVE</label>
         <div id="mcState" class="hint tiny"></div>
+        <div class="row"><span id="mcUsage" class="hint tiny"></span> <button type="button" id="mcUsageReset" class="tiny">Đếm lại từ 0</button></div>
         <div class="row">
           <label>Khóa Gemini <input id="mcKey" type="password" autocomplete="off" placeholder="dán khóa vào đây" style="width:220px"></label>
           <button type="button" id="mcKeySave">💾 Lưu khóa</button>
@@ -237,12 +238,14 @@
           <label>Bình luận nước đi tối đa 1 câu / <input id="mcCommentGap" type="number" min="5" max="300" style="width:60px"> giây</label>
         </div>
         <details>
-          <summary>Tính cách MC ảo + model AI</summary>
+          <summary>Tính cách MC ảo + model AI + địa chỉ API (khóa mua ngoài)</summary>
           <textarea id="mcPersona" rows="4" maxlength="1200"></textarea>
           <div class="row">
-            <label>Model Gemini <input id="mcAiModel" type="text" maxlength="60" style="width:180px"></label>
+            <label>Model AI <input id="mcAiModel" type="text" maxlength="80" style="width:180px"></label>
+            <label>Địa chỉ API <input id="mcAiUrl" type="text" maxlength="200" style="width:240px" placeholder="để trống = Google (khóa lấy ở AI Studio)"></label>
             <button type="button" id="mcPersonaSave">💾 Lưu tính cách + model</button>
           </div>
+          <p class="hint tiny">Khóa mua của bên bán lại ("chuẩn OpenAI"): dán khóa vào ô Khóa Gemini, điền <b>Địa chỉ API</b> và <b>tên model</b> đúng như hướng dẫn của bên bán (vd địa chỉ https://ten-mien/v1), bấm Lưu rồi bấm 🎙 Nói thử (để trống câu) để kiểm tra. Lỗi sẽ hiện ở dòng trạng thái phía trên.</p>
         </details>
         <div class="row">
           <input id="mcTestText" type="text" maxlength="200" placeholder="câu muốn MC nói thử (để trống: AI tự chào)" style="width:260px">

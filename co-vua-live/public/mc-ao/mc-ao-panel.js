@@ -26,10 +26,14 @@ function render(s) {
   const ai = v.ai || {};
   const gi = v.giong || {};
   const bits = [];
-  bits.push(ai.hasKey ? (ai.error ? `⚠ Gemini: ${ai.error}` : ai.resting ? '⏸ Gemini đang nghỉ (hết lượt miễn phí tạm thời)' : '✅ đã có khóa Gemini') : '❌ chưa có khóa Gemini (MC chỉ đọc lời game + câu mẫu)');
+  bits.push(ai.hasKey ? (ai.error ? `⚠ AI: ${ai.error}` : ai.resting ? '⏸ Gemini đang nghỉ (hết lượt miễn phí tạm thời)' : '✅ đã có khóa Gemini') : '❌ chưa có khóa Gemini (MC chỉ đọc lời game + câu mẫu)');
   bits.push(gi.error ? `⚠ giọng Edge chưa dùng được (${gi.error}) - đang dùng giọng máy` : gi.lastOkAt ? '✅ giọng Edge tiếng Việt' : '🔊 giọng Edge: chưa đọc câu nào');
   bits.push(`🧠 nhớ ${v.remembered || 0} người xem`);
   $('mcState').textContent = bits.join(' · ');
+  const u = ai.usage || {};
+  const tot = (u.input || 0) + (u.output || 0);
+  const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n));
+  $('mcUsage').textContent = `🔢 Token AI đã dùng: ${fmt(tot)} (vào ${fmt(u.input || 0)} · ra ${fmt(u.output || 0)}, ${u.calls || 0} câu${u.calls ? `, ~${Math.round(tot / u.calls)}/câu` : ''}) · khóa tính hệ số ×2 thì bị trừ ~${fmt(tot * 2)}`;
   $('mcKey').placeholder = ai.hasKey ? 'đã có khóa (dán khóa mới để thay)' : 'dán khóa vào đây';
   fillSelect($('mcModel'), (v.models || []).map((m) => [m.id, m.name + (m.user ? ' (tự thêm)' : '')]), v.model ? v.model.id : '');
   if (idle($('mcCredit'))) $('mcCredit').value = v.model ? v.model.credit || '' : '';
@@ -48,6 +52,7 @@ function render(s) {
   if (idle($('mcCommentGap'))) $('mcCommentGap').value = v.commentGapSec;
   if (idle($('mcPersona')) && !$('mcPersona').dataset.dirty) $('mcPersona').value = v.persona || '';
   if (idle($('mcAiModel')) && !$('mcPersona').dataset.dirty) $('mcAiModel').value = v.aiModel || '';
+  if (idle($('mcAiUrl')) && !$('mcPersona').dataset.dirty) $('mcAiUrl').value = v.aiUrl || '';
   $('mcFolderHint').title = v.folder || '';
 }
 
@@ -77,15 +82,16 @@ for (const [id, k] of [['mcReadGame', 'readGame'], ['mcChatOn', 'chatOn'], ['mcC
 $('mcChatGap').addEventListener('change', (e) => set({ chatGapSec: Number(e.target.value) }));
 $('mcChatGapPlaying').addEventListener('change', (e) => set({ chatGapPlayingSec: Number(e.target.value) }));
 $('mcCommentGap').addEventListener('change', (e) => set({ commentGapSec: Number(e.target.value) }));
-$('mcPersona').addEventListener('input', () => ($('mcPersona').dataset.dirty = '1'));
+for (const id of ['mcPersona', 'mcAiModel', 'mcAiUrl']) $(id).addEventListener('input', () => ($('mcPersona').dataset.dirty = '1'));
 $('mcPersonaSave').addEventListener('click', () => {
-  set({ persona: $('mcPersona').value, aiModel: $('mcAiModel').value });
+  set({ persona: $('mcPersona').value, aiModel: $('mcAiModel').value, aiUrl: $('mcAiUrl').value });
   delete $('mcPersona').dataset.dirty;
 });
 $('mcTest').addEventListener('click', () => {
   net.command('mcAo', { act: 'test', text: $('mcTestText').value.trim() });
   $('mcTestText').value = '';
 });
+$('mcUsageReset').addEventListener('click', () => net.command('mcAo', { act: 'resetUsage' }));
 $('mcForget').addEventListener('click', () => {
   if (confirm('Xoá hết những gì MC ảo nhớ về người xem?')) net.command('mcAo', { act: 'forget' });
 });
