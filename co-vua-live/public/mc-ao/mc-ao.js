@@ -359,6 +359,7 @@ export class McAo {
       const it = this.queue.shift();
       const age = now - it.queuedAt;
       if (age > (it.maxAge || (it.prio >= 3 ? 60000 : 20000))) continue;
+      if ((it.prio || 2) <= 1 && this.queue.length >= 2) continue; // đang dồn: bỏ câu phụ (bắt chuyện, chào)
       this.current = it;
       break;
     }
@@ -383,7 +384,7 @@ export class McAo {
     if (where === 'sau') await this.playLaugh(it.laughClip);
     this.hideBubbleSoon();
     this.current = null;
-    setTimeout(() => this.next(), 250);
+    setTimeout(() => this.next(), 700); // nghỉ một nhịp giữa 2 câu, không đọc dồn
   }
 
   playAudio(url) {

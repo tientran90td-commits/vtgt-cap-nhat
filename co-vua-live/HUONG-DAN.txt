@@ -479,3 +479,12 @@ LOGO TEN KENH (MOI)
      Cot BANG CANH GIOI + TOP TANG QUA + QUA VAN NAY doi sang ngay ben trai nhan vat (moi bang hien 3 dong dau);
      "Can biet" o goc tren ben trai, logo ten kenh o goc duoi ben trai. Tat MC ao thi bo cuc tro lai nhu cu.
      Nhan vat mac dinh: nhan vat tu them (vd Noya trong data\nhan-vat) - neu chua tu chon nhan vat khac trong o "Nhan vat".
+   - Ban 59:
+     * Cam on qua NGAY CA TRONG TRAN khi MC ao bat (qua nho cach nhau it nhat 12 giay, qua lon cam on ngay).
+     * Doc ten KHAI CUOC: khoang 6/10 van, sau vai nuoc dau MC noi kieu "hinh nhu day la he thong London / phong thu Sicilian..."
+       (khong doc lai cung 1 khai cuoc o 3 van lien tiep). Du lieu khai cuoc: Lichess chess-openings (CC0).
+     * KHONG LAP CAU: MC nho ~80 cau vua noi, khong noi lai y het; cau mau (binh luan nuoc, bat chuyen) chon cau chua noi.
+     * BO QUA BINH LUAN KHONG CAN: chi so / bieu tuong, chao suong ("hi", "chao ca nha"), 1 chu, link, goi nguoi khac (@ten),
+       lap lai; cau con lai AI tu quyet, khong can tra loi thi im lang.
+     * KHONG DOC DE / KHONG DOC DON: khi MC ao bat, moi loi cua game di qua MC (1 hang doi, khong con giong may cu doc chen);
+       nghi 1 nhip giua 2 cau; MC chi tu noi (tra loi, binh luan, bat chuyen) khi phong dang yen; dang don thi bo cau phu.

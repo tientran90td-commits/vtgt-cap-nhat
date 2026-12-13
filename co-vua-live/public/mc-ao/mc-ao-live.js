@@ -182,7 +182,9 @@ export function setupMcAo({ sceneWrap, voice }) {
 
     /** Lời của game (cue). Trả về true nếu MC ảo nhận đọc (live.js không cần đọc bằng giọng cũ nữa). */
     routeCue(c) {
-      if (!on || !readGame || !mc) return false;
+      // MC ảo bật: MỌI lời của game đi qua MC (1 hàng đợi -> không bao giờ 2 giọng đọc đè nhau)
+      if (!on) return false;
+      if (!mc) ensure();
       const key = c.re && c.re.key;
       const face = CUE_FACE[key] || null;
       // 1 giọng: nhân vật đọc cả lời trọng tài, bằng giọng của chính nhân vật

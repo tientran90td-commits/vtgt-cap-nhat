@@ -21,10 +21,11 @@ const { BanCo } = require('./ban-co');
 const { listModels } = require('./nhan-vat');
 const { VieNeu } = require('./vieneu');
 const { TiengCuoi } = require('./cuoi');
+const { KhaiCuoc } = require('./khai-cuoc');
 
 const DEFAULTS = {
   on: false,
-  readGame: true, // MC ảo đọc lời điều phối / trọng tài của game (thay giọng máy cũ)
+  readGame: true, // MC ảo đọc lời điều phối / trọng tài (luôn bật khi MC ảo bật: 1 hàng đợi giọng, không đọc đè)
   oneVoice: true, // nhân vật đọc luôn lời trọng tài (1 giọng duy nhất); tắt = trọng tài dùng giọng riêng
   oldVoice: false, // mất giọng Edge thì đọc bằng giọng máy cũ (tắt = chỉ hiện chữ)
   chatOn: true, // trả lời bình luận thường bằng AI
@@ -54,19 +55,47 @@ const NUM_KEYS = { volume: [0, 1], chatGapSec: [3, 120], chatGapPlayingSec: [5, 
 const ITEM_KEEP = 16;
 
 const FALLBACK_LINES = {
-  ho: ['Ối, {name} vừa đi {move}, nước này hớ rồi!', 'Chết rồi, {move} của {name} để lộ sơ hở lớn!'],
-  sai: ['{name} đi {move}, hơi đáng tiếc đó nha.', 'Nước {move} chưa phải tốt nhất đâu {name} ơi.'],
-  hay: ['Hay quá! {name} tìm ra {move}!', 'Nước {move} của {name} rất tinh tế!'],
-  lat: ['Thế cờ đảo chiều rồi cả nhà ơi!', 'Bất ngờ chưa, ván cờ lật ngược thế rồi!'],
+  ho: ['Ối, {name} vừa đi {move}, nước này hớ rồi!', 'Chết rồi, {move} của {name} để lộ sơ hở lớn!', 'Ấy ấy, {move} hả {name}? Đối thủ đang cười thầm đó!', 'Trời ơi {name}, nước {move} này tặng quà cho đối thủ rồi.', 'Ui, {name} đi {move}, mình thót tim luôn á.', '{move}... {name} ơi, nhìn lại bàn cờ chút đi!'],
+  sai: ['{name} đi {move}, hơi đáng tiếc đó nha.', 'Nước {move} chưa phải tốt nhất đâu {name} ơi.', 'Hmm, {move} của {name} hơi phí, còn nước hay hơn đó.', '{name} chọn {move}, chưa tối ưu lắm nhưng vẫn còn cửa.', 'Nước {move} này máy chấm không khen lắm đâu {name}.'],
+  hay: ['Hay quá! {name} tìm ra {move}!', 'Nước {move} của {name} rất tinh tế!', 'Ồ, {move}! {name} đọc cờ sâu ghê.', 'Đỉnh thật sự, {name} đi {move} chuẩn bài luôn!', 'Vỗ tay cho {name} nào, {move} là nước rất đẹp!'],
+  lat: ['Thế cờ đảo chiều rồi cả nhà ơi!', 'Bất ngờ chưa, ván cờ lật ngược thế rồi!', 'Ơ kìa, gió đổi chiều rồi nha!', 'Đúng là cờ chưa hết thì chưa biết ai thắng, lật thế rồi!', 'Kịch tính quá, thế cờ vừa xoay chuyển!'],
 };
+const OPENING_LINES = [
+  'Ồ, hình như đây là {ten} đó cả nhà!',
+  'Thế cờ này quen ghê, {ten} chứ còn gì nữa.',
+  'Mình đoán không nhầm thì đây là {ten} nha.',
+  'Khai cuộc này là {ten} đó mọi người, xem ai hiểu bài hơn nào!',
+  'À, {ten}! Ván này có vẻ bài bản đây.',
+  'Nhìn mấy nước đầu là biết rồi, {ten} đó cả nhà.',
+];
 const FACE_OF = { ho: 'ngac_nhien', sai: 'buon', hay: 'vui', lat: 'ngac_nhien' };
 const MOOD_WORD = { vui: 'vui vẻ, hào hứng', buon: 'hơi buồn', ngac_nhien: 'bất ngờ', ngai: 'ngại ngùng', gian: 'hơi dỗi' };
 // Tự bắt chuyện khi không có khóa AI (câu mẫu)
 const IDLE_LINES = {
-  lobby: ['Phòng im re vậy cả nhà, mọi người hôm nay thế nào rồi?', 'Đố cả nhà biết quân nào duy nhất đi được hình chữ L? Hì hì, dễ quá phải không!', 'Mẹo nhỏ nè: khai cuộc nhớ đưa mã với tượng ra sớm, đừng đi hậu vội nha!'],
-  playing: ['Cả nhà đoán ván này ai thắng? Bình luận tên người bạn ủng hộ đi!', 'Hai kỳ thủ suy nghĩ căng ghê, mình nín thở luôn á.', 'Ai thấy nước nào hay thì bình luận gợi ý cho vui nha, hì hì.'],
+  lobby: [
+    'Phòng im re vậy cả nhà, mọi người hôm nay thế nào rồi?',
+    'Đố cả nhà biết quân nào duy nhất đi được hình chữ L? Hì hì, dễ quá phải không!',
+    'Mẹo nhỏ nè: khai cuộc nhớ đưa mã với tượng ra sớm, đừng đi hậu vội nha!',
+    'Cả nhà thích khai cuộc nào nhất? Mình thì mê hệ thống London, chắc mà gọn.',
+    'Mẹo nè: nhập thành sớm cho vua an toàn, nhiều ván thua chỉ vì vua đứng giữa bàn.',
+    'Ai đang rảnh vào đánh một ván cho vui đi, mình bình luận nhiệt tình luôn!',
+    'Đố vui: một ván cờ có thể chiếu hết nhanh nhất sau mấy nước? Đáp án là hai nước đó!',
+    'Mẹo nhỏ: trước khi đi, nhìn xem đối thủ vừa dọa ăn quân nào của mình nha.',
+    'Hôm nay mọi người ở đâu xem LIVE vậy? Bình luận cho mình biết với!',
+  ],
+  playing: [
+    'Cả nhà đoán ván này ai thắng? Bình luận tên người bạn ủng hộ đi!',
+    'Hai kỳ thủ suy nghĩ căng ghê, mình nín thở luôn á.',
+    'Ai thấy nước nào hay thì bình luận gợi ý cho vui nha, hì hì.',
+    'Ván này hai bên đều chắc tay quá, khó đoán ghê.',
+    'Đồng hồ đang chạy đó nha, nghĩ nhanh mà chắc nè!',
+    'Cả nhà thấy bên nào đang nắm thế trận hơn?',
+    'Ván cờ đang vào đoạn hay rồi, đừng rời mắt nha mọi người.',
+  ],
 };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const estSec = (t) => 1.2 + String(t || '').length * 0.075; // thời gian đọc ước lượng (giây), kể cả nghỉ giữa câu
+const norm = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim();
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => (o[k] != null ? o[k] : ''));
 
 class McAo {
@@ -106,7 +135,10 @@ class McAo {
     this.models = [];
     this.modelsAt = 0;
     this.lastPhase = null;
-    this.said = []; // mấy câu MC vừa nói (để AI không lặp lại)
+    this.said = []; // mấy câu MC vừa nói (gửi AI để không lặp lại)
+    this.recent = []; // nhiều câu đã nói gần đây (không nói lại y hệt, chọn câu mẫu chưa nói)
+    this.khaiCuoc = new KhaiCuoc();
+    this.khaiCuoc.onOpening = (o) => this.onOpening(o);
     this.room = []; // mấy bình luận gần nhất của khán giả (để AI hiểu không khí phòng)
     this.mood = null;
     this.lastSpokeAt = Date.now();
@@ -201,6 +233,12 @@ class McAo {
   say(text, { face = null, role = 'mc', prio = 2, kind = 'chat' } = {}) {
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
     if (!text || !this.s.on) return null;
+    const n = norm(text);
+    if (kind !== 'test' && this.recent.includes(n)) return null; // đã nói y hệt câu này gần đây: không nói lại
+    this.recent.push(n);
+    if (this.recent.length > 80) this.recent.shift();
+    // ước lượng MC còn nói tới lúc nào (hàng đợi trên màn hình đọc lần lượt): câu tự nói sau phải chờ
+    this.talkUntil = Math.max(this.talkUntil || 0, Date.now()) + estSec(text) * 1000;
     const voice = role === 'ref' ? this.s.voiceRef : this.s.voiceMc;
     const it = { id: 'm' + Date.now().toString(36) + (++this.seq), text, face, role, prio, kind, voice, at: Date.now() };
     this.items.push(it);
@@ -209,10 +247,17 @@ class McAo {
     this.lastSpokeAt = Date.now();
     if (role === 'mc') {
       this.said.push(text.slice(0, 90));
-      if (this.said.length > 4) this.said.shift();
+      if (this.said.length > 6) this.said.shift();
       if (face) this.mood = face;
     }
     return it;
+  }
+
+  /** Chọn câu mẫu chưa nói gần đây (hết câu mới thì mới lặp). */
+  pickFresh(list, vars = null) {
+    const make = (t) => (vars ? fill(t, vars) : t);
+    const fresh = list.filter((t) => !this.recent.includes(norm(make(t))));
+    return make(pick(fresh.length ? fresh : list));
   }
 
   test(text) {
@@ -229,6 +274,7 @@ class McAo {
     });
     if (!out) return null;
     const r = parseReply(out);
+    if (/^\[?\s*(bỏ qua|bo qua|skip)\s*\]?\.?$/i.test(r.text) || /\[\s*bỏ qua\s*\]/i.test(r.text)) return null; // AI thấy không cần trả lời
     if (r.note && who && !this.demo()) this.nho.note(who, r.note);
     return r.text ? this.say(r.text, { face: r.face, prio, kind }) : null;
   }
@@ -253,9 +299,30 @@ class McAo {
     if (this.room.length > 5) this.room.shift();
     if (!this.s.on || !this.s.chatOn || !this.ai.hasKey()) return;
     const t = String(text || '').trim();
-    if (t.length < 2 || /^[\d\s.,!?]+$/.test(t)) return; // "1", "??"...
+    if (!this.worthReply(user, t, now)) return;
     this.chatQueue.push({ user: { id: user.id, name: user.name }, text: t.slice(0, 200), at: now, ask: /\?|\b(mc|ad|admin|bot)\b|ơi/i.test(t) });
     if (this.chatQueue.length > 6) this.chatQueue.shift();
+  }
+
+  /**
+   * Bình luận có đáng trả lời không (lọc trước, đỡ tốn token): bỏ câu chỉ có số / ký hiệu / biểu tượng,
+   * câu chào suông ("hi", "chào"), câu 1-2 chữ, câu lặp lại của cùng người, câu gọi người khác (@tên), link.
+   * Câu còn lại AI tự quyết: không cần trả lời thì AI trả "[bỏ qua]".
+   */
+  worthReply(user, t, now) {
+    if (t.length < 2 || !/\p{L}/u.test(t)) return false; // "1", "??", chỉ biểu tượng
+    if (/https?:\/\/|www\./i.test(t)) return false;
+    const n = norm(t);
+    const callsMc = /\b(mc|ad|admin|bot)\b/i.test(t) || n.includes(norm(this.mcName()));
+    if (/^@\S+/.test(t) && !callsMc) return false; // đang nói với người khác
+    if (!callsMc && /^(hi+|hello+|helo|alo+|chào|chao|xin chào|hey|yo|ok+|oke|uk|ừ|ờ|vâng|dạ|haha+|hihi+|kk+|=+\)+)( (cả nhà|mọi người|mn|ae|all|shop|bạn|ad))?$/i.test(n)) return false;
+    if (!callsMc && n.split(' ').length < 2 && !/\?/.test(t)) return false; // 1 chữ, không hỏi
+    this.lastByUser = this.lastByUser || new Map();
+    const prev = this.lastByUser.get(user.id);
+    this.lastByUser.set(user.id, { n, at: now });
+    if (this.lastByUser.size > 500) this.lastByUser.clear();
+    if (prev && prev.n === n && now - prev.at < 120000) return false; // lặp lại
+    return true;
   }
 
   onJoin(user, now = Date.now()) {
@@ -263,7 +330,7 @@ class McAo {
     const { newVisit } = this.nho.seen(user, now);
     if (!newVisit || !this.s.on || !this.s.greetOn) return;
     const line = this.nho.welcomeBack(user, now);
-    if (line) this.say(line, { face: 'vui', prio: 1, kind: 'greet' });
+    if (line && this.quiet(now, 1500)) this.say(line, { face: 'vui', prio: 1, kind: 'greet' });
   }
 
   onGift(user, gift) {
@@ -272,7 +339,26 @@ class McAo {
   }
 
   onMove(e) {
-    if (this.s.on && this.s.commentOn) this.banCo.onMove(e);
+    if (!this.s.on || !this.s.commentOn) return;
+    this.banCo.onMove(e);
+    this.khaiCuoc.onMove(e);
+  }
+
+  /** Vài ván: nhận ra khai cuộc đầu ván (khai-cuoc.js) và nói tên. */
+  onOpening(o, tries = 0) {
+    const match = this.hub.match;
+    if (!this.s.on || !this.s.commentOn || !match || match.phase !== 'playing') return;
+    if (!this.quiet(Date.now(), 2000)) {
+      if (tries < 10) setTimeout(() => this.onOpening(o, tries + 1), 2000); // chờ yên rồi mới nói
+      return;
+    }
+    this.lastCommentAt = Date.now();
+    if (this.ai.ready()) {
+      const q = `Ván cờ đang theo khai cuộc: ${o.vi} (tên tiếng Anh: ${o.en}). Nói 1 câu ngắn (dưới 30 chữ) kiểu "hình như đây là ${o.ho} đó cả nhà", kèm 1 ý rất ngắn về đặc điểm khai cuộc này. Gọi đúng tên tiếng Việt.`;
+      this.ask([{ role: 'user', content: q }], { prio: 2, kind: 'comment', maxTokens: 120 });
+    } else {
+      this.say(this.pickFresh(OPENING_LINES, { ten: o.vi }), { face: 'vui', prio: 2, kind: 'comment' });
+    }
   }
 
   onGameOver() {
@@ -286,6 +372,7 @@ class McAo {
     const now = Date.now();
     const gap = (this.s.commentGapSec || 15) * 1000 * (m.weight >= 3 ? 0.5 : 1);
     if (now - this.lastCommentAt < gap) return;
+    if (!this.quiet(now, m.weight >= 3 ? 800 : 2000)) return; // đang có người nói: bỏ, không đọc dồn
     this.lastCommentAt = now;
     const names = { X: (match.players.X && match.players.X.name) || 'bên trắng', O: (match.players.O && match.players.O.name) || 'bên đen' };
     const label = { ho: 'nước hớ nặng', sai: 'nước sai lầm', hay: 'nước rất hay', lat: 'nước làm lật thế cờ' }[m.kind];
@@ -295,7 +382,7 @@ class McAo {
         `Máy chấm: đây là ${label}${m.best && m.kind !== 'hay' ? `, nước tốt hơn là ${m.best}` : ''}. Hiện tại ${this.banCo.standing(names)}.`;
       this.ask([{ role: 'user', content: q }], { prio: 2, kind: 'comment', maxTokens: 120 });
     } else {
-      this.say(fill(pick(FALLBACK_LINES[m.kind]), m), { face: FACE_OF[m.kind], prio: 2, kind: 'comment' });
+      this.say(this.pickFresh(FALLBACK_LINES[m.kind], m), { face: FACE_OF[m.kind], prio: 2, kind: 'comment' });
     }
   }
 
@@ -321,7 +408,7 @@ class McAo {
     this.vieneu.wanted = (this.s.on && usesVn) || Date.now() < this.vieneu.manualUntil; // manualUntil: người dùng vừa bấm bật / thu giọng
     if (!this.vieneu.wanted) return;
     this.vieneu.poll();
-    if (!this.s.readGame || !this.vieneu.st.ready) return;
+    if (!this.vieneu.st.ready) return;
     const cues = (this.hub.match && this.hub.match.voice && this.hub.match.voice.cues) || [];
     for (const c of cues) {
       if (this.prefetched.has(c.id)) continue;
@@ -338,14 +425,14 @@ class McAo {
     if (!this.s.idleTalk || this.thinking) return;
     if (!['lobby', 'playing'].includes(phase)) return;
     const quiet = now - Math.max(this.lastSpokeAt, this.lastChatAt, this.lastCueAt());
-    if (quiet < this.s.idleSec * 1000) return;
+    if (quiet < this.s.idleSec * 1000 || !this.quiet(now, 4000)) return;
     this.lastSpokeAt = now; // không hỏi dồn
     const names = (() => {
       const P = (this.hub.match && this.hub.match.players) || {};
       return { X: (P.X && P.X.name) || 'bên trắng', O: (P.O && P.O.name) || 'bên đen' };
     })();
     if (!this.ai.ready()) {
-      this.say(pick(IDLE_LINES[phase]), { face: 'vui', prio: 1, kind: 'idle' });
+      this.say(this.pickFresh(IDLE_LINES[phase]), { face: 'vui', prio: 1, kind: 'idle' });
       return;
     }
     const q =
@@ -357,6 +444,22 @@ class McAo {
   }
 
   /** Lúc game vừa đọc lời điều phối / trọng tài gần nhất. */
+  /**
+   * Phòng đang yên (không ai đang nói): dùng trước mọi câu MC TỰ nói (trả lời bình luận, bình luận nước, bắt chuyện, khai cuộc)
+   * để không đọc dồn dập. Tính cả lời game (cue) đang chờ đọc. gapMs = khoảng nghỉ tối thiểu sau câu trước.
+   */
+  quiet(now = Date.now(), gapMs = 2500) {
+    let until = this.talkUntil || 0;
+    const cues = (this.hub.match && this.hub.match.voice && this.hub.match.voice.cues) || [];
+    let t = 0;
+    for (const c of cues.slice(-12)) {
+      if (!c || !c.at) continue;
+      t = Math.max(t, c.at) + estSec(c.text) * 1000; // cue đọc nối tiếp nhau
+    }
+    until = Math.max(until, t);
+    return now >= until + gapMs;
+  }
+
   lastCueAt() {
     const c = this.hub.match && this.hub.match.voice && this.hub.match.voice.cues;
     return c && c.length ? Number(c[c.length - 1].at) || 0 : 0;
@@ -385,6 +488,7 @@ class McAo {
 
   pumpChat(now, phase) {
     if (this.thinking || !this.chatQueue.length || !this.ai.ready()) return;
+    if (!this.quiet(now, 3000)) return; // đang có người nói: chờ
     const gap = (phase === 'playing' ? this.s.chatGapPlayingSec : this.s.chatGapSec) * 1000;
     if (now - this.lastChatAt < gap) return;
     // câu hỏi / gọi MC được ưu tiên; còn lại lấy câu mới nhất; bỏ câu quá cũ
@@ -398,7 +502,10 @@ class McAo {
     const st = this.hub.stats;
     const rec = st && st.record ? st.record(c.user.id) : null;
     const mem = this.nho.lineFor(c.user, rec);
-    const q = (mem ? mem + '\n' : '') + `Người xem ${c.user.name} bình luận: "${c.text}". Trả lời họ.`;
+    const q =
+      (mem ? mem + '\n' : '') +
+      `Người xem ${c.user.name} bình luận: "${c.text}". Trả lời họ. ` +
+      'Nếu bình luận không cần MC trả lời (spam, vô nghĩa, chuyện riêng giữa người xem, chửi bới, nhạy cảm, đã trả lời rồi) thì chỉ viết đúng [bỏ qua].';
     this.ask([{ role: 'user', content: q }], { prio: 2, kind: 'chat', who: c.user }).finally(() => (this.thinking = false));
   }
 

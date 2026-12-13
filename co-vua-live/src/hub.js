@@ -39,6 +39,7 @@ class Hub {
     };
     this.match.applySettings();
     this.mcAo = new McAo(this, dataDir, (t) => console.log(t));
+    this.commentator.thanksInMatch = () => !!(this.mcAo && this.mcAo.s.on); // MC ảo bật: cảm ơn quà ngay cả trong trận
     this.match.onMovePlayed = (e) => {
       this.fair.onMove(e);
       this.mcAo.onMove(e);

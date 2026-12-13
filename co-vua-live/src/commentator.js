@@ -60,6 +60,7 @@ class Commentator {
     this.deferred = []; // quà tặng trong trận: cảm ơn sau trận
     this.seen = new Set(); // người đã được chào
     this.phaseOf = () => 'lobby'; // hub gắn vào: trả về pha hiện tại của trận
+    this.thanksInMatch = () => false; // hub gắn vào: true khi MC ảo đang bật -> cảm ơn quà ngay cả lúc đang đánh
   }
 
   push(role, text, o = {}) {
@@ -235,8 +236,8 @@ class Commentator {
   }
 
   /** Cảm ơn thưa thớt để đỡ ồn. Mức ít: chỉ quà LỚN, cách nhau 30 giây. Mức vừa: cảm ơn hết nhưng cách nhau 12 giây (quà lớn không bị chặn). Mức nhiều: cảm ơn hết. */
-  thanksGap(big, now) {
-    const lv = this.level();
+  thanksGap(big, now, live = false) {
+    const lv = Math.max(this.level(), live ? 1 : 0); // MC ảo bật: luôn cảm ơn (cách nhau ít nhất 12 giây với quà nhỏ)
     if (lv >= 2) return true;
     if (lv === 1) {
       if (!big && this.lastThanksAt != null && now - this.lastThanksAt < 12000) return false;
@@ -285,13 +286,14 @@ class Commentator {
       qua: this.namer.sayText(gift.name, 'món quà'),
       so: gift.count || 1,
     };
-    if (this.inMatch() && this.level() < 2) {
+    const live = this.thanksInMatch();
+    if (this.inMatch() && this.level() < 2 && !live) {
       // đang trong trận: không nói, dồn lại cảm ơn sau trận
       if ((big || this.level() >= 1) && this.deferred.length < 6) this.deferred.push({ big, total, vars });
       return null;
     }
-    if (!this.thanksGap(big, now)) return null;
-    const cue = this.say(big ? 'giftBig' : 'giftThanks', vars, { at: now + delay, prio: big ? 3 : 2 });
+    if (!this.thanksGap(big, now, live)) return null;
+    const cue = this.say(big ? 'giftBig' : 'giftThanks', vars, { at: now + delay, prio: big ? 3 : 2, force: live });
     if (cue) this.thanksLog.push(now);
     return cue;
   }
