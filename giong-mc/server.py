@@ -242,9 +242,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500, {"ok": False, "error": str(e)})
 
 
+class OneServer(ThreadingHTTPServer):
+    # Windows: không cho 2 chương trình cùng chiếm cổng (bản cũ bị lỗi vẫn giữ cổng thì game gọi nhầm bản lỗi)
+    allow_reuse_address = os.name != "nt"
+
+
 def main():
+    try:
+        srv = OneServer(("127.0.0.1", PORT), Handler)
+    except OSError:
+        log(f"Cổng {PORT} đang có chương trình Giọng MC khác chạy rồi. Nếu game vẫn báo lỗi giọng:")
+        log("mở Task Manager (Ctrl+Shift+Esc) > Chi tiết (Details) > chọn python.exe > End task, rồi mở lại file này.")
+        time.sleep(30)
+        return
     threading.Thread(target=load_model, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     log(f"Giọng MC VieNeu đang mở ở cổng {PORT} (chỉ máy này).")
     try:
         srv.serve_forever()

@@ -82,6 +82,12 @@ class VieNeu {
     try {
       const j = await this.call('/status', { timeoutMs: 3000 });
       this.st = { ready: !!j.ready, error: j.error || null, voices: j.voices || [], reachable: true };
+      // bản do game bật bị lỗi nạp (vd lúc bật thì gói giọng chưa chép xong): tắt đi để lần sau bật lại
+      if (j.error && !j.ready && this.proc && Date.now() - this.startedAt > 30000) {
+        this.log('MC ảo: Giọng MC VieNeu lỗi (' + j.error + '), tắt để bật lại.');
+        this.stop();
+        this.startedAt = 0;
+      }
     } catch (e) {
       this.st = { ...this.st, ready: false, reachable: false };
       if (this.wanted) this.ensureRunning();

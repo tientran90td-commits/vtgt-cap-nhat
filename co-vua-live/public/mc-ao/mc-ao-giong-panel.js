@@ -43,7 +43,7 @@ function show() {
   let t;
   if (busy) t = busy;
   else if (st.ready) t = `✅ Giọng MC VieNeu đang chạy · ${(st.voices || []).length} giọng` + (has ? ' · đã có giọng của bạn ⭐' : ' · chưa thu giọng của bạn');
-  else if (st.running) t = st.error ? `⚠ Giọng MC VieNeu lỗi: ${st.error}` : '⏳ Giọng MC VieNeu đang nạp (lần đầu mất khoảng 30 giây - 1 phút)...';
+  else if (st.running) t = st.error ? `⚠ Giọng MC VieNeu lỗi: ${st.error}. Cách sửa: tắt cửa sổ đen Giọng MC, mở Task Manager (Ctrl+Shift+Esc) > Chi tiết > tắt hết python.exe, rồi bấm "▶ Bật" (hoặc mở MO-GIONG-MC.bat).` : '⏳ Giọng MC VieNeu đang nạp (lần đầu mất khoảng 30 giây - 1 phút)...';
   else if (st.found) t = '⏸ Đã cài Giọng MC VieNeu nhưng chưa bật. Bấm "▶ Bật" (hoặc chọn giọng VieNeu là tự bật).';
   else t = '❌ Chưa cài Giọng MC VieNeu. Tải gói GiongMC-VieNeu-Windows.zip, giải nén vào thư mục Kho Game LIVE rồi bấm "▶ Bật".';
   $('mcVnState').textContent = t;
