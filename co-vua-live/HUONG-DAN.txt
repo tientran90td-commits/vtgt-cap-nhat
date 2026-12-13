@@ -497,3 +497,7 @@ LOGO TEN KENH (MOI)
      * "Day MC": go 1 dieu ve kenh (lich LIVE, ten admin, luat rieng...) -> MC luon nho (data\mc-ao-hoc\kien-thuc.json).
      * 👍 cau hay: lan sau gap cau hoi giong, MC hoc cach tra loi do. 👎 cau do: khong bao gio hoc theo.
      * Che do thu (khan gia ao) khong ghi gi.
+   - Ban 62: GOI TEN MC (vd "Noya oi", "yeu Noya", "day la the co gi Noya") -> MC LUON tra loi, uu tien truoc cac binh luan khac,
+     tra loi nhanh hon (chi can cach cau truoc 4 giay), goi ten nguoi hoi; duoc khen / to tinh thi dap lai de thuong.
+     Hoi ve van co ("the co gi", "khai cuoc gi", "ai dang hon") -> MC dung thong tin that: ten khai cuoc + Stockfish cham.
+     Chua co khoa AI: duoc goi ten thi MC dap cau mau ngan.

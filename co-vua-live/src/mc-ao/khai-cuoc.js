@@ -151,14 +151,14 @@ class KhaiCuoc {
       this.done = false;
       this.last = null;
     }
-    if (!this.want || this.done) return;
     const ply = Number(e.ply) || 0;
     const epd = String(e.fenAfter).split(' ').slice(0, 4).join(' ');
-    const en = data()[epd];
+    const en = ply <= 30 ? data()[epd] : null;
     if (en) {
       const v = nameVi(en);
-      if (v) this.last = { en, ...v, ply };
+      if (v) this.last = { en, ...v, ply }; // luôn nhớ khai cuộc (để trả lời khi người xem hỏi "thế cờ gì")
     }
+    if (!this.want || this.done) return;
     // nói khi vừa ra khỏi "sách" khai cuộc (từ nước thứ 3 của mỗi bên), hoặc tới nước thứ 5 của mỗi bên; quá nước 8 mà chưa rõ thì thôi
     if (this.last && ((!en && ply >= 6) || ply >= 10)) {
       this.done = true;
