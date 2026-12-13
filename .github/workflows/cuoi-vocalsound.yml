@@ -1,0 +1,36 @@
+name: Chon tieng cuoi that (VocalSound)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/chon-cuoi-vocalsound.py'
+      - '.github/workflows/cuoi-vocalsound.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  chon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "transformers==4.46.3" scipy soundfile numpy
+      - name: Tai VocalSound 44.1kHz (CC BY-SA 4.0), chi giai nen file tieng cuoi
+        run: |
+          curl -sSL -o vs.zip "https://www.dropbox.com/s/ybgaprezl8ubcce/vs_release_44k.zip?dl=1"
+          ls -la vs.zip
+          mkdir vs && unzip -q vs.zip '*laughter*' -d vs && rm vs.zip
+          find vs -name '*.wav' | wc -l
+      - run: python .github/scripts/chon-cuoi-vocalsound.py vs out
+      - run: |
+          cd out
+          git init -q -b tieng-cuoi-that
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "tieng cuoi that VocalSound"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" tieng-cuoi-that
