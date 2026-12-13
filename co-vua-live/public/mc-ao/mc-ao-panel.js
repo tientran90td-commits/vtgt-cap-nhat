@@ -28,7 +28,6 @@ function render(s) {
   const bits = [];
   bits.push(ai.hasKey ? (ai.error ? `⚠ AI: ${ai.error}` : ai.resting ? '⏸ Gemini đang nghỉ (hết lượt miễn phí tạm thời)' : '✅ đã có khóa Gemini') : '❌ chưa có khóa Gemini (MC chỉ đọc lời game + câu mẫu)');
   bits.push(gi.error ? `⚠ giọng Edge chưa dùng được (${gi.error}) - đang dùng giọng máy` : gi.lastOkAt ? '✅ giọng Edge tiếng Việt' : '🔊 giọng Edge: chưa đọc câu nào');
-  if (ai.calls) bits.push(`💬 AI đã trả lời ${ai.calls} lần, ~${(ai.tokens || 0).toLocaleString('vi-VN')} token từ lúc mở game`);
   bits.push(`🧠 nhớ ${v.remembered || 0} người xem`);
   $('mcState').textContent = bits.join(' · ');
   const u = ai.usage || {};
