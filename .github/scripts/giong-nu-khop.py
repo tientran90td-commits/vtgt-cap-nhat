@@ -39,9 +39,39 @@ del tts
 # ---------- 2. tiếng cười người thật
 from datasets import load_dataset, Audio
 from transformers import ASTFeatureExtractor, ASTForAudioClassification
-ds = load_dataset("flozi00/VocalSound_audio_16k", split="train")
-ds = ds.filter(lambda x: x == "laughter", input_columns="label")
-ds = ds.cast_column("audio", Audio(decode=False))
+from datasets import concatenate_datasets, ClassLabel
+REPOS = ["mteb/vocalsound", "lmms-lab-audio/vocalsound", "TwinkStart/vocalsound", "DynamicSuperb/VocalSoundRecognition_VocalSound", "MahiA/VocalSound", "Fern1221/vocalsound", "pbcong/vocalsound"]
+ds = None
+for repo in REPOS:
+    try:
+        dd = load_dataset(repo)
+        parts = []
+        for split, d in dd.items():
+            acol = next((c for c, f in d.features.items() if isinstance(f, Audio)), None)
+            if not acol:
+                continue
+            got = None
+            for c, f in d.features.items():
+                if isinstance(f, ClassLabel) and any("laugh" in n.lower() for n in f.names):
+                    ids = {i for i, n in enumerate(f.names) if "laugh" in n.lower()}
+                    got = d.filter(lambda x: x in ids, input_columns=c)
+                    break
+                if c != acol and getattr(f, "dtype", "") == "string":
+                    vals = set(d[c][:200])
+                    if any("laugh" in str(v).lower() for v in vals):
+                        got = d.filter(lambda x: "laugh" in str(x).lower(), input_columns=c)
+                        break
+            if got is not None and len(got):
+                parts.append(got.cast_column(acol, Audio(decode=False)).rename_column(acol, "audio") if acol != "audio" else got.cast_column("audio", Audio(decode=False)))
+        if parts:
+            ds = concatenate_datasets([p.select_columns(["audio"]) for p in parts])
+            print("DUNG", repo, len(ds), flush=True)
+            break
+        print("KHONG CO CUOI", repo, flush=True)
+    except Exception as e:
+        print("LOI", repo, str(e)[:200], flush=True)
+if ds is None:
+    raise SystemExit("khong tai duoc VocalSound")
 print("so tieng cuoi:", len(ds), flush=True)
 
 M = "MIT/ast-finetuned-audioset-10-10-0.4593"
