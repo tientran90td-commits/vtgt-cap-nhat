@@ -1,0 +1,45 @@
+name: Build Giong MC VieNeu
+
+# Giọng MC chạy trên máy (VieNeu-TTS v3 Turbo, CPU, clone giọng) cho MC ảo của Cờ Vua LIVE.
+# Gói Windows đăng ở Releases, bản "giong-mc".
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'giong-mc/**'
+      - '.github/scripts/build-giong-mc.py'
+      - '.github/workflows/giong-mc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: giong-mc
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Đóng gói + kiểm tra đọc thử, clone thử
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: '1'
+        run: python .github/scripts/build-giong-mc.py giong-mc GiongMC-VieNeu-Windows.zip
+      - name: Đăng lên Releases (link tải cố định)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: giong-mc
+          name: Giọng MC VieNeu - giọng đọc trên máy, clone giọng (Windows)
+          body: |
+            Tải GiongMC-VieNeu-Windows.zip, giải nén vào thư mục Kho Game LIVE (vd D:\KhoGameLIVE-Windows\GiongMC-VieNeu).
+            Game Cờ Vua LIVE (MC ảo) tự bật giọng này khi chọn Bộ giọng "VieNeu". Đọc HUONG-DAN.txt.
+            Dựa trên VieNeu-TTS v3 Turbo (https://github.com/pnnbao97/VieNeu-TTS, Apache-2.0).
+          files: GiongMC-VieNeu-Windows.zip
+          make_latest: false

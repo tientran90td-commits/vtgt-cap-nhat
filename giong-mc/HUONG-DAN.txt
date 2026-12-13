@@ -1,0 +1,22 @@
+GIỌNG MC VIENEU - giọng đọc tiếng Việt chạy ngay trên máy, clone được giọng của bạn
+==================================================================================
+
+CÀI ĐẶT (1 lần)
+1. Giải nén thư mục GiongMC-VieNeu vào trong thư mục Kho Game LIVE,
+   ví dụ: D:\KhoGameLIVE-Windows\GiongMC-VieNeu
+   (để ở đó thì game Cờ Vua tự bật giọng, không cần mở tay).
+2. Mở game Cờ Vua > bảng điều khiển > mục MC ảo > ô "Bộ giọng" chọn "VieNeu (chạy trên máy này)".
+
+CLONE GIỌNG CỦA BẠN
+- Mục MC ảo > bấm "🎤 Thu giọng của tôi", đọc to rõ câu mẫu hiện ra (khoảng 8 giây), chỗ yên tĩnh.
+- Hoặc bấm "Chọn file ghi âm" (file 5-15 giây, chỉ có giọng bạn, không nhạc nền).
+- Xong thì chọn giọng "Giọng của tôi" trong ô "Giọng MC".
+- Chỉ clone giọng của chính bạn hoặc người đã đồng ý. Không clone giọng ca sĩ, streamer, người nổi tiếng.
+
+NẾU GAME KHÔNG TỰ BẬT
+- Bấm đúp MO-GIONG-MC.bat, chờ dòng "SẴN SÀNG", để cửa sổ đen mở trong lúc LIVE.
+
+GHI CHÚ
+- Chạy bằng CPU: mỗi câu mất khoảng 1-2 giây để đọc. Máy yếu quá thì quay lại giọng Edge.
+- Giọng clone lưu ở thư mục giong-cua-toi (file .wav). Xoá file đó là xoá giọng.
+- Dựa trên VieNeu-TTS v3 Turbo (github.com/pnnbao97/VieNeu-TTS, giấy phép Apache-2.0, tác giả Phạm Nguyễn Ngọc Bảo).
