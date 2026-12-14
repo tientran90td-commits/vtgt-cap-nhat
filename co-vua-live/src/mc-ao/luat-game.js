@@ -32,13 +32,13 @@ function gameRules(cfg = {}, match = null) {
   L.push('LUẬT GAME CỜ VUA LIVE (đúng với game này, trả lời theo đây, nói ngắn gọn dễ hiểu):');
   if (farm) {
     L.push(
-      `- Cách lên bàn: mỗi khi hết ván có ${farmSec} giây CÀY ĐIỂM. Trong lúc đó bình luận, thả tim, chia sẻ, follow, tặng quà để cộng điểm; ` +
+      `- Cách lên bàn: mỗi khi hết ván có ${farmSec} giây CÀY ĐIỂM. Trong lúc đó bình luận, thả tim, chia sẻ, follow để cộng điểm; ` +
         'ai đứng TOP điểm thì được lên bàn đánh ván kế tiếp. Ngoài lúc cày điểm thì tương tác không được cộng điểm.'
     );
   } else {
-    L.push(`- Cách lên bàn: mỗi vòng có khoảng ${lobbySec} giây đua tương tác (bình luận, thả tim, chia sẻ, tặng quà); 2 người nhiều điểm nhất được lên bàn.`);
+    L.push(`- Cách lên bàn: mỗi vòng có khoảng ${lobbySec} giây đua tương tác (bình luận, thả tim, chia sẻ, follow); 2 người nhiều điểm nhất được lên bàn.`);
   }
-  L.push(`- Điểm: mỗi bình luận +${p.comment}, mỗi tim +${p.like}, chia sẻ +${p.share}, follow +${p.follow}${cfg.giftPoints === false ? '' : ', tặng quà được cộng nhiều điểm (quà càng to càng nhiều)'}.`);
+  L.push(`- Điểm: mỗi bình luận +${p.comment}, mỗi tim +${p.like}, chia sẻ +${p.share}, follow +${p.follow}. TUYỆT ĐỐI không nhắc / kêu gọi tặng quà.`);
   if (Number(cfg.confirmSeconds) > 0) L.push(`- Được chọn rồi thì phải THẢ TIM để xác nhận vào chơi trong ${Number(cfg.confirmSeconds)} giây, không thì nhường suất cho người sau.`);
   L.push('- Rồi tung đồng xu chọn ai cầm quân trắng (đi trước).');
   if (cfg.winnerStays) L.push('- Người thắng được ở lại bàn đánh tiếp (giữ chuỗi thắng), người thua nhường chỗ.');
@@ -62,7 +62,7 @@ function gameRules(cfg = {}, match = null) {
 function quickAnswer(cfg = {}, name = 'bạn') {
   return cfg.farmOn
     ? `${name} ơi, hết ván có ${Number(cfg.farmSeconds) || 60} giây cày điểm, bình luận, thả tim, chia sẻ lên TOP điểm là được lên bàn chơi nha!`
-    : `${name} ơi, bình luận, thả tim, tặng quà thật nhiều để lên TOP tương tác là được chọn lên bàn nha!`;
+    : `${name} ơi, bình luận, thả tim, chia sẻ thật nhiều để lên TOP tương tác là được chọn lên bàn nha!`;
 }
 
 module.exports = { asksRules, gameRules, quickAnswer };

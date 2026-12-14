@@ -1,4 +1,5 @@
 'use strict';
+const { noGiftAsk, KEEP_KEYS } = require('./khong-xin-qua');
 /*
  * KỊCH BẢN LỜI THOẠI (sửa được ở bảng điều khiển -> mục "Lời thoại").
  * - Mỗi câu có thể có nhiều DÒNG: mỗi dòng là một cách nói, game luân phiên chọn cho đỡ lặp.
@@ -177,11 +178,12 @@ class Script {
     const lines = this.textOf(key).split('\n').map((s) => s.trim()).filter(Boolean);
     if (!lines.length) return null;
     const idx = n == null ? this.counter++ % lines.length : Math.abs(n) % lines.length;
-    const out = lines[idx]
+    let out = lines[idx]
       .replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? '' : String(vars[k])))
       .replace(/\s+([.,!?])/g, '$1')
       .replace(/\s{2,}/g, ' ')
       .trim();
+    if (!KEEP_KEYS.has(key)) out = noGiftAsk(out); // không kêu gọi tặng quà (khong-xin-qua.js); cảm ơn quà thì giữ
     return out || null;
   }
 

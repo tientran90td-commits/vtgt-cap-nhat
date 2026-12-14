@@ -509,3 +509,6 @@ LOGO TEN KENH (MOI)
        len TOP diem la duoc choi), kem tinh hinh luc do (dang danh thi doi het van...). Chua co khoa AI: tra loi cau mau dung co che.
    - Ban 64: MC doc nuoc di theo SO O tren ban co (vd "ma 63 46", "tuong 52 an 34") thay vi "ma f3",
      khi ban co dang bat danh so o (mac dinh). Tat danh so o thi doc kieu cu (e4, f3).
+   - Ban 65: KHONG KEU GOI TANG QUA. Moi loi game va MC ao doc (moi vong, cach choi, chao nguoi moi, nhac luat, AI tro chuyen)
+     chi keu goi binh luan, tha tim, chia se, follow - bo het cau "tang qua" (ca cau ban tu sua trong muc Loi thoai).
+     Loi CAM ON khi co nguoi tang qua van giu. Module: src\khong-xin-qua.js.

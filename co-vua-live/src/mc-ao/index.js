@@ -24,6 +24,7 @@ const { TiengCuoi } = require('./cuoi');
 const { KhaiCuoc } = require('./khai-cuoc');
 const { Hoc } = require('./hoc');
 const { asksRules, gameRules, quickAnswer } = require('./luat-game');
+const { noGiftAsk } = require('../khong-xin-qua');
 
 const DEFAULTS = {
   on: false,
@@ -259,6 +260,7 @@ class McAo {
   /** Thêm 1 câu cho MC ảo nói (màn hình LIVE lấy từ view().items). */
   say(text, { face = null, role = 'mc', prio = 2, kind = 'chat' } = {}) {
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+    if (kind !== 'gift') text = noGiftAsk(text); // MC không kêu gọi tặng quà (khong-xin-qua.js)
     if (!text || !this.s.on) return null;
     const n = norm(text);
     if (kind !== 'test' && this.recent.includes(n)) return null; // đã nói y hệt câu này gần đây: không nói lại
