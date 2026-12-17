@@ -582,15 +582,15 @@ class VietDubber(
         }
         if (offlineVoice == wanted && ttsReady == true) return
         voiceError = null
-        if (!OfflineVoices.isInstalled(wanted.pack)) {
+        if (!OfflineVoices.isReady(wanted)) {
             withContext(Dispatchers.Main) {
                 show(
-                    I18n.t("dub_voice_download", "Đang tải giọng") + " ${wanted.name} (${wanted.pack.sizeMb} MB, " +
+                    I18n.t("dub_voice_download", "Đang tải giọng") + " ${wanted.name} (${OfflineVoices.downloadMb(wanted)} MB, " +
                         I18n.t("dub_once", "chỉ lần đầu") + ")…",
                     sticky = true,
                 )
             }
-            if (!OfflineVoices.install(wanted.pack)) {
+            if (!OfflineVoices.prepare(wanted)) {
                 offlineVoice = null
                 ttsReady = false
                 voiceError = I18n.t("dub_voice_download_failed", "Không tải được giọng") + " ${wanted.name}, " +

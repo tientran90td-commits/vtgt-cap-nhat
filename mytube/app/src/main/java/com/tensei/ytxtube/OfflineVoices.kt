@@ -46,15 +46,33 @@ object OfflineVoices {
         Vivos("vits-piper-vi_VN-vivos-x_low", "vi_VN-vivos-x_low.onnx", 33),
     }
 
-    data class Voice(val id: String, val name: String, val description: String, val pack: Pack, val speaker: Int)
+    /** A built-in voice lives in a downloadable [pack]; an imported one in its own [folder]. */
+    data class Voice(
+        val id: String,
+        val name: String,
+        val description: String,
+        val pack: Pack?,
+        val speaker: Int,
+        val folder: String? = null,
+    )
 
-    val voices = listOf(
+    private val builtIn = listOf(
         Voice("mai", "Mai", "Nữ · rõ và tự nhiên nhất", Pack.Vais, 0),
         Voice("lan", "Lan", "Nữ · giọng cao", Pack.Vivos, 62),
         Voice("ha", "Hà", "Nữ", Pack.Vivos, 58),
         Voice("nam", "Nam", "Nam · giọng trầm", Pack.Vivos, 55),
         Voice("minh", "Minh", "Nam", Pack.Vivos, 8),
     )
+
+    /** Piper voices the user imported from files (see [importVoice]). */
+    private val custom = androidx.compose.runtime.mutableStateListOf<Voice>()
+    private var customLoaded = false
+
+    val voices: List<Voice>
+        get() {
+            loadCustom()
+            return builtIn + custom
+        }
 
     fun find(id: String?): Voice? = voices.firstOrNull { it.id == id }
 
@@ -76,7 +94,195 @@ object OfflineVoices {
     private fun tokens(pack: Pack) = File(dir(pack), "tokens.txt")
 
     fun isInstalled(pack: Pack): Boolean =
-        model(pack).length() > 0 && tokens(pack).length() > 0 && lexicon.length() > 0 && normaliser.length() > 0
+        model(pack).length() > 0 && tokens(pack).length() > 0 && sharedReady()
+
+    private fun sharedReady() = lexicon.length() > 0 && normaliser.length() > 0
+
+    private val customRoot: File get() = File(root, "custom")
+    private fun modelFile(voice: Voice): File =
+        voice.folder?.let { File(File(customRoot, it), "model.onnx") } ?: model(voice.pack!!)
+    private fun tokensFile(voice: Voice): File =
+        voice.folder?.let { File(File(customRoot, it), "tokens.txt") } ?: tokens(voice.pack!!)
+
+    /** True when the voice can speak without downloading anything. */
+    fun isReady(voice: Voice): Boolean =
+        if (voice.pack != null) isInstalled(voice.pack) else modelFile(voice).length() > 0 && tokensFile(voice).length() > 0 && sharedReady()
+
+    /** Download whatever the voice still needs (its pack, or the shared Vietnamese lexicon). */
+    suspend fun prepare(voice: Voice): Boolean =
+        if (voice.pack != null) install(voice.pack) else installShared() && isReady(voice)
+
+    /** Download size still needed for [voice], in MB (0 when ready). */
+    fun downloadMb(voice: Voice): Int = when {
+        isReady(voice) -> 0
+        voice.pack != null -> voice.pack.sizeMb
+        else -> 4
+    }
+
+    private suspend fun installShared(): Boolean = withContext(Dispatchers.IO) {
+        installLock.withLock {
+            runCatching { downloadShared() }.onFailure { Log.w(TAG, "Shared files failed", it) }
+            sharedReady()
+        }
+    }
+
+    private fun downloadShared() {
+        root.mkdirs()
+        if (lexicon.length() == 0L) download(BASE + "lexicon-vi.txt", lexicon, null)
+        if (normaliser.length() == 0L) {
+            fetch(BASE + "vietnamese-tn.tar.bz2", null) { input ->
+                extract(input, root) { name -> name.endsWith("vietnamese_tn.fst") }
+            }
+        }
+    }
+
+    private fun loadCustom() {
+        if (customLoaded) return
+        customLoaded = true
+        val dirs = customRoot.listFiles()?.filter { it.isDirectory }.orEmpty().sortedBy { it.name }
+        for (dir in dirs) {
+            val info = runCatching { org.json.JSONObject(File(dir, "voice.json").readText()) }.getOrNull() ?: continue
+            val speakers = info.optJSONArray("speakers")
+            if (speakers == null || speakers.length() == 0) {
+                custom += Voice("custom:${dir.name}:0", info.optString("name", dir.name), info.optString("description"), null, 0, dir.name)
+            } else {
+                for (i in 0 until speakers.length()) {
+                    val sp = speakers.getJSONObject(i)
+                    custom += Voice(
+                        "custom:${dir.name}:${sp.optInt("id")}",
+                        info.optString("name", dir.name) + " · " + sp.optString("name"),
+                        info.optString("description"),
+                        null,
+                        sp.optInt("id"),
+                        dir.name,
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Import a Piper voice the user picked: its `.onnx` model and `.onnx.json` config.
+     *
+     * Piper's own model files lack the metadata sherpa-onnx reads, and sherpa-onnx wants a
+     * tokens.txt. Both come from the JSON config: tokens from `phoneme_id_map`, and the
+     * metadata is appended to the model as extra ONNX `metadata_props` entries. Protobuf
+     * merges repeated fields that are appended to a message, so the model stays valid
+     * without re-encoding 60 MB. Returns the new voices, or throws with a readable message.
+     */
+    suspend fun importVoice(uris: List<android.net.Uri>): List<Voice> = withContext(Dispatchers.IO) {
+        val resolver = YTXTubeApplication.appContext.contentResolver
+        fun nameOf(uri: android.net.Uri): String =
+            resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            } ?: uri.lastPathSegment.orEmpty()
+
+        val named = uris.map { it to nameOf(it) }
+        val jsonUri = named.firstOrNull { it.second.endsWith(".json", true) }?.first
+            ?: error(I18n.t("dub_import_need_json", "Thiếu file .onnx.json đi kèm model"))
+        val modelPair = named.firstOrNull { it.second.endsWith(".onnx", true) }
+            ?: error(I18n.t("dub_import_need_onnx", "Thiếu file model .onnx"))
+        val config = org.json.JSONObject(resolver.openInputStream(jsonUri)!!.bufferedReader().use { it.readText() })
+        val idMap = config.optJSONObject("phoneme_id_map")
+            ?: error(I18n.t("dub_import_not_piper", "File .json không phải cấu hình Piper"))
+        val sampleRate = config.optJSONObject("audio")?.optInt("sample_rate", 22050)?.let { if (it == 22500) 22050 else it } ?: 22050
+        val espeakVoice = config.optJSONObject("espeak")?.optString("voice").orEmpty().ifBlank { "vi" }
+        val speakers = config.optInt("num_speakers", 1).coerceAtLeast(1)
+
+        val folder = modelPair.second.removeSuffix(".onnx").replace(Regex("[^A-Za-z0-9._-]"), "_").take(60) +
+            "-" + System.currentTimeMillis().toString(36)
+        val dir = File(customRoot, folder).apply { mkdirs() }
+        try {
+            // tokens.txt: one code point per line with its id, as sherpa-onnx's piper script writes it.
+            File(dir, "tokens.txt").bufferedWriter().use { out ->
+                for (key in idMap.keys()) {
+                    if (key == "\n" || key.codePointCount(0, key.length) != 1) continue
+                    val value = idMap.get(key)
+                    val id = if (value is org.json.JSONArray) value.getInt(0) else (value as Number).toInt()
+                    out.write("$key $id\n")
+                }
+            }
+            val model = File(dir, "model.onnx")
+            resolver.openInputStream(modelPair.first)!!.use { input -> model.outputStream().use { input.copyTo(it, 1 shl 16) } }
+            appendMetadata(
+                model,
+                linkedMapOf(
+                    "model_type" to "vits",
+                    "comment" to "piper",
+                    "language" to "Vietnamese",
+                    "voice" to espeakVoice,
+                    "version" to "1",
+                    "has_espeak" to "1",
+                    "n_speakers" to speakers.toString(),
+                    "sample_rate" to sampleRate.toString(),
+                ),
+            )
+
+            val display = modelPair.second.removeSuffix(".onnx")
+            val info = org.json.JSONObject()
+                .put("name", display)
+                .put("description", I18n.t("dub_imported", "Giọng Piper đã thêm") + " · " + espeakVoice)
+            val idNames = config.optJSONObject("speaker_id_map")
+            if (speakers > 1) {
+                val list = org.json.JSONArray()
+                val entries = idNames?.keys()?.asSequence()?.map { it to idNames.getInt(it) }?.toList()
+                    ?: (0 until speakers).map { "#$it" to it }
+                entries.sortedBy { it.second }.take(20).forEach { (n, i) -> list.put(org.json.JSONObject().put("id", i).put("name", n)) }
+                info.put("speakers", list)
+            }
+            File(dir, "voice.json").writeText(info.toString())
+        } catch (e: Exception) {
+            dir.deleteRecursively()
+            throw e
+        }
+        val before = custom.map { it.id }.toSet()
+        withContext(Dispatchers.Main) {
+            custom.clear()
+            customLoaded = false
+            loadCustom()
+            installedVersion++
+        }
+        custom.filter { it.id !in before }
+    }
+
+    fun isCustom(voice: Voice) = voice.folder != null
+
+    fun deleteCustom(voice: Voice) {
+        val folder = voice.folder ?: return
+        synchronized(this) {
+            if (enginePath == File(File(customRoot, folder), "model.onnx").path) unload()
+        }
+        File(customRoot, folder).deleteRecursively()
+        custom.removeAll { it.folder == folder }
+        installedVersion++
+    }
+
+    private fun appendMetadata(model: File, entries: Map<String, String>) {
+        fun varint(value: Int, out: java.io.ByteArrayOutputStream) {
+            var v = value
+            while (true) {
+                if (v and 0x7f.inv() == 0) {
+                    out.write(v)
+                    return
+                }
+                out.write((v and 0x7f) or 0x80)
+                v = v ushr 7
+            }
+        }
+        fun field(number: Int, data: ByteArray): ByteArray {
+            val out = java.io.ByteArrayOutputStream()
+            out.write((number shl 3) or 2)
+            varint(data.size, out)
+            out.write(data)
+            return out.toByteArray()
+        }
+        java.io.FileOutputStream(model, true).use { out ->
+            for ((key, value) in entries) {
+                // ModelProto.metadata_props = 14; StringStringEntryProto { key = 1; value = 2 }.
+                out.write(field(14, field(1, key.toByteArray()) + field(2, value.toByteArray())))
+            }
+        }
+    }
 
     private val installLock = Mutex()
 
@@ -87,13 +293,7 @@ object OfflineVoices {
             downloading = pack
             progress = 0f
             try {
-                root.mkdirs()
-                if (lexicon.length() == 0L) download(BASE + "lexicon-vi.txt", lexicon, null)
-                if (normaliser.length() == 0L) {
-                    fetch(BASE + "vietnamese-tn.tar.bz2", null) { input ->
-                        extract(input, root) { name -> name.endsWith("vietnamese_tn.fst") }
-                    }
-                }
+                downloadShared()
                 val target = dir(pack)
                 val staging = File(root, pack.archive + ".part").apply { deleteRecursively(); mkdirs() }
                 fetch(BASE + pack.archive + ".tar.bz2", pack.sizeMb * 1_000_000L) { input ->
@@ -152,21 +352,22 @@ object OfflineVoices {
     // ------------------------------------------------------------------ synthesis
 
     private var engine: OfflineTts? = null
-    private var enginePack: Pack? = null
+    private var enginePath: String? = null
 
     /** Load (or reuse) the engine for a voice. Heavy: call off the main thread. */
     @Synchronized
     fun load(voice: Voice): Boolean {
-        if (enginePack == voice.pack && engine != null) return true
+        val path = modelFile(voice).path
+        if (enginePath == path && engine != null) return true
         engine?.release()
         engine = null
-        enginePack = null
-        if (!isInstalled(voice.pack)) return false
+        enginePath = null
+        if (!isReady(voice)) return false
         val config = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
                 vits = OfflineTtsVitsModelConfig(
-                    model = model(voice.pack).path,
-                    tokens = tokens(voice.pack).path,
+                    model = path,
+                    tokens = tokensFile(voice).path,
                     lexicon = lexicon.path,
                 ),
                 numThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4),
@@ -175,9 +376,9 @@ object OfflineVoices {
             maxNumSentences = 1,
         )
         engine = runCatching { OfflineTts(null, config) }
-            .onFailure { Log.w(TAG, "Could not load ${voice.pack.model}", it) }
+            .onFailure { Log.w(TAG, "Could not load $path", it) }
             .getOrNull()
-        enginePack = voice.pack.takeIf { engine != null }
+        enginePath = path.takeIf { engine != null }
         return engine != null
     }
 
@@ -209,7 +410,7 @@ object OfflineVoices {
     fun unload() {
         engine?.release()
         engine = null
-        enginePack = null
+        enginePath = null
     }
 }
 

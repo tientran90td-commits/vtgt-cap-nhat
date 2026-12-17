@@ -1,5 +1,7 @@
 package com.tensei.ytxtube
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
@@ -31,6 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -258,20 +265,68 @@ private fun VoicePicker(player: PlayerState) {
             player.dub.onVoiceChanged()
         }
         OfflineVoices.voices.forEach { voice ->
-            val downloading = OfflineVoices.downloading == voice.pack
+            val downloading = voice.pack != null && OfflineVoices.downloading == voice.pack
             val badge = when {
                 downloading -> "${(OfflineVoices.progress * 100).roundToInt()}%"
-                OfflineVoices.isInstalled(voice.pack) -> I18n.t("dub_offline", "Offline")
-                else -> "${voice.pack.sizeMb} MB"
+                OfflineVoices.isReady(voice) -> I18n.t("dub_offline", "Offline")
+                else -> "${OfflineVoices.downloadMb(voice)} MB"
             }
             VoiceRow(
                 name = voice.name,
                 description = voice.description,
                 badge = badge,
                 selected = DubSettings.voiceId == voice.id,
+                onDelete = if (OfflineVoices.isCustom(voice)) {
+                    {
+                        if (DubSettings.voiceId == voice.id) DubSettings.changeVoice(OfflineVoices.SYSTEM)
+                        OfflineVoices.deleteCustom(voice)
+                        player.dub.onVoiceChanged()
+                    }
+                } else null,
             ) {
                 DubSettings.changeVoice(voice.id)
                 player.dub.onVoiceChanged()
+            }
+        }
+
+        // Import any Piper voice (.onnx + .onnx.json) the user has on the phone.
+        val scope = rememberCoroutineScope()
+        var importing by remember { mutableStateOf(false) }
+        var importMessage by remember { mutableStateOf<String?>(null) }
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            if (uris.isEmpty()) return@rememberLauncherForActivityResult
+            importing = true
+            importMessage = I18n.t("dub_importing", "Đang thêm giọng…")
+            scope.launch {
+                val result = runCatching { OfflineVoices.importVoice(uris) }
+                importing = false
+                result.onSuccess { added ->
+                    importMessage = I18n.t("dub_import_done", "Đã thêm") + " ${added.size} " + I18n.t("dub_voices", "giọng")
+                    added.firstOrNull()?.let {
+                        DubSettings.changeVoice(it.id)
+                        player.dub.onVoiceChanged()
+                    }
+                }.onFailure {
+                    importMessage = I18n.t("dub_import_failed", "Không thêm được giọng") + ": " + (it.message ?: it.javaClass.simpleName)
+                }
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = !importing) { picker.launch(arrayOf("*/*")) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Add, null, tint = c.primary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(I18n.t("dub_import", "Thêm giọng Piper từ file"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.primary)
+                Text(
+                    importMessage ?: I18n.t("dub_import_hint", "Chọn cùng lúc 2 file: model .onnx và .onnx.json"),
+                    fontSize = 12.sp,
+                    color = c.onSurfaceVariant,
+                )
             }
         }
     }
@@ -289,7 +344,14 @@ private fun VoicePicker(player: PlayerState) {
 }
 
 @Composable
-private fun VoiceRow(name: String, description: String, badge: String?, selected: Boolean, onClick: () -> Unit) {
+private fun VoiceRow(
+    name: String,
+    description: String,
+    badge: String?,
+    selected: Boolean,
+    onDelete: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val c = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -303,6 +365,18 @@ private fun VoiceRow(name: String, description: String, badge: String?, selected
         Column(Modifier.weight(1f)) {
             Text(name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.onSurface)
             Text(description, fontSize = 12.sp, color = c.onSurfaceVariant)
+        }
+        if (onDelete != null) {
+            Icon(
+                Icons.Rounded.DeleteOutline,
+                I18n.t("dub_delete", "Xoá"),
+                tint = c.onSurfaceVariant,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onDelete)
+                    .padding(6.dp)
+                    .size(18.dp),
+            )
         }
         if (badge != null) {
             Text(
