@@ -186,7 +186,7 @@ class VietDubber(
         prepareJob = scope.launch(Dispatchers.Main) {
             val player = controller() ?: return@launch
             show(I18n.t("dub_detecting", "AI đang nhận diện giọng nói…"), sticky = true)
-            if (player.isPlaying) {
+            if (player.playWhenReady) {
                 player.pause()
                 pausedForPrep = true
             }

@@ -141,7 +141,6 @@ class PlayerState(private val scope: CoroutineScope) {
         internal set
 
     init {
-        dub.start()
 
         scope.launch {
             snapshotFlow { StreamRecovery.recovering to StreamRecovery.failed }.collect { (_, failed) ->
@@ -198,6 +197,10 @@ class PlayerState(private val scope: CoroutineScope) {
         controller = { controller },
         eligible = { !isMusicMode && current?.isLive != true },
     )
+
+    init {
+        dub.start()
+    }
 
 
 
