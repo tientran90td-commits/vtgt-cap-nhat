@@ -1,6 +1,7 @@
 package com.tensei.ytxtube
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -121,9 +122,24 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
                 steps = 8,
             )
 
-            player.dub.status?.let {
+            (player.dub.status ?: player.dub.lastResult)?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(it, color = c.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(it, color = c.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    if (DubSettings.enabled && !player.dub.active) {
+                        Text(
+                            I18n.t("dub_retry", "Thử lại"),
+                            color = c.onPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(c.primary)
+                                .clickable { player.dub.retry() }
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
             Text(
