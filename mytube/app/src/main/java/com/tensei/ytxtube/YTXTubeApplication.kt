@@ -25,6 +25,7 @@ class YTXTubeApplication : Application(), ImageLoaderFactory {
         GlassSettings.init(this)
         NetworkSpeed.init(this)
         PlaybackBandwidth.init(this)
+        DubSettings.init(this)
         NewPipe.init(NewPipeDownloader.instance)
 
 

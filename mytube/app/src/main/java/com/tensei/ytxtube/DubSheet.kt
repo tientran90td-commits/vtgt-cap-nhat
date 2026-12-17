@@ -1,0 +1,167 @@
+package com.tensei.ytxtube
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.VolumeDown
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    var original by remember { mutableFloatStateOf(DubSettings.originalVolume) }
+    var rate by remember { mutableFloatStateOf(DubSettings.voiceRate) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = c.surfaceContainerLow,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+        ) {
+            Text(
+                I18n.t("dub_title", "Lồng tiếng Việt (AI)"),
+                fontFamily = RoundedHeavy,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                I18n.t(
+                    "dub_explain",
+                    "Khi mở video nước ngoài, AI sẽ nhận diện giọng nói, dịch sang tiếng Việt rồi đọc lồng tiếng. " +
+                        "Video sẽ dừng vài giây lúc đầu để chuẩn bị.",
+                ),
+                color = c.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+            Spacer(Modifier.height(14.dp))
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.surfaceContainerHigh.copy(alpha = 0.6f))
+                    .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.RecordVoiceOver, null, tint = c.primary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    I18n.t("dub_switch", "Bật lồng tiếng Việt"),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = DubSettings.enabled, onCheckedChange = { DubSettings.setEnabled(it) })
+            }
+
+            Spacer(Modifier.height(18.dp))
+            SliderRow(
+                icon = { Icon(Icons.Rounded.VolumeDown, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp)) },
+                title = I18n.t("dub_original_volume", "Âm lượng giọng gốc khi lồng tiếng"),
+                value = "${(original * 100).roundToInt()}%",
+            )
+            Slider(
+                value = original,
+                onValueChange = { original = it },
+                onValueChangeFinished = { DubSettings.setOriginalVolume(original) },
+                valueRange = 0f..1f,
+                steps = 19,
+            )
+
+            Spacer(Modifier.height(8.dp))
+            SliderRow(
+                icon = { Icon(Icons.Rounded.Speed, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp)) },
+                title = I18n.t("dub_voice_rate", "Tốc độ giọng đọc"),
+                value = "${(rate * 10).roundToInt() / 10f}×",
+            )
+            Slider(
+                value = rate,
+                onValueChange = { rate = it },
+                onValueChangeFinished = { DubSettings.setVoiceRate(rate) },
+                valueRange = 0.7f..1.6f,
+                steps = 8,
+            )
+
+            player.dub.status?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = c.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                I18n.t(
+                    "dub_note",
+                    "Cần video có phụ đề (kể cả phụ đề tự động). Giọng đọc dùng bộ chuyển văn bản thành giọng nói " +
+                        "tiếng Việt của máy; lần đầu có thể phải tải gói giọng/gói dịch.",
+                ),
+                color = c.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SliderRow(icon: @Composable () -> Unit, title: String, value: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        icon()
+        Spacer(Modifier.width(10.dp))
+        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(value, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** Small status pill drawn over the video while the voice-over is getting ready. */
+@Composable
+fun DubStatusPill(text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.68f))
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.RecordVoiceOver, null, tint = Color(0xFFFF5A5F), modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    }
+}

@@ -141,6 +141,7 @@ class PlayerState(private val scope: CoroutineScope) {
         internal set
 
     init {
+        dub.start()
 
         scope.launch {
             snapshotFlow { StreamRecovery.recovering to StreamRecovery.failed }.collect { (_, failed) ->
@@ -190,6 +191,13 @@ class PlayerState(private val scope: CoroutineScope) {
 
     /** Polled only while a live stream's chat sheet is open. */
     val liveChat = LiveChatState(scope)
+
+    /** Vietnamese AI voice-over (see VietDub.kt). */
+    val dub = VietDubber(
+        scope = scope,
+        controller = { controller },
+        eligible = { !isMusicMode && current?.isLive != true },
+    )
 
 
 
@@ -1127,6 +1135,7 @@ fun rememberPlayerState(): PlayerState {
             }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
+            state.dub.release()
             state.controller?.removeListener(state.listener)
             MediaController.releaseFuture(future)
             state.controller = null
@@ -1142,6 +1151,6 @@ fun rememberPlayerState(): PlayerState {
     return state
 }
 
-enum class PlayerSheet { Quality, Comments, Queue, Settings, Speed, Audio, Subtitles }
+enum class PlayerSheet { Quality, Comments, Queue, Settings, Speed, Audio, Subtitles, Dub }
 
 private const val TAG = "YTXTube"

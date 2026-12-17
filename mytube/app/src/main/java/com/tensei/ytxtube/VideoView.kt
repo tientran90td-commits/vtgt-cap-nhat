@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Replay10
@@ -728,6 +729,15 @@ fun VideoContent(
             )
         }
 
+        state.dub.status?.let { message ->
+            DubStatusPill(
+                text = message,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 14.dp, start = 24.dp, end = 24.dp),
+            )
+        }
+
         if (state.error == null && (!fullscreenControlsScrub || controlsVisible || scrubbing)) {
             val scrubActive = controlsVisible && interactive
             val morphFade = controlsAlpha()
@@ -1206,6 +1216,16 @@ fun PlayerSettingsSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () ->
                     onClick = {
                         onDismiss()
                         state.sheet = PlayerSheet.Audio
+                    }
+                )
+
+                PlayerSettingItem(
+                    icon = Icons.Rounded.RecordVoiceOver,
+                    title = I18n.t("dub_title", "Lồng tiếng Việt (AI)"),
+                    value = if (DubSettings.enabled) I18n.t("p_on", "On") else I18n.t("p_off", "Off"),
+                    onClick = {
+                        onDismiss()
+                        state.sheet = PlayerSheet.Dub
                     }
                 )
 

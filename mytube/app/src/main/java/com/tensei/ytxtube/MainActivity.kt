@@ -952,6 +952,7 @@ fun YtxTubeApp() {
             PlayerSheet.Queue -> QueueSheet(player, onDismiss = { player.sheet = null })
             PlayerSheet.Speed -> Unit
             PlayerSheet.Audio -> Unit
+            PlayerSheet.Dub -> DubSheet(player, onDismiss = { player.sheet = null })
             null -> Unit
         }
 

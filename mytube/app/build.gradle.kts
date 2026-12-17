@@ -141,6 +141,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.google.guava:guava:33.3.1-android")
+    // On-device translation for the Vietnamese voice-over (fallback when YouTube translation is refused).
+    implementation("com.google.mlkit:translate:17.0.3")
 
 
     testImplementation("junit:junit:4.13.2")
