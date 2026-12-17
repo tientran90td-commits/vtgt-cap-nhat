@@ -90,7 +90,7 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
                     fontSize = 14.5.sp,
                     modifier = Modifier.weight(1f),
                 )
-                Switch(checked = DubSettings.enabled, onCheckedChange = { DubSettings.setEnabled(it) })
+                Switch(checked = DubSettings.enabled, onCheckedChange = { DubSettings.switchOn(it) })
             }
 
             Spacer(Modifier.height(18.dp))
@@ -102,7 +102,7 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
             Slider(
                 value = original,
                 onValueChange = { original = it },
-                onValueChangeFinished = { DubSettings.setOriginalVolume(original) },
+                onValueChangeFinished = { DubSettings.changeOriginalVolume(original) },
                 valueRange = 0f..1f,
                 steps = 19,
             )
@@ -116,7 +116,7 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
             Slider(
                 value = rate,
                 onValueChange = { rate = it },
-                onValueChangeFinished = { DubSettings.setVoiceRate(rate) },
+                onValueChangeFinished = { DubSettings.changeVoiceRate(rate) },
                 valueRange = 0.7f..1.6f,
                 steps = 8,
             )

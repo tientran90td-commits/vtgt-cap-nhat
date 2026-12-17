@@ -60,17 +60,17 @@ object DubSettings {
         voiceRate = prefs?.getFloat(KEY_VOICE_RATE, 1f) ?: 1f
     }
 
-    fun setEnabled(on: Boolean) {
+    fun switchOn(on: Boolean) {
         enabled = on
         prefs?.edit()?.putBoolean(KEY_ENABLED, on)?.apply()
     }
 
-    fun setOriginalVolume(value: Float) {
+    fun changeOriginalVolume(value: Float) {
         originalVolume = value.coerceIn(0f, 1f)
         prefs?.edit()?.putFloat(KEY_ORIGINAL, originalVolume)?.apply()
     }
 
-    fun setVoiceRate(value: Float) {
+    fun changeVoiceRate(value: Float) {
         voiceRate = value.coerceIn(0.7f, 1.6f)
         prefs?.edit()?.putFloat(KEY_VOICE_RATE, voiceRate)?.apply()
     }
