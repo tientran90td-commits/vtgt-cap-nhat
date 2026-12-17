@@ -14,6 +14,10 @@ class YTXTubeApplication : Application(), ImageLoaderFactory {
     companion object {
         lateinit var appContext: Context
             private set
+
+        /** Shared PO token generator (also used to unlock caption downloads for the voice-over). */
+        var poTokens: PoTokenGenerator? = null
+            private set
     }
 
     override fun onCreate() {
@@ -30,6 +34,7 @@ class YTXTubeApplication : Application(), ImageLoaderFactory {
 
 
         val poTokenGenerator = PoTokenGenerator()
+        poTokens = poTokenGenerator
         poTokenGenerator.initialize()
         YoutubeStreamExtractor.setPoTokenProvider(YtxPoTokenProvider(poTokenGenerator))
 
