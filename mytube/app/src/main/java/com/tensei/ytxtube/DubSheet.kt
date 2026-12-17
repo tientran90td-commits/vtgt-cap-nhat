@@ -94,6 +94,29 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
                 Switch(checked = DubSettings.enabled, onCheckedChange = { DubSettings.switchOn(it) })
             }
 
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    player.dub.voiceLabel?.let { I18n.t("dub_voice", "Giọng đọc") + ": " + it }
+                        ?: I18n.t("dub_voice_hint", "Bấm Nghe thử để kiểm tra giọng đọc tiếng Việt"),
+                    color = c.onSurfaceVariant,
+                    fontSize = 12.5.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    I18n.t("dub_test", "Nghe thử"),
+                    color = c.onSecondaryContainer,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(c.secondaryContainer)
+                        .clickable { player.dub.testVoice() }
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
+
             Spacer(Modifier.height(18.dp))
             SliderRow(
                 icon = { Icon(Icons.Rounded.VolumeDown, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp)) },

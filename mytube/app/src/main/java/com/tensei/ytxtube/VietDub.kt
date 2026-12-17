@@ -110,7 +110,6 @@ class VietDubber(
 
     private var tts: TextToSpeech? = null
     private var ttsReady: Boolean? = null
-    private var triedGoogleEngine = false
 
     private var videoId: String? = null
     private val cues = ArrayList<ParsedCue>()
@@ -172,7 +171,7 @@ class VietDubber(
             nextIndex++
             return
         }
-        if (speaking && pos - cue.startMs < 900) return // let the previous sentence finish a moment
+        if (speaking && pos - cue.startMs < 1_500) return // let the previous sentence finish
 
         val nextStart = synchronized(cues) { cues.getOrNull(nextIndex + 1)?.startMs } ?: (cue.endMs + 400)
         val slotMs = ((maxOf(cue.endMs, nextStart - 100) - pos) / speed).coerceAtLeast(400f)
@@ -213,7 +212,7 @@ class VietDubber(
 
             voiceJob.join()
             if (ttsReady != true) {
-                show(I18n.t("dub_no_voice", "Máy chưa có giọng đọc tiếng Việt – hãy tải trong cài đặt Chuyển văn bản thành giọng nói"), durationMs = 9_000)
+                show(noVoiceMessage(), durationMs = 9_000)
                 openVoiceInstaller()
                 resumeAfterPrep()
                 return@launch
@@ -514,44 +513,94 @@ class VietDubber(
 
     // ---------------------------------------------------------------- voice
 
+    /** Engine and voice in use, shown in the settings sheet. */
+    var voiceLabel by mutableStateOf<String?>(null)
+        private set
+    private var googleTtsInstalled = false
+
+    /**
+     * Find an engine that really has a Vietnamese voice. Many phones (Xiaomi, Oppo, …) ship a
+     * default engine that claims to accept any language and then reads Vietnamese text with a
+     * Chinese or English voice, which sounds like gibberish. So Google's engine is tried first,
+     * and an engine only counts when it lists an installed voice whose locale is Vietnamese.
+     */
     private suspend fun ensureTts() {
         if (ttsReady == true && tts != null) return
         runCatching { tts?.shutdown() }
         tts = null
-        triedGoogleEngine = false
-        val ok = initEngine(null)
-        if (!ok && !triedGoogleEngine) {
-            triedGoogleEngine = true
-            val google = "com.google.android.tts"
-            val hasGoogle = runCatching { tts?.engines?.any { it.name == google } }.getOrNull() == true
-            if (hasGoogle && tts?.defaultEngine != google) {
-                tts?.shutdown()
-                tts = null
-                initEngine(google)
-            }
+        voiceLabel = null
+
+        val probe = createEngine(null)
+        if (probe == null) {
+            ttsReady = false
+            return
         }
+        val engines = runCatching { probe.engines }.getOrNull().orEmpty()
+        googleTtsInstalled = engines.any { it.name == GOOGLE_TTS }
+        val default = runCatching { probe.defaultEngine }.getOrNull()
+        val order = (listOf(GOOGLE_TTS, default) + engines.map { it.name })
+            .filterNotNull()
+            .distinct()
+            .filter { name -> engines.any { it.name == name } }
+
+        var current: TextToSpeech? = probe
+        var currentName = default
+        for (name in order) {
+            val engine = (
+                if (name == currentName && current != null) {
+                    current
+                } else {
+                    runCatching { current?.shutdown() }
+                    current = null
+                    createEngine(name)?.also {
+                        current = it
+                        currentName = name
+                    }
+                }
+                ) ?: continue
+            val voice = vietnameseVoice(engine) ?: continue
+            configure(engine)
+            tts = engine
+            ttsReady = true
+            val label = engines.firstOrNull { it.name == name }?.label ?: name
+            voiceLabel = "$label · ${voice.name}"
+            Log.i(TAG, "Using TTS engine $name voice ${voice.name}")
+            return
+        }
+        runCatching { current?.shutdown() }
+        ttsReady = false
     }
 
-    private suspend fun initEngine(engine: String?): Boolean {
+    private suspend fun createEngine(engine: String?): TextToSpeech? {
+        var created: TextToSpeech? = null
         val result = withTimeoutOrNull(8_000) {
             suspendCancellableCoroutine { cont ->
                 val listener = TextToSpeech.OnInitListener { code -> if (cont.isActive) cont.resume(code) }
-                tts = if (engine == null) TextToSpeech(context, listener) else TextToSpeech(context, listener, engine)
+                created = if (engine == null) TextToSpeech(context, listener) else TextToSpeech(context, listener, engine)
             }
         }
-        val engineReady = result == TextToSpeech.SUCCESS
-        val t = tts
-        if (!engineReady || t == null) {
-            ttsReady = false
-            return false
+        if (result != TextToSpeech.SUCCESS) {
+            runCatching { created?.shutdown() }
+            return null
         }
+        return created
+    }
+
+    /** Select and return an installed Vietnamese voice, or null when the engine has none. */
+    private fun vietnameseVoice(t: TextToSpeech): Voice? {
         val vi = Locale.forLanguageTag("vi-VN")
-        val lang = t.setLanguage(vi)
-        if (lang == TextToSpeech.LANG_MISSING_DATA || lang == TextToSpeech.LANG_NOT_SUPPORTED) {
-            ttsReady = false
-            return false
-        }
-        pickVoice(t)
+        if (runCatching { t.isLanguageAvailable(vi) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED) < TextToSpeech.LANG_AVAILABLE) return null
+        val voices: Set<Voice> = runCatching { t.voices }.getOrNull().orEmpty()
+        val best = voices
+            .filter { it.locale.language == "vi" && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
+            .sortedWith(compareBy<Voice> { it.isNetworkConnectionRequired }.thenByDescending { it.quality })
+            .firstOrNull() ?: return null
+        runCatching { t.setLanguage(vi) }
+        if (runCatching { t.setVoice(best) }.getOrDefault(TextToSpeech.ERROR) != TextToSpeech.SUCCESS) return null
+        return best.takeIf { t.voice?.locale?.language == "vi" }
+    }
+
+    private fun configure(t: TextToSpeech) {
         t.setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -560,6 +609,7 @@ class VietDubber(
         )
         t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
+                if (utteranceId == SAMPLE_ID) return
                 scope.launch(Dispatchers.Main) { speaking = true; duck(true) }
             }
 
@@ -570,9 +620,34 @@ class VietDubber(
 
             override fun onStop(utteranceId: String?, interrupted: Boolean) = finished(utteranceId)
         })
-        ttsReady = true
-        return true
     }
+
+    /** "Nghe thử" in the settings sheet. */
+    fun testVoice() {
+        scope.launch(Dispatchers.Main) {
+            ensureTts()
+            val t = tts
+            if (ttsReady != true || t == null) {
+                show(noVoiceMessage(), durationMs = 9_000)
+                openVoiceInstaller()
+                return@launch
+            }
+            t.setSpeechRate(DubSettings.voiceRate)
+            t.speak(
+                I18n.t("dub_sample", "Xin chào, đây là giọng lồng tiếng Việt của TTube."),
+                TextToSpeech.QUEUE_FLUSH,
+                Bundle(),
+                SAMPLE_ID,
+            )
+        }
+    }
+
+    private fun noVoiceMessage(): String =
+        if (googleTtsInstalled) {
+            I18n.t("dub_no_voice_google", "Cần tải giọng Tiếng Việt cho \"Dịch vụ giọng nói của Google\" rồi bấm Thử lại")
+        } else {
+            I18n.t("dub_no_voice", "Máy chưa có giọng đọc tiếng Việt – hãy cài \"Dịch vụ giọng nói của Google\" rồi bấm Thử lại")
+        }
 
     private fun finished(utteranceId: String?) {
         scope.launch(Dispatchers.Main) {
@@ -583,23 +658,14 @@ class VietDubber(
         }
     }
 
-    /** Prefer an installed, good-quality Vietnamese voice so there is no network lag. */
-    private fun pickVoice(t: TextToSpeech) {
-        val voices: Set<Voice> = runCatching { t.voices }.getOrNull().orEmpty()
-        val best = voices
-            .filter { it.locale.language == "vi" && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
-            .sortedWith(compareBy<Voice> { it.isNetworkConnectionRequired }.thenByDescending { it.quality })
-            .firstOrNull()
-        if (best != null) runCatching { t.setVoice(best) }
-    }
-
     private fun speak(text: String, slotMs: Float, playbackSpeed: Float) {
         val t = tts ?: return
-        // Vietnamese is written one syllable per word; a TTS voice reads ~4.6 syllables/s at 1.0×.
+        // Vietnamese is written one syllable per word; a TTS voice reads ~4 syllables/s at 1.0×.
+        // Speed up only a little when a sentence is long: past ~1.4× the voice turns to chatter.
         val syllables = text.split(' ').count { it.any(Char::isLetterOrDigit) }.coerceAtLeast(1)
-        val naturalMs = syllables / 4.6f * 1000f
-        val fit = (naturalMs / slotMs).coerceIn(1f, 1.9f)
-        val rate = (fit * DubSettings.voiceRate * playbackSpeed.coerceIn(0.5f, 2f)).coerceIn(0.6f, 2.6f)
+        val naturalMs = syllables / 4.0f * 1000f
+        val fit = (naturalMs / slotMs).coerceIn(1f, 1.4f)
+        val rate = (fit * DubSettings.voiceRate * playbackSpeed.coerceIn(0.5f, 2f)).coerceIn(0.7f, 1.9f)
         t.setSpeechRate(rate)
         utteranceSeq++
         val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f) }
@@ -653,10 +719,17 @@ class VietDubber(
     }
 
     private fun openVoiceInstaller() {
-        runCatching {
-            context.startActivity(
-                Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+        val intents = buildList {
+            if (googleTtsInstalled) {
+                add(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).setPackage(GOOGLE_TTS))
+            } else {
+                add(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$GOOGLE_TTS")))
+                add(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=$GOOGLE_TTS")))
+            }
+            add(Intent("com.android.settings.TTS_SETTINGS"))
+        }
+        for (intent in intents) {
+            if (runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
         }
     }
 
@@ -694,6 +767,8 @@ class VietDubber(
     companion object {
         private const val TAG = "TTubeDub"
         private const val FIRST_BATCH = 25
+        private const val GOOGLE_TTS = "com.google.android.tts"
+        private const val SAMPLE_ID = "dub-sample"
         private const val ONLINE_CHARS = 1_800
         private const val MAX_SOURCES = 3
     }
