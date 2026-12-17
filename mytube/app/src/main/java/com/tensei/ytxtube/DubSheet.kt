@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.VolumeDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,6 +30,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +49,7 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
     val c = MaterialTheme.colorScheme
     var original by remember { mutableFloatStateOf(DubSettings.originalVolume) }
     var rate by remember { mutableFloatStateOf(DubSettings.voiceRate) }
+    var lead by remember { mutableIntStateOf(DubSettings.leadMs) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -137,6 +140,27 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
                 valueRange = 0f..1f,
                 steps = 19,
             )
+
+            Spacer(Modifier.height(8.dp))
+            SliderRow(
+                icon = { Icon(Icons.Rounded.Timer, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp)) },
+                title = I18n.t("dub_lead", "Căn thời gian giọng đọc"),
+                value = when {
+                    lead > 0 -> I18n.t("dub_earlier", "Sớm") + " " + String.format(java.util.Locale.US, "%.2f s", lead / 1000f)
+                    lead < 0 -> I18n.t("dub_later", "Muộn") + " " + String.format(java.util.Locale.US, "%.2f s", -lead / 1000f)
+                    else -> I18n.t("dub_on_time", "Đúng giờ")
+                },
+            )
+            Slider(
+                value = lead.toFloat(),
+                onValueChange = { lead = ((it / 250f).roundToInt() * 250) },
+                onValueChangeFinished = { DubSettings.changeLead(lead) },
+                valueRange = -2_000f..2_000f,
+                steps = 15,
+            )
+            player.dub.timing?.let {
+                Text(it, color = c.onSurfaceVariant, fontSize = 11.5.sp)
+            }
 
             Spacer(Modifier.height(8.dp))
             SliderRow(

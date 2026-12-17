@@ -169,7 +169,7 @@ object OfflineVoices {
                     tokens = tokens(voice.pack).path,
                     lexicon = lexicon.path,
                 ),
-                numThreads = 2,
+                numThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4),
             ),
             ruleFsts = normaliser.path,
             maxNumSentences = 1,
@@ -181,6 +181,11 @@ object OfflineVoices {
         return engine != null
     }
 
+    /** Synthesis time divided by audio length, averaged (lower is faster; < 1 is real time). */
+    @Volatile
+    var realTimeFactor = 0f
+        private set
+
     class Clip(val pcm: ShortArray, val sampleRate: Int) {
         val durationMs: Long get() = pcm.size * 1000L / sampleRate
     }
@@ -189,10 +194,13 @@ object OfflineVoices {
     @Synchronized
     fun synthesize(voice: Voice, text: String, speed: Float = 1f): Clip? {
         if (!load(voice)) return null
+        val started = android.os.SystemClock.elapsedRealtime()
         val audio = runCatching { engine?.generate(text, voice.speaker, speed) }
             .onFailure { Log.w(TAG, "generate failed", it) }
             .getOrNull() ?: return null
         if (audio.samples.isEmpty()) return null
+        val rtf = (android.os.SystemClock.elapsedRealtime() - started) / (audio.samples.size * 1000f / audio.sampleRate)
+        realTimeFactor = if (realTimeFactor == 0f) rtf else realTimeFactor * 0.8f + rtf * 0.2f
         val pcm = ShortArray(audio.samples.size) { i -> (audio.samples[i].coerceIn(-1f, 1f) * 32_767f).toInt().toShort() }
         return Clip(pcm, audio.sampleRate)
     }

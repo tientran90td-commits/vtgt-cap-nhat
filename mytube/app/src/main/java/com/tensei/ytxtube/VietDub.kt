@@ -44,6 +44,7 @@ object DubSettings {
     private const val KEY_ORIGINAL = "original_volume"
     private const val KEY_VOICE_RATE = "voice_rate"
     private const val KEY_VOICE = "voice"
+    private const val KEY_LEAD = "lead_ms"
     private var prefs: SharedPreferences? = null
 
     var enabled by mutableStateOf(true)
@@ -57,6 +58,10 @@ object DubSettings {
     var voiceId by mutableStateOf(OfflineVoices.SYSTEM)
         private set
 
+    /** Start each sentence this many ms early (negative: later), to line the voice up by ear. */
+    var leadMs by mutableStateOf(0)
+        private set
+
     /** Extra multiplier on top of the automatic speed fitting. */
     var voiceRate by mutableFloatStateOf(1f)
         private set
@@ -67,6 +72,7 @@ object DubSettings {
         originalVolume = prefs?.getFloat(KEY_ORIGINAL, 0.2f) ?: 0.2f
         voiceRate = prefs?.getFloat(KEY_VOICE_RATE, 1f) ?: 1f
         voiceId = prefs?.getString(KEY_VOICE, OfflineVoices.SYSTEM) ?: OfflineVoices.SYSTEM
+        leadMs = prefs?.getInt(KEY_LEAD, 0) ?: 0
     }
 
     fun switchOn(on: Boolean) {
@@ -77,6 +83,11 @@ object DubSettings {
     fun changeOriginalVolume(value: Float) {
         originalVolume = value.coerceIn(0f, 1f)
         prefs?.edit()?.putFloat(KEY_ORIGINAL, originalVolume)?.apply()
+    }
+
+    fun changeLead(ms: Int) {
+        leadMs = ms.coerceIn(-2_000, 2_000)
+        prefs?.edit()?.putInt(KEY_LEAD, leadMs)?.apply()
     }
 
     fun changeVoice(id: String) {
@@ -174,6 +185,7 @@ class VietDubber(
         val expected = if (player.isPlaying && lastPos >= 0) lastPos + ((now - lastTick) * speed).toLong() else lastPos
         if (lastPos < 0 || abs(pos - expected) > 1500) {
             // Seek, first tick, or a long stall: start again from the cue under the playhead.
+            if (lastPos >= 0) clearPending()
             stopVoice()
             nextIndex = synchronized(cues) { cues.indexOfFirst { it.endMs > pos }.let { if (it < 0) cues.size else it } }
         }
@@ -186,18 +198,20 @@ class VietDubber(
         }
         prefetch(pos)
 
+        // "at" is the video time the voice should be at now, shifted by the user's timing offset.
+        val at = pos + DubSettings.leadMs
         val cue = synchronized(cues) { cues.getOrNull(nextIndex) } ?: return
-        if (pos < cue.startMs - 60) return
-        if (pos > cue.endMs) {
+        if (at < cue.startMs - 60) return
+        if (at > cue.endMs) {
             // Missed entirely (e.g. while the voice was finishing the previous line).
             nextIndex++
             return
         }
-        if (speaking && pos - cue.startMs < 1_500) return // let the previous sentence finish
+        if (speaking && at - cue.startMs < 1_500) return // let the previous sentence finish
 
         val nextStart = synchronized(cues) { cues.getOrNull(nextIndex + 1)?.startMs } ?: (cue.endMs + 400)
-        val slotMs = ((maxOf(cue.endMs, nextStart - 100) - pos) / speed).coerceAtLeast(400f)
-        speak(cue, slotMs, speed)
+        val slotEnd = maxOf(cue.endMs, nextStart - 100)
+        speak(cue, slotEnd, speed)
         nextIndex++
     }
 
@@ -251,6 +265,18 @@ class VietDubber(
             }
             lastPos = -1
             active = true
+            offlineVoice?.let { voice ->
+                // Have the first sentences ready before the video starts, so they are on time.
+                show(I18n.t("dub_voice_warmup", "Đang chuẩn bị giọng đọc…"), sticky = true)
+                val start = controller()?.currentPosition ?: 0L
+                val first = synchronized(cues) { cues.filter { it.endMs > start }.take(2) }
+                first.forEach { cue -> pending.getOrPut(cue.startMs) { synthAsync(voice, cue) } }
+                withTimeoutOrNull(8_000) { first.forEach { cue -> pending[cue.startMs]?.await() } }
+                if (videoId != id) return@launch
+            }
+            spokenCount = 0
+            readyCount = 0
+            lagAverage = -1f
             show(I18n.t("dub_ready", "Đã bật lồng tiếng Việt") + ready.note)
             resumeAfterPrep()
 
@@ -599,7 +625,7 @@ class VietDubber(
     /** Synthesize the next few sentences ahead of time so each one starts on cue. */
     private fun prefetch(pos: Long) {
         val voice = offlineVoice ?: return
-        val upcoming = synchronized(cues) { (nextIndex until minOf(cues.size, nextIndex + 3)).map { cues[it] } }
+        val upcoming = synchronized(cues) { (nextIndex until minOf(cues.size, nextIndex + PREFETCH)).map { cues[it] } }
         for (cue in upcoming) if (cue.startMs !in pending) pending[cue.startMs] = synthAsync(voice, cue)
         val stale = pending.keys.filter { it < pos - 3_000 }
         for (key in stale) pending.remove(key)?.cancel()
@@ -610,25 +636,44 @@ class VietDubber(
         pending.clear()
     }
 
-    private fun speakOffline(voice: OfflineVoices.Voice, cue: ParsedCue, slotMs: Float, playbackSpeed: Float) {
+    private fun speakOffline(voice: OfflineVoices.Voice, cue: ParsedCue, slotEnd: Long, playbackSpeed: Float) {
         utteranceSeq++
         val seq = utteranceSeq
         speaking = true
         duck(true)
-        val job = pending.remove(cue.startMs) ?: synthAsync(voice, cue)
+        val prefetched = pending.remove(cue.startMs)
+        val job = prefetched ?: synthAsync(voice, cue)
         scope.launch(Dispatchers.Main) {
             val clip = runCatching { job.await() }.getOrNull()
             if (seq != utteranceSeq) return@launch
-            val pos = controller()?.currentPosition ?: 0L
-            if (clip == null || pos > cue.endMs + 1_500) {
+            val at = (controller()?.currentPosition ?: 0L) + DubSettings.leadMs
+            if (clip == null || at > cue.endMs + 1_500) {
                 finished("dub-$seq")
                 return@launch
             }
-            // Keep each sentence inside its slot; past ~1.35× it becomes hard to follow.
-            val late = (pos - cue.startMs).coerceAtLeast(0L) / playbackSpeed
-            val fit = (clip.durationMs / (slotMs - late).coerceAtLeast(400f)).coerceIn(1f, 1.35f)
+            val lag = (at - cue.startMs).coerceAtLeast(0L)
+            recordLag(lag, prefetched != null && prefetched.isCompleted)
+            // Keep each sentence inside what is left of its slot; past ~1.35× it is hard to follow.
+            val leftMs = ((slotEnd - at) / playbackSpeed).coerceAtLeast(400f)
+            val fit = (clip.durationMs / leftMs).coerceIn(1f, 1.35f)
             clips.play(clip, (fit * playbackSpeed).coerceIn(0.5f, 2.5f)) { finished("dub-$seq") }
         }
+    }
+
+    /** How late sentences start on average, for the settings sheet. */
+    var timing by mutableStateOf<String?>(null)
+        private set
+    private var lagAverage = -1f
+    private var readyCount = 0
+    private var spokenCount = 0
+
+    private fun recordLag(lagMs: Long, wasReady: Boolean) {
+        lagAverage = if (lagAverage < 0) lagMs.toFloat() else lagAverage * 0.8f + lagMs * 0.2f
+        spokenCount++
+        if (wasReady) readyCount++
+        timing = I18n.t("dub_lag", "Độ trễ giọng đọc") + ": " + String.format(Locale.US, "%.1f s", lagAverage / 1000f) +
+            " · " + I18n.t("dub_ready_ahead", "tạo sẵn") + " $readyCount/$spokenCount " + I18n.t("dub_sentences", "câu") +
+            " · " + I18n.t("dub_synth_speed", "tốc độ tạo") + " " + String.format(Locale.US, "%.2f×", OfflineVoices.realTimeFactor)
     }
 
     /**
@@ -783,11 +828,13 @@ class VietDubber(
         }
     }
 
-    private fun speak(cue: ParsedCue, slotMs: Float, playbackSpeed: Float) {
+    private fun speak(cue: ParsedCue, slotEnd: Long, playbackSpeed: Float) {
         offlineVoice?.let { voice ->
-            speakOffline(voice, cue, slotMs, playbackSpeed)
+            speakOffline(voice, cue, slotEnd, playbackSpeed)
             return
         }
+        val at = (controller()?.currentPosition ?: cue.startMs) + DubSettings.leadMs
+        val slotMs = ((slotEnd - at) / playbackSpeed).coerceAtLeast(400f)
         val text = cue.text
         val t = tts ?: return
         // Vietnamese is written one syllable per word; a TTS voice reads ~4 syllables/s at 1.0×.
@@ -908,6 +955,7 @@ class VietDubber(
     companion object {
         private const val TAG = "TTubeDub"
         private const val FIRST_BATCH = 25
+        private const val PREFETCH = 6
         private const val GOOGLE_TTS = "com.google.android.tts"
         private const val SAMPLE_ID = "dub-sample"
         private const val ONLINE_CHARS = 1_800
