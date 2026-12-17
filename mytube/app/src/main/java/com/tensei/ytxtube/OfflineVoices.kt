@@ -54,6 +54,8 @@ object OfflineVoices {
         val pack: Pack?,
         val speaker: Int,
         val folder: String? = null,
+        /** Catalogue key ([CatalogVoice.key]) for voices downloaded from the free voice list. */
+        val source: String? = null,
     )
 
     private val builtIn = listOf(
@@ -143,8 +145,9 @@ object OfflineVoices {
         for (dir in dirs) {
             val info = runCatching { org.json.JSONObject(File(dir, "voice.json").readText()) }.getOrNull() ?: continue
             val speakers = info.optJSONArray("speakers")
+            val source = info.optString("source").ifBlank { null }
             if (speakers == null || speakers.length() == 0) {
-                custom += Voice("custom:${dir.name}:0", info.optString("name", dir.name), info.optString("description"), null, 0, dir.name)
+                custom += Voice("custom:${dir.name}:0", info.optString("name", dir.name), info.optString("description"), null, 0, dir.name, source)
             } else {
                 for (i in 0 until speakers.length()) {
                     val sp = speakers.getJSONObject(i)
@@ -155,6 +158,7 @@ object OfflineVoices {
                         null,
                         sp.optInt("id"),
                         dir.name,
+                        source,
                     )
                 }
             }
@@ -183,13 +187,39 @@ object OfflineVoices {
         val modelPair = named.firstOrNull { it.second.endsWith(".onnx", true) }
             ?: error(I18n.t("dub_import_need_onnx", "Thiếu file model .onnx"))
         val config = org.json.JSONObject(resolver.openInputStream(jsonUri)!!.bufferedReader().use { it.readText() })
+        val display = modelPair.second.removeSuffix(".onnx")
+        val added = writePiper(config, display, I18n.t("dub_imported", "Giọng Piper đã thêm"), null) { model ->
+            resolver.openInputStream(modelPair.first)!!.use { input -> model.outputStream().use { input.copyTo(it, 1 shl 16) } }
+        }
+        installShared()
+        added
+    }
+
+    /**
+     * Turn a Piper model into a sherpa-onnx voice folder under [customRoot].
+     *
+     * Piper's own model files lack the metadata sherpa-onnx reads, and sherpa-onnx wants a
+     * tokens.txt. Both come from the JSON config: tokens from `phoneme_id_map`, and the
+     * metadata is appended to the model as extra ONNX `metadata_props` entries. Protobuf
+     * merges repeated fields that are appended to a message, so the model stays valid
+     * without re-encoding 60 MB. [copyModel] writes the raw model to the file it is given.
+     */
+    private suspend fun writePiper(
+        config: org.json.JSONObject,
+        display: String,
+        description: String,
+        source: String?,
+        copyModel: (File) -> Unit,
+    ): List<Voice> {
         val idMap = config.optJSONObject("phoneme_id_map")
             ?: error(I18n.t("dub_import_not_piper", "File .json không phải cấu hình Piper"))
         val sampleRate = config.optJSONObject("audio")?.optInt("sample_rate", 22050)?.let { if (it == 22500) 22050 else it } ?: 22050
         val espeakVoice = config.optJSONObject("espeak")?.optString("voice").orEmpty().ifBlank { "vi" }
         val speakers = config.optInt("num_speakers", 1).coerceAtLeast(1)
 
-        val folder = modelPair.second.removeSuffix(".onnx").replace(Regex("[^A-Za-z0-9._-]"), "_").take(60) +
+        val ascii = java.text.Normalizer.normalize(display, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").replace('đ', 'd').replace('Đ', 'D')
+        val folder = ascii.replace(Regex("[^A-Za-z0-9._-]+"), "_").trim('_').take(60) +
             "-" + System.currentTimeMillis().toString(36)
         val dir = File(customRoot, folder).apply { mkdirs() }
         try {
@@ -203,7 +233,7 @@ object OfflineVoices {
                 }
             }
             val model = File(dir, "model.onnx")
-            resolver.openInputStream(modelPair.first)!!.use { input -> model.outputStream().use { input.copyTo(it, 1 shl 16) } }
+            copyModel(model)
             appendMetadata(
                 model,
                 linkedMapOf(
@@ -218,10 +248,11 @@ object OfflineVoices {
                 ),
             )
 
-            val display = modelPair.second.removeSuffix(".onnx")
+            val accent = if (espeakVoice.contains("south")) I18n.t("dub_south", "giọng miền Nam") else espeakVoice
             val info = org.json.JSONObject()
                 .put("name", display)
-                .put("description", I18n.t("dub_imported", "Giọng Piper đã thêm") + " · " + espeakVoice)
+                .put("description", "$description · $accent")
+            if (source != null) info.put("source", source)
             val idNames = config.optJSONObject("speaker_id_map")
             if (speakers > 1) {
                 val list = org.json.JSONArray()
@@ -231,7 +262,7 @@ object OfflineVoices {
                 info.put("speakers", list)
             }
             File(dir, "voice.json").writeText(info.toString())
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             dir.deleteRecursively()
             throw e
         }
@@ -242,7 +273,98 @@ object OfflineVoices {
             loadCustom()
             installedVersion++
         }
-        custom.filter { it.id !in before }
+        return custom.filter { it.id !in before }
+    }
+
+    // ------------------------------------------------------------------ free voice list
+
+    /** A free community Piper voice that can be downloaded straight from the voice picker. */
+    data class CatalogVoice(
+        val key: String,
+        val name: String,
+        val description: String,
+        val modelUrl: String,
+        val configUrl: String,
+        val sizeMb: Int = 63,
+    )
+
+    /**
+     * NGHI-TTS (github.com/nghimestudio/nghitts, Apache-2.0, "free, allowed for commercial use")
+     * serves its Vietnamese Piper voices from a public API; the list is read live so new voices
+     * show up without an app update. Voices that imitate named singers/actors are left out.
+     */
+    private const val NGHI = "https://nghitts.app/api/"
+    private val nghiSkipped = setOf("Mỹ Tâm", "Mỹ Tâm Real", "Trấn Thành", "Ngọc Ngạn", "Việt Thảo")
+    private val nghiFirst = listOf("Ngọc Huyền (mới)", "Mai Phương", "Minh Quang", "Ban Mai", "Thanh Phương Viettel")
+
+    /** Female voices from huggingface.co/congchualong/piper-voices (Apache-2.0), pinned to a commit. */
+    private const val HF = "https://huggingface.co/congchualong/piper-voices/resolve/f792c6a4e0d8c628a109d7b0b54cc4c8ec1726d2/"
+    private val huggingFace = listOf(
+        "leyen" to "Lê Yến",
+        "hoaimy" to "Hoài My",
+        "huyenngoc" to "Huyền Ngọc",
+        "mailinh250626" to "Mai Linh",
+        "doanhdoanh" to "Doanh Doanh",
+        "dungdien" to "Dung Điền",
+    )
+
+    var catalog by mutableStateOf<List<CatalogVoice>?>(null)
+        private set
+    var catalogError by mutableStateOf<String?>(null)
+        private set
+    /** Key of the catalogue voice being downloaded right now (progress in [progress]). */
+    var fetchingKey by mutableStateOf<String?>(null)
+        private set
+
+    /** Keys of catalogue voices already on the phone. */
+    fun installedKeys(): Set<String> = voices.mapNotNull { it.source }.toSet()
+
+    suspend fun loadCatalog() = withContext(Dispatchers.IO) {
+        catalogError = null
+        val nghi = runCatching {
+            val body = getText(NGHI + "models")
+            val arr = org.json.JSONObject(body).getJSONArray("models")
+            (0 until arr.length()).map { arr.getString(it) }
+                .filter { it.isNotBlank() && it !in nghiSkipped }
+                .sortedBy { nghiFirst.indexOf(it).let { i -> if (i < 0) 100 else i } }
+                .map { n ->
+                    val url = NGHI + "model/" + android.net.Uri.encode(n)
+                    CatalogVoice("nghi:$n", n, "NGHI-TTS", "$url.onnx", "$url.onnx.json")
+                }
+        }.onFailure { Log.w(TAG, "NGHI-TTS list failed", it) }
+        val hf = huggingFace.map { (file, name) ->
+            CatalogVoice("hf:congchualong/$file", name, I18n.t("dub_female", "Nữ") + " · Hugging Face", "$HF$file.onnx", "$HF$file.onnx.json")
+        }
+        if (nghi.isFailure) {
+            catalogError = I18n.t("dub_catalog_failed", "Không tải được danh sách NGHI-TTS") + ": " + (nghi.exceptionOrNull()?.message ?: "")
+        }
+        catalog = nghi.getOrDefault(emptyList()) + hf
+    }
+
+    /** Download a catalogue voice and set it up like an imported one. */
+    suspend fun installCatalog(entry: CatalogVoice): List<Voice> = withContext(Dispatchers.IO) {
+        installLock.withLock {
+            voices.filter { it.source == entry.key }.takeIf { it.isNotEmpty() }?.let { return@withLock it }
+            fetchingKey = entry.key
+            progress = 0f
+            try {
+                downloadShared()
+                val config = org.json.JSONObject(getText(entry.configUrl))
+                writePiper(config, entry.name, entry.description, entry.key) { model ->
+                    download(entry.modelUrl, model, entry.sizeMb * 1_000_000L)
+                }
+            } finally {
+                fetchingKey = null
+            }
+        }
+    }
+
+    private fun getText(url: String): String {
+        val request = Request.Builder().url(url).header("User-Agent", Net.USER_AGENT).build()
+        return Net.client.newCall(request).execute().use { r ->
+            if (!r.isSuccessful) error("HTTP ${r.code}")
+            r.body?.string() ?: error("empty body")
+        }
     }
 
     fun isCustom(voice: Voice) = voice.folder != null

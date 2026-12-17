@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Speed
@@ -24,6 +27,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.VolumeDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
@@ -32,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -329,18 +334,125 @@ private fun VoicePicker(player: PlayerState) {
                 )
             }
         }
+
+        FreeVoiceList(player)
     }
     Spacer(Modifier.height(4.dp))
     Text(
         I18n.t(
             "dub_voice_credit",
-            "Giọng offline miễn phí: Piper/sherpa-onnx (Apache-2.0), dữ liệu VAIS-1000 (CC BY 4.0) và VIVOS (CC BY-NC-SA 4.0). " +
+            "Giọng offline miễn phí: Piper/sherpa-onnx (Apache-2.0), dữ liệu VAIS-1000 (CC BY 4.0) và VIVOS (CC BY-NC-SA 4.0); " +
+                "kho giọng cộng đồng NGHI-TTS (Apache-2.0) và congchualong/piper-voices (Apache-2.0). " +
                 "Tải một lần, sau đó đọc không cần mạng.",
         ),
         color = c.onSurfaceVariant,
         fontSize = 11.sp,
         lineHeight = 15.sp,
     )
+}
+
+/** Free community Piper voices (NGHI-TTS, Hugging Face) downloadable with one tap. */
+@Composable
+private fun FreeVoiceList(player: PlayerState) {
+    val c = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    @Suppress("UNUSED_VARIABLE") val refresh = OfflineVoices.installedVersion
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { open = !open }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.CloudDownload, null, tint = c.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(I18n.t("dub_free_voices", "Tải thêm giọng miễn phí"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.primary)
+            Text(
+                message ?: I18n.t("dub_free_voices_hint", "Ngọc Huyền, Mai Phương, Minh Quang, Lê Yến… · mã nguồn mở, khoảng 63 MB mỗi giọng"),
+                fontSize = 12.sp,
+                color = c.onSurfaceVariant,
+            )
+        }
+        Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = c.onSurfaceVariant)
+    }
+    if (!open) return
+    LaunchedEffect(Unit) { if (OfflineVoices.catalog == null) OfflineVoices.loadCatalog() }
+    val list = OfflineVoices.catalog
+    OfflineVoices.catalogError?.let {
+        Text(
+            it,
+            color = c.error,
+            fontSize = 12.sp,
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .clickable { scope.launch { OfflineVoices.loadCatalog() } },
+        )
+    }
+    if (list == null) {
+        Text(
+            I18n.t("dub_free_loading", "Đang lấy danh sách giọng…"),
+            color = c.onSurfaceVariant,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        return
+    }
+    val installed = OfflineVoices.installedKeys()
+    val busy = OfflineVoices.fetchingKey
+    list.forEach { entry ->
+        val have = entry.key in installed
+        val loading = busy == entry.key
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = busy == null) {
+                    message = I18n.t("dub_free_downloading", "Đang tải") + " " + entry.name + "…"
+                    scope.launch {
+                        runCatching { OfflineVoices.installCatalog(entry) }
+                            .onSuccess { added ->
+                                message = I18n.t("dub_import_done", "Đã thêm") + " " + entry.name
+                                added.firstOrNull()?.let {
+                                    DubSettings.changeVoice(it.id)
+                                    player.dub.onVoiceChanged()
+                                }
+                            }
+                            .onFailure {
+                                message = I18n.t("dub_import_failed", "Không thêm được giọng") + " " + entry.name + ": " +
+                                    (it.message ?: it.javaClass.simpleName)
+                            }
+                    }
+                }
+                .padding(start = 48.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(entry.name, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onSurface)
+                    Text(entry.description, fontSize = 11.5.sp, color = c.onSurfaceVariant)
+                }
+                Text(
+                    when {
+                        loading -> "${(OfflineVoices.progress * 100).roundToInt()}%"
+                        have -> I18n.t("dub_free_have", "Đã tải")
+                        else -> "${entry.sizeMb} MB"
+                    },
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (have) c.primary else c.onSurfaceVariant,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(c.surfaceContainerHighest)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            if (loading) {
+                Spacer(Modifier.height(6.dp))
+                LinearProgressIndicator(progress = { OfflineVoices.progress }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
 }
 
 @Composable
