@@ -32,6 +32,13 @@ jobs:
         with:
           validate-wrappers: false
 
+      - name: Fetch sherpa-onnx (offline Vietnamese voices)
+        run: |
+          mkdir -p app/libs
+          curl -fsSL --retry 3 -o app/libs/sherpa-onnx.aar \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar
+          echo "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  app/libs/sherpa-onnx.aar" | sha256sum -c -
+
       - name: Build release APK
         run: |
           chmod +x gradlew

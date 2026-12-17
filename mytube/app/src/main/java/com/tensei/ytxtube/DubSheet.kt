@@ -2,6 +2,8 @@ package com.tensei.ytxtube
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,6 +56,7 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
         ) {
@@ -116,6 +120,9 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                 )
             }
+
+            Spacer(Modifier.height(10.dp))
+            VoicePicker(player)
 
             Spacer(Modifier.height(18.dp))
             SliderRow(
@@ -202,5 +209,88 @@ fun DubStatusPill(text: String, modifier: Modifier = Modifier) {
         Icon(Icons.Rounded.RecordVoiceOver, null, tint = Color(0xFFFF5A5F), modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
         Text(text, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    }
+}
+
+/** Phone voice + the free offline voices (downloaded on first pick). */
+@Composable
+private fun VoicePicker(player: PlayerState) {
+    val c = MaterialTheme.colorScheme
+    @Suppress("UNUSED_VARIABLE") val refresh = OfflineVoices.installedVersion
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.surfaceContainerHigh.copy(alpha = 0.45f))
+            .padding(vertical = 4.dp),
+    ) {
+        VoiceRow(
+            name = I18n.t("dub_system_voice", "Giọng của máy"),
+            description = I18n.t("dub_system_voice_desc", "Google TTS · cần cài giọng Tiếng Việt"),
+            badge = null,
+            selected = DubSettings.voiceId == OfflineVoices.SYSTEM,
+        ) {
+            DubSettings.changeVoice(OfflineVoices.SYSTEM)
+            player.dub.onVoiceChanged()
+        }
+        OfflineVoices.voices.forEach { voice ->
+            val downloading = OfflineVoices.downloading == voice.pack
+            val badge = when {
+                downloading -> "${(OfflineVoices.progress * 100).roundToInt()}%"
+                OfflineVoices.isInstalled(voice.pack) -> I18n.t("dub_offline", "Offline")
+                else -> "${voice.pack.sizeMb} MB"
+            }
+            VoiceRow(
+                name = voice.name,
+                description = voice.description,
+                badge = badge,
+                selected = DubSettings.voiceId == voice.id,
+            ) {
+                DubSettings.changeVoice(voice.id)
+                player.dub.onVoiceChanged()
+            }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    Text(
+        I18n.t(
+            "dub_voice_credit",
+            "Giọng offline miễn phí: Piper/sherpa-onnx (Apache-2.0), dữ liệu VAIS-1000 (CC BY 4.0) và VIVOS (CC BY-NC-SA 4.0). " +
+                "Tải một lần, sau đó đọc không cần mạng.",
+        ),
+        color = c.onSurfaceVariant,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+    )
+}
+
+@Composable
+private fun VoiceRow(name: String, description: String, badge: String?, selected: Boolean, onClick: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Spacer(Modifier.width(4.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.onSurface)
+            Text(description, fontSize = 12.sp, color = c.onSurfaceVariant)
+        }
+        if (badge != null) {
+            Text(
+                badge,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = c.onSurfaceVariant,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(c.surfaceContainerHighest)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
     }
 }

@@ -22,7 +22,10 @@ import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -40,6 +43,7 @@ object DubSettings {
     private const val KEY_ENABLED = "enabled"
     private const val KEY_ORIGINAL = "original_volume"
     private const val KEY_VOICE_RATE = "voice_rate"
+    private const val KEY_VOICE = "voice"
     private var prefs: SharedPreferences? = null
 
     var enabled by mutableStateOf(true)
@@ -47,6 +51,10 @@ object DubSettings {
 
     /** Level the original soundtrack drops to while the Vietnamese voice is talking (0..1). */
     var originalVolume by mutableFloatStateOf(0.2f)
+        private set
+
+    /** [OfflineVoices.SYSTEM] for the phone's own TTS, otherwise an [OfflineVoices.Voice] id. */
+    var voiceId by mutableStateOf(OfflineVoices.SYSTEM)
         private set
 
     /** Extra multiplier on top of the automatic speed fitting. */
@@ -58,6 +66,7 @@ object DubSettings {
         enabled = prefs?.getBoolean(KEY_ENABLED, true) ?: true
         originalVolume = prefs?.getFloat(KEY_ORIGINAL, 0.2f) ?: 0.2f
         voiceRate = prefs?.getFloat(KEY_VOICE_RATE, 1f) ?: 1f
+        voiceId = prefs?.getString(KEY_VOICE, OfflineVoices.SYSTEM) ?: OfflineVoices.SYSTEM
     }
 
     fun switchOn(on: Boolean) {
@@ -68,6 +77,11 @@ object DubSettings {
     fun changeOriginalVolume(value: Float) {
         originalVolume = value.coerceIn(0f, 1f)
         prefs?.edit()?.putFloat(KEY_ORIGINAL, originalVolume)?.apply()
+    }
+
+    fun changeVoice(id: String) {
+        voiceId = id
+        prefs?.edit()?.putString(KEY_VOICE, id)?.apply()
     }
 
     fun changeVoiceRate(value: Float) {
@@ -110,6 +124,13 @@ class VietDubber(
 
     private var tts: TextToSpeech? = null
     private var ttsReady: Boolean? = null
+
+    /** Offline (sherpa-onnx) voice in use, or null for the phone's TTS. */
+    private var offlineVoice: OfflineVoices.Voice? = null
+    private var voiceError: String? = null
+    private val clips = ClipPlayer()
+    private val synth = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val pending = HashMap<Long, Deferred<OfflineVoices.Clip?>>()
 
     private var videoId: String? = null
     private val cues = ArrayList<ParsedCue>()
@@ -163,6 +184,7 @@ class VietDubber(
             if (speaking) stopVoice()
             return
         }
+        prefetch(pos)
 
         val cue = synchronized(cues) { cues.getOrNull(nextIndex) } ?: return
         if (pos < cue.startMs - 60) return
@@ -175,7 +197,7 @@ class VietDubber(
 
         val nextStart = synchronized(cues) { cues.getOrNull(nextIndex + 1)?.startMs } ?: (cue.endMs + 400)
         val slotMs = ((maxOf(cue.endMs, nextStart - 100) - pos) / speed).coerceAtLeast(400f)
-        speak(cue.text, slotMs, speed)
+        speak(cue, slotMs, speed)
         nextIndex++
     }
 
@@ -191,7 +213,7 @@ class VietDubber(
                 pausedForPrep = true
             }
 
-            val voiceJob = launch { ensureTts() }
+            val voiceJob = launch { ensureVoice() }
             val result = withContext(Dispatchers.IO) {
                 runCatching { loadVietnameseCues(id) }.getOrElse { Outcome.Failed(it.javaClass.simpleName) }
             }
@@ -212,8 +234,13 @@ class VietDubber(
 
             voiceJob.join()
             if (ttsReady != true) {
-                show(noVoiceMessage(), durationMs = 9_000)
-                openVoiceInstaller()
+                val offlineProblem = voiceError
+                if (offlineProblem != null) {
+                    show(offlineProblem, durationMs = 9_000)
+                } else {
+                    show(noVoiceMessage(), durationMs = 9_000)
+                    openVoiceInstaller()
+                }
                 resumeAfterPrep()
                 return@launch
             }
@@ -518,6 +545,92 @@ class VietDubber(
         private set
     private var googleTtsInstalled = false
 
+    /** Make the chosen voice ready: an offline voice (downloaded once) or the phone's TTS. */
+    private suspend fun ensureVoice() {
+        val wanted = OfflineVoices.find(DubSettings.voiceId)
+        if (wanted == null) {
+            offlineVoice = null
+            voiceError = null
+            ensureTts()
+            return
+        }
+        if (offlineVoice == wanted && ttsReady == true) return
+        voiceError = null
+        if (!OfflineVoices.isInstalled(wanted.pack)) {
+            withContext(Dispatchers.Main) {
+                show(
+                    I18n.t("dub_voice_download", "Đang tải giọng") + " ${wanted.name} (${wanted.pack.sizeMb} MB, " +
+                        I18n.t("dub_once", "chỉ lần đầu") + ")…",
+                    sticky = true,
+                )
+            }
+            if (!OfflineVoices.install(wanted.pack)) {
+                offlineVoice = null
+                ttsReady = false
+                voiceError = I18n.t("dub_voice_download_failed", "Không tải được giọng") + " ${wanted.name}, " +
+                    I18n.t("dub_check_network", "kiểm tra mạng rồi bấm Thử lại")
+                return
+            }
+        }
+        val loaded = withContext(synth) { OfflineVoices.load(wanted) }
+        offlineVoice = wanted.takeIf { loaded }
+        ttsReady = loaded
+        voiceLabel = "${wanted.name} · offline"
+        if (!loaded) voiceError = I18n.t("dub_voice_load_failed", "Không mở được giọng") + " ${wanted.name}"
+    }
+
+    /** Called by the sheet when the user picks another voice. */
+    fun onVoiceChanged() {
+        stopVoice()
+        clearPending()
+        offlineVoice = null
+        ttsReady = null
+        voiceLabel = null
+        if (DubSettings.voiceId != OfflineVoices.SYSTEM) runCatching { tts?.shutdown() }.also { tts = null }
+        scope.launch(Dispatchers.Main) {
+            ensureVoice()
+            testVoice()
+        }
+    }
+
+    private fun synthAsync(voice: OfflineVoices.Voice, cue: ParsedCue): Deferred<OfflineVoices.Clip?> =
+        scope.async(synth) { OfflineVoices.synthesize(voice, cue.text, DubSettings.voiceRate) }
+
+    /** Synthesize the next few sentences ahead of time so each one starts on cue. */
+    private fun prefetch(pos: Long) {
+        val voice = offlineVoice ?: return
+        val upcoming = synchronized(cues) { (nextIndex until minOf(cues.size, nextIndex + 3)).map { cues[it] } }
+        for (cue in upcoming) if (cue.startMs !in pending) pending[cue.startMs] = synthAsync(voice, cue)
+        val stale = pending.keys.filter { it < pos - 3_000 }
+        for (key in stale) pending.remove(key)?.cancel()
+    }
+
+    private fun clearPending() {
+        pending.values.forEach { it.cancel() }
+        pending.clear()
+    }
+
+    private fun speakOffline(voice: OfflineVoices.Voice, cue: ParsedCue, slotMs: Float, playbackSpeed: Float) {
+        utteranceSeq++
+        val seq = utteranceSeq
+        speaking = true
+        duck(true)
+        val job = pending.remove(cue.startMs) ?: synthAsync(voice, cue)
+        scope.launch(Dispatchers.Main) {
+            val clip = runCatching { job.await() }.getOrNull()
+            if (seq != utteranceSeq) return@launch
+            val pos = controller()?.currentPosition ?: 0L
+            if (clip == null || pos > cue.endMs + 1_500) {
+                finished("dub-$seq")
+                return@launch
+            }
+            // Keep each sentence inside its slot; past ~1.35× it becomes hard to follow.
+            val late = (pos - cue.startMs).coerceAtLeast(0L) / playbackSpeed
+            val fit = (clip.durationMs / (slotMs - late).coerceAtLeast(400f)).coerceIn(1f, 1.35f)
+            clips.play(clip, (fit * playbackSpeed).coerceIn(0.5f, 2.5f)) { finished("dub-$seq") }
+        }
+    }
+
     /**
      * Find an engine that really has a Vietnamese voice. Many phones (Xiaomi, Oppo, …) ship a
      * default engine that claims to accept any language and then reads Vietnamese text with a
@@ -625,6 +738,18 @@ class VietDubber(
     /** "Nghe thử" in the settings sheet. */
     fun testVoice() {
         scope.launch(Dispatchers.Main) {
+            val sample = I18n.t("dub_sample", "Xin chào, đây là giọng lồng tiếng Việt của TTube.")
+            if (OfflineVoices.find(DubSettings.voiceId) != null) {
+                ensureVoice()
+                val voice = offlineVoice
+                if (voice == null) {
+                    show(voiceError ?: I18n.t("dub_failed", "Không lồng tiếng được"), durationMs = 9_000)
+                    return@launch
+                }
+                val clip = withContext(synth) { OfflineVoices.synthesize(voice, sample, DubSettings.voiceRate) }
+                if (clip != null) clips.play(clip, 1f) {}
+                return@launch
+            }
             ensureTts()
             val t = tts
             if (ttsReady != true || t == null) {
@@ -658,7 +783,12 @@ class VietDubber(
         }
     }
 
-    private fun speak(text: String, slotMs: Float, playbackSpeed: Float) {
+    private fun speak(cue: ParsedCue, slotMs: Float, playbackSpeed: Float) {
+        offlineVoice?.let { voice ->
+            speakOffline(voice, cue, slotMs, playbackSpeed)
+            return
+        }
+        val text = cue.text
         val t = tts ?: return
         // Vietnamese is written one syllable per word; a TTS voice reads ~4 syllables/s at 1.0×.
         // Speed up only a little when a sentence is long: past ~1.4× the voice turns to chatter.
@@ -675,7 +805,11 @@ class VietDubber(
     }
 
     private fun stopVoice() {
-        if (speaking) runCatching { tts?.stop() }
+        if (speaking) {
+            utteranceSeq++
+            runCatching { tts?.stop() }
+            clips.stop()
+        }
         speaking = false
         duck(false)
     }
@@ -738,6 +872,8 @@ class VietDubber(
         prepareJob = null
         if (pausedForPrep) resumeAfterPrep()
         runCatching { tts?.stop() }
+        clips.stop()
+        clearPending()
         speaking = false
         active = false
         videoId = null
@@ -762,6 +898,11 @@ class VietDubber(
         runCatching { tts?.shutdown() }
         tts = null
         ttsReady = null
+        offlineVoice = null
+        Thread {
+            OfflineVoices.unload()
+            synth.close()
+        }.start()
     }
 
     companion object {

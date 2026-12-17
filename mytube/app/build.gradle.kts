@@ -16,6 +16,10 @@ android {
         val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull() ?: 0
         versionCode = 220000 + buildNumber
         versionName = "2.2.0.$buildNumber"
+
+        // ARM phones only: keeps the offline voice engine (sherpa-onnx) from adding
+        // x86 emulator libraries to the APK.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {
@@ -74,6 +78,8 @@ android {
             // are the usual cause of "problem parsing the package" on older Samsung
             // Android 7/8 firmware.
             useLegacyPackaging = true
+            // sherpa-onnx's JNI library only needs onnxruntime; its C/C++ API libraries are unused.
+            excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
         }
         resources {
             excludes += listOf(
@@ -143,6 +149,10 @@ dependencies {
     implementation("com.google.guava:guava:33.3.1-android")
     // On-device translation for the Vietnamese voice-over (fallback when YouTube translation is refused).
     implementation("com.google.mlkit:translate:17.0.3")
+    // Offline Vietnamese voices: sherpa-onnx (Apache-2.0). CI downloads the AAR from the
+    // project's GitHub release into app/libs (see .github/workflows/mytube.yml).
+    implementation(files("libs/sherpa-onnx.aar"))
+    implementation("org.apache.commons:commons-compress:1.27.1")
 
 
     testImplementation("junit:junit:4.13.2")

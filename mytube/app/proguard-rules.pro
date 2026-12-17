@@ -34,3 +34,11 @@
     public static *** d(...);
     public static *** i(...);
 }
+
+
+# sherpa-onnx: the native code reads these config classes' fields by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-dontwarn org.apache.commons.compress.**
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.brotli.dec.**
+-dontwarn org.tukaani.xz.**
