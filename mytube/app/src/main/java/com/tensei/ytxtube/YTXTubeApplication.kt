@@ -39,7 +39,8 @@ class YTXTubeApplication : Application(), ImageLoaderFactory {
         YoutubeStreamExtractor.setPoTokenProvider(YtxPoTokenProvider(poTokenGenerator))
 
 
-        YoutubeStreamExtractor.setFetchIosClient(true)
+        // NewPipeExtractor 0.27 dropped the ANDROID/IOS clients (their stream URLs started
+        // failing with HTTP 403) and reads streams from the visionOS client instead.
         HdrItags.install()
         ThemeSettings.init(this)
         HdrSupport.init(this)

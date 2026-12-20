@@ -220,6 +220,9 @@ object StreamRecovery {
 
     var failed by mutableStateOf<Pair<String, String>?>(null)
         internal set
+
+    /** Videos whose direct stream URLs YouTube keeps refusing; these play from HLS instead. */
+    internal val hlsOnly: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
 }
 
 
@@ -247,7 +250,18 @@ private class StreamRecoverer(
         val id = item.mediaId
         val position = player.currentPosition
         if (id == lastId && position < lastPositionMs + PROGRESS_MS) {
-            Log.w("YTXTube", "stream refused again for $id at ${position / 1000}s; giving up")
+            // Refused twice in a row: try the HLS manifest once before giving up.
+            val hls = StreamCache.get(id)?.hlsUrl
+            if (hls.isNullOrBlank() || !StreamRecovery.hlsOnly.add(id)) {
+                Log.w("YTXTube", "stream refused again for $id at ${position / 1000}s; giving up")
+                return
+            }
+            Log.i("YTXTube", "stream refused again for $id; switching to HLS at ${position / 1000}s")
+            lastPositionMs = position
+            StreamRecovery.failed = null
+            StreamRecovery.recovering = id
+            main.postDelayed({ if (StreamRecovery.recovering == id) StreamRecovery.recovering = null }, 4_000)
+            resume(item, position)
             return
         }
         lastId = id
@@ -514,6 +528,16 @@ private class YouTubeMediaSourceFactory(context: Context) : MediaSource.Factory 
         // HLS is a live fallback only. A VOD HLS manifest carries just YouTube's default audio
         // track, so using it for normal videos silently ignored both the picked language and the
         // picked quality. VOD goes through the generated DASH/progressive path below.
+        if (!hlsUrl.isNullOrBlank() && mediaItem.mediaId in StreamRecovery.hlsOnly) {
+            Log.i("YTXTube", "media source ${mediaItem.mediaId}: direct streams refused, playing HLS")
+            return HlsMediaSource.Factory(dataSourceFactory).createMediaSource(
+                MediaItem.Builder()
+                    .setUri(hlsUrl)
+                    .setMediaId(mediaItem.mediaId)
+                    .setMediaMetadata(mediaItem.mediaMetadata)
+                    .build(),
+            )
+        }
         if (isLive && !hlsUrl.isNullOrBlank()) {
             Log.i("YTXTube", "media source ${mediaItem.mediaId}: playing live HLS stream from $hlsUrl")
             return HlsMediaSource.Factory(dataSourceFactory).createMediaSource(

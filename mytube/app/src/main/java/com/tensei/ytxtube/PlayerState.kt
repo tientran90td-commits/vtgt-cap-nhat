@@ -1010,6 +1010,11 @@ class PlayerState(private val scope: CoroutineScope) {
             if (events.contains(Player.EVENT_TIMELINE_CHANGED) || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) rebuildQueue()
         }
 
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            // A recovered stream (fresh URLs or the HLS fallback) is playing again.
+            if (isPlaying) error = null
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) {
                 val p = controller ?: return
