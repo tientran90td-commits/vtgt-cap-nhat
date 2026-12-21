@@ -604,10 +604,21 @@ fun VideoContent(
                     Spacer(Modifier.width(6.dp))
 
 
-                    if (pip?.supported == true) {
+                    if (pip?.supported == true || PipSettings.floating) {
                         GlassButton(Icons.Rounded.PictureInPictureAlt, "Picture-in-picture", enabled, size = 32.dp, iconSize = 18.dp, backdrop = videoBackdrop) {
                             controlsVisible = false
-                            if (!pip.enter(state.videoAspect)) state.actionMessage = I18n.t("p_pip_off", "Picture-in-picture is turned off in Settings.")
+                            if (PipSettings.floating && !FloatingWindow.canShow(context)) {
+                                state.actionMessage = I18n.t(
+                                    "p_float_permission",
+                                    "Bật quyền \"Hiển thị trên ứng dụng khác\" cho TTube rồi bấm lại nút này.",
+                                )
+                                FloatingWindow.requestPermission(context)
+                            } else if (PipSettings.floating && FloatingWindow.show(context, state.videoAspect)) {
+                                // Go home so a game or another app can be opened under the window.
+                                activity?.moveTaskToBack(true)
+                            } else if (pip?.supported != true || !pip.enter(state.videoAspect)) {
+                                state.actionMessage = I18n.t("p_pip_off", "Picture-in-picture is turned off in Settings.")
+                            }
                         }
                         Spacer(Modifier.width(6.dp))
                     }

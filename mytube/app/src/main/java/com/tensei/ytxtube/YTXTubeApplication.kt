@@ -52,6 +52,8 @@ class YTXTubeApplication : Application(), ImageLoaderFactory {
         VideoGestureSettings.init(this)
         PlayerControlSettings.init(this)
         PipSettings.init(this)
+        PipSettings.initFloating()
+        FloatingWindow.refreshPermission(this)
         MiniPlayerSettings.init(this)
         ResumeStore.init(this)
         Account.init(this)

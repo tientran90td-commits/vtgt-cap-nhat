@@ -138,6 +138,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         player.addListener(StreamRecoverer(player, sources, resolver))
+        FloatingWindow.attach(player)
         resumeSaver = ResumeSaver(player).also(player::addListener)
         watchTime = WatchTimeReporter(player).also(player::addListener)
         session = MediaSession.Builder(this, player)
@@ -158,6 +159,7 @@ class PlaybackService : MediaSessionService() {
     private var watchTime: WatchTimeReporter? = null
 
     override fun onDestroy() {
+        FloatingWindow.attach(null)
         resumeSaver?.saveNow()
         watchTime?.finish()
         session?.run {

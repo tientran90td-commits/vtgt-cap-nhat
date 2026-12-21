@@ -152,8 +152,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Back in the app: the floating window hands the video back.
+        FloatingWindow.hide()
+    }
+
     override fun onResume() {
         super.onResume()
+        FloatingWindow.refreshPermission(this)
         setHighestRefreshRate()
     }
 
@@ -170,6 +177,10 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (!PipSettings.enabled) return
+        val fp = playerHolder
+        if (PipSettings.useFloating && shortsPlayerHolder?.isPlaying != true && fp != null && fp.isPlaying && !fp.isMusicMode) {
+            if (FloatingWindow.show(this, fp.videoAspect.takeIf { it > 0 } ?: (16f / 9f))) return
+        }
         val sp = shortsPlayerHolder
         if (sp != null && sp.isPlaying) {
             // Shorts should not enter PiP or play in background
@@ -399,10 +410,10 @@ fun YtxTubeApp() {
     val isVideoPlaying = player.isPlaying && !player.isMusicMode
     val isShortsPlaying = (tab == Tab.Shorts || shortsEntry != null) && mainActivity?.shortsPlayerHolder?.isPlaying == true
 
-    LaunchedEffect(isVideoPlaying, isShortsPlaying, player.videoAspect) {
+    LaunchedEffect(isVideoPlaying, isShortsPlaying, player.videoAspect, PipSettings.useFloating) {
         if (isShortsPlaying) {
             pip.updateAutoPip(true, 9f / 16f)
-        } else if (isVideoPlaying) {
+        } else if (isVideoPlaying && !PipSettings.useFloating) {
             pip.updateAutoPip(true, player.videoAspect.takeIf { it > 0 } ?: (16f / 9f))
         } else {
             pip.updateAutoPip(false)
@@ -508,7 +519,12 @@ fun YtxTubeApp() {
         tab == Tab.Home && openPlaylist == null && openChannel == null &&
         !openSearch && !signingIn && !showFullscreen && shortsEntry == null && !updateState.visible
     BackHandler(enabled = canHandleRootBack) {
-        if (isVideoPlaying && pip.supported) {
+        if (isVideoPlaying && PipSettings.useFloating &&
+            FloatingWindow.show(activity, player.videoAspect.takeIf { it > 0 } ?: (16f / 9f))
+        ) {
+            pip.updateAutoPip(false)
+            activity.moveTaskToBack(true)
+        } else if (isVideoPlaying && pip.supported) {
             val entered = pip.enter(player.videoAspect.takeIf { it > 0 } ?: (16f / 9f))
             if (!entered) {
                 pip.updateAutoPip(false)

@@ -1291,6 +1291,26 @@ private fun GeneralModificationContent(context: Context) {
 
         HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
 
+        val floatContext = androidx.compose.ui.platform.LocalContext.current
+        SettingsSwitchRow(
+            title = I18n.t("enable_floating_window", "Cửa sổ nổi TTube (thay cho PiP)"),
+            subtitle = if (PipSettings.floating && !FloatingWindow.allowed) {
+                I18n.t("floating_window_need_permission", "Cần quyền \"Hiển thị trên ứng dụng khác\": tắt rồi bật lại công tắc này để cấp quyền")
+            } else {
+                I18n.t(
+                    "floating_window_sub",
+                    "Kéo cửa sổ đi đâu cũng được, kể cả sát mép trên; chụm 2 ngón hoặc kéo góc để đổi kích thước. Chạm để hiện nút.",
+                )
+            },
+            checked = PipSettings.floating,
+            onCheckedChange = {
+                PipSettings.changeFloating(it)
+                if (it && !FloatingWindow.canShow(floatContext)) FloatingWindow.requestPermission(floatContext)
+            },
+        )
+
+        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
+
         SettingsSwitchRow(
             title = I18n.t("enable_liquid_mini_player", "Enable Liquid Mini Player"),
             subtitle = I18n.t("enable_liquid_mini_player_sub", "Use classic bottom bar miniplayer instead of floating draggable player"),

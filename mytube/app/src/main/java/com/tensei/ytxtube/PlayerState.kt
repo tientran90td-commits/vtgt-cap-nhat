@@ -143,6 +143,9 @@ class PlayerState(private val scope: CoroutineScope) {
     init {
 
         scope.launch {
+            snapshotFlow { FloatingWindow.showing }.collect { applyVideoTrack() }
+        }
+        scope.launch {
             snapshotFlow { StreamRecovery.recovering to StreamRecovery.failed }.collect { (_, failed) ->
                 syncFromPlayer()
                 if (failed != null && failed.first == current?.id) {
@@ -929,7 +932,8 @@ class PlayerState(private val scope: CoroutineScope) {
             // made the decoder re-init, which is the audible dip heard when reopening the
             // app during background playback.
             if (isMusicMode) return
-            val off = AudioOnly.enabled || wantBackground
+            // The floating window shows the video over other apps, so keep the track then.
+            val off = AudioOnly.enabled || (wantBackground && !FloatingWindow.showing)
             val player = controller ?: return
             if (player.trackSelectionParameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_VIDEO) == off) return
             Log.i(TAG, if (off) "video off (${if (AudioOnly.enabled) "audio only" else "background"})" else "video on")

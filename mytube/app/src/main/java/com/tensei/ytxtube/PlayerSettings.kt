@@ -40,6 +40,22 @@ object PipSettings {
         enabled = on
         prefs?.edit()?.putBoolean(KEY_ENABLED, on)?.apply()
     }
+
+    /** Use TTube's own resizable floating window ([FloatingWindow]) instead of system PiP. */
+    var floating by mutableStateOf(true)
+        private set
+
+    fun initFloating() {
+        floating = prefs?.getBoolean("app_floating_window", true) ?: true
+    }
+
+    fun changeFloating(on: Boolean) {
+        floating = on
+        prefs?.edit()?.putBoolean("app_floating_window", on)?.apply()
+    }
+
+    /** True when leaving the app should open the floating window rather than PiP. */
+    val useFloating: Boolean get() = enabled && floating && FloatingWindow.allowed
 }
 
 object MiniPlayerSettings {
