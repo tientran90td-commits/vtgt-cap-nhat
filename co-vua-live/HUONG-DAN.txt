@@ -512,3 +512,7 @@ LOGO TEN KENH (MOI)
    - Ban 65: KHONG KEU GOI TANG QUA. Moi loi game va MC ao doc (moi vong, cach choi, chao nguoi moi, nhac luat, AI tro chuyen)
      chi keu goi binh luan, tha tim, chia se, follow - bo het cau "tang qua" (ca cau ban tu sua trong muc Loi thoai).
      Loi CAM ON khi co nguoi tang qua van giu. Module: src\khong-xin-qua.js.
+   - Ban 66: MOI NHAN VAT CO TINH CACH + TEN RIENG. Doi nhan vat (vd Fenrys16 -> Noya) thi MC dung luon tinh cach
+     va ten cua nhan vat do (Fenrys16 la Setsuna, Noya la Noya), khong con tu xung nham ten. O "Tinh cach MC ao" luon
+     hien tinh cach cua nhan vat dang chon; sua o do chi doi nhan vat dang chon. Luu o data\mc-ao-nhan-vat.json.
+     Module: src\mc-ao\nhan-vat-rieng.js.

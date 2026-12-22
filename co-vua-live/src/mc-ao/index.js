@@ -25,6 +25,7 @@ const { KhaiCuoc } = require('./khai-cuoc');
 const { Hoc } = require('./hoc');
 const { asksRules, gameRules, quickAnswer } = require('./luat-game');
 const { noGiftAsk } = require('../khong-xin-qua');
+const { NhanVatRieng } = require('./nhan-vat-rieng');
 
 const DEFAULTS = {
   on: false,
@@ -164,6 +165,10 @@ class McAo {
     this.mood = null;
     this.lastSpokeAt = Date.now();
     if (this.s.persona === OLD_PERSONA) this.s.persona = DEFAULT_PERSONA; // nâng tính cách cũ lên bản "người thật"
+    // Tính cách + tên riêng từng nhân vật (nhan-vat-rieng.js)
+    this.rieng = new NhanVatRieng(path.join(dataDir, 'mc-ao-nhan-vat.json'), this.log);
+    if (this.rieng.has(this.s.model)) this.loadChar(this.s.model);
+    else this.rieng.set(this.s.model, { persona: this.s.persona, mcName: this.s.mcName });
     this.applyOn();
   }
 
@@ -174,6 +179,13 @@ class McAo {
     } catch (e) {
       this.log('MC ảo: không lưu được cài đặt: ' + e.message);
     }
+  }
+
+  /** Dùng tính cách + tên riêng của nhân vật; chưa có thì tính cách mặc định, tên = tên nhân vật. */
+  loadChar(model) {
+    const r = this.rieng.get(model);
+    this.s.persona = (r && r.persona) || DEFAULT_PERSONA;
+    this.s.mcName = (r && r.mcName) || '';
   }
 
   applyOn() {
@@ -188,7 +200,13 @@ class McAo {
     if (['nguc', 'nua', 'toan'].includes(p.frame)) this.s.frame = p.frame;
     if (['tu-dong', 'nu', 'tat'].includes(p.laughDefault)) this.s.laughDefault = p.laughDefault;
     if (typeof p.model === 'string' && p.model.length < 80) {
-      this.s.model = p.model;
+      if (p.model !== this.s.model) {
+        this.rieng.set(this.s.model, { persona: this.s.persona, mcName: this.s.mcName }); // cất tính cách nhân vật cũ
+        this.s.model = p.model;
+        this.loadChar(p.model); // lấy tính cách + tên của nhân vật mới
+        this.said = [];
+        this.recent = [];
+      }
       this.s.modelPicked = true;
     }
     const okVoice = (v) => typeof v === 'string' && (VOICES[v] || /^vn:.{1,60}$/.test(v));
@@ -196,6 +214,7 @@ class McAo {
     if (okVoice(p.voiceRef)) this.s.voiceRef = p.voiceRef;
     if (typeof p.persona === 'string') this.s.persona = p.persona.trim().slice(0, 1500) || DEFAULT_PERSONA;
     if (typeof p.mcName === 'string') this.s.mcName = p.mcName.trim().slice(0, 30);
+    if (typeof p.persona === 'string' || typeof p.mcName === 'string') this.rieng.set(this.s.model, { persona: this.s.persona, mcName: this.s.mcName });
     if (typeof p.aiModel === 'string' && /^[\w.:\/\-]{3,80}$/.test(p.aiModel.trim())) this.s.aiModel = p.aiModel.trim();
     if (typeof p.aiUrl === 'string') {
       const u = p.aiUrl.trim();
@@ -646,6 +665,7 @@ class McAo {
       chatGapPlayingSec: this.s.chatGapPlayingSec,
       commentGapSec: this.s.commentGapSec,
       persona: this.s.persona,
+      personaFor: this.s.model,
       mcName: this.s.mcName,
       mcNameShown: this.mcName(),
       idleTalk: this.s.idleTalk,

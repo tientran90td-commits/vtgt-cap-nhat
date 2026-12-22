@@ -12,6 +12,8 @@ let cur = null;
 const set = (patch) => net.command('mcAo', { act: 'set', patch });
 const idle = (el) => document.activeElement !== el;
 
+let lastPersonaFor = null; // nhân vật đang hiện tính cách trong ô
+
 function fillSelect(sel, entries, value) {
   const key = JSON.stringify(entries);
   if (sel.dataset.k !== key) {
@@ -67,6 +69,13 @@ function render(s) {
   if (idle($('mcChatGap'))) $('mcChatGap').value = v.chatGapSec;
   if (idle($('mcChatGapPlaying'))) $('mcChatGapPlaying').value = v.chatGapPlayingSec;
   if (idle($('mcCommentGap'))) $('mcCommentGap').value = v.commentGapSec;
+  if (v.personaFor !== lastPersonaFor) {
+    // đổi nhân vật: hiện tính cách riêng của nhân vật mới
+    lastPersonaFor = v.personaFor;
+    delete $('mcPersona').dataset.dirty;
+    $('mcPersona').value = v.persona || '';
+  }
+  $('mcPersonaWho').textContent = v.mcNameShown || 'nhân vật đang chọn';
   if (idle($('mcPersona')) && !$('mcPersona').dataset.dirty) $('mcPersona').value = v.persona || '';
   if (idle($('mcAiModel')) && !$('mcPersona').dataset.dirty) $('mcAiModel').value = v.aiModel || '';
   if (idle($('mcAiUrl')) && !$('mcPersona').dataset.dirty) $('mcAiUrl').value = v.aiUrl || '';
