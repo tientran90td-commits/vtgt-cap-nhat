@@ -31,7 +31,7 @@ body.nobg, body.nobg #stage { background: transparent; }
 
 /* ---------- DỌC 9:16 : 40rem x 71.1rem ---------- */
 #stage[data-layout="portrait"] {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr); /* minmax(0,…): tên người chơi dài không được nới rộng cột (lỗi lệch khung) */
   grid-template-rows: auto auto auto minmax(0, 1fr);
   grid-template-areas: "top" "players" "board" "scene";
 }
@@ -47,6 +47,10 @@ body.nobg, body.nobg #stage { background: transparent; }
 #stage[data-layout="landscape"] #boardBox { width: 40rem; height: 40rem; }
 #stage[data-layout="landscape"] #boardWrap { padding: 0; }
 
+/* CHỐNG LỆCH KHUNG: không phần nào được rộng hơn khung (tên dài, chữ dài -> tự cắt "..." / xuống dòng) */
+#stage > * { min-width: 0; max-width: 100%; }
+#players .info { flex: 1; min-width: 0; overflow: hidden; }
+#hint, #title { overflow-wrap: anywhere; }
 #top { grid-area: top; padding: 0.55rem 1rem 0.2rem; text-align: center; }
 #title { font-size: 1.55rem; font-weight: 900; letter-spacing: 0.06em; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
 #title #hostName { font-size: 0.9rem; font-weight: 700; color: #9fb0d6; letter-spacing: 0; margin-left: 0.4rem; }

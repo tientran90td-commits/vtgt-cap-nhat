@@ -516,3 +516,5 @@ LOGO TEN KENH (MOI)
      va ten cua nhan vat do (Fenrys16 la Setsuna, Noya la Noya), khong con tu xung nham ten. O "Tinh cach MC ao" luon
      hien tinh cach cua nhan vat dang chon; sua o do chi doi nhan vat dang chon. Luu o data\mc-ao-nhan-vat.json.
      Module: src\mc-ao\nhan-vat-rieng.js.
+   - Ban 67: SUA LOI LECH KHUNG MAN HINH LIVE: nguoi choi co TEN DAI lam ca man hinh bi noi rong, ban co bi day lech
+     sang phai va mat 1 goc. Gio khung luon giu dung kich thuoc, ten dai tu cat "...", chu dai tu xuong dong.
