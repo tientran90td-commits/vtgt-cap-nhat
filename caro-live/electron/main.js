@@ -4,6 +4,11 @@
  * Màn hình LIVE ưu tiên mở bằng Microsoft Edge (có giọng đọc tiếng Việt tự nhiên HoaiMy/NamMinh mà Electron không có).
  */
 const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron');
+
+// CHỐNG ĐỨNG HÌNH KHI MỞ GAME TOÀN MÀN HÌNH: Windows báo cửa sổ bị che -> trình duyệt ngừng vẽ -> OBS/TikTok Studio
+// ghi được hình đứng yên. Tắt việc "ngừng vẽ khi bị che / chạy nền" cho mọi cửa sổ của app.
+for (const sw of ['disable-renderer-backgrounding', 'disable-background-timer-throttling', 'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(sw);
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
@@ -78,7 +83,7 @@ function openInApp(url, title, size) {
   const edge = findEdge();
   if (edge) {
     const prof = path.join(ROOT, 'data', 'edge-profile');
-    const p = cp.spawn(edge, ['--app=' + url, '--autoplay-policy=no-user-gesture-required', '--user-data-dir=' + prof, '--no-first-run', '--disable-pinch', '--window-size=' + size.join(',')], { detached: true, stdio: 'ignore' });
+    const p = cp.spawn(edge, ['--app=' + url, '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--autoplay-policy=no-user-gesture-required', '--user-data-dir=' + prof, '--no-first-run', '--disable-pinch', '--window-size=' + size.join(',')], { detached: true, stdio: 'ignore' });
     p.on('error', () => openElectron(url, title, size));
     p.unref();
     return 'edge';
@@ -88,7 +93,7 @@ function openInApp(url, title, size) {
 }
 
 function openElectron(url, title, size) {
-  const w = new BrowserWindow({ width: size[0], height: size[1], title, autoHideMenuBar: true, webPreferences: { autoplayPolicy: 'no-user-gesture-required' } });
+  const w = new BrowserWindow({ width: size[0], height: size[1], title, autoHideMenuBar: true, webPreferences: { autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false } });
   w.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}); // chặn phóng to chụm ngón (lệch khung)
   w.webContents.on('zoom-changed', () => w.webContents.setZoomFactor(1));
   w.loadURL(url);
