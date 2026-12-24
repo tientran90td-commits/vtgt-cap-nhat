@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('kho', {
   start: call('start'),
   stop: call('stop'),
   openView: call('openView'),
+  copyViewLink: call('copyViewLink'),
   openPanel: call('openPanel'),
   openFolder: call('openFolder'),
   importOld: call('importOld'),

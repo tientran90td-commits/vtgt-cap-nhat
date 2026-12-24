@@ -75,6 +75,18 @@ function openGame(id) {
       if (r && !r.ok && r.error) msg(r.error);
     };
     vs.appendChild(b);
+    if (v.path) {
+      // nút chép link cho TikTok LIVE Studio (nguồn "Link")
+      const c = document.createElement('button');
+      c.textContent = '📋 Link cho TikTok Studio';
+      c.title = 'Chép link màn hình này để dán vào TikTok LIVE Studio: + Thêm nguồn → Link';
+      c.onclick = async () => {
+        const r = await kho.copyViewLink({ id, i });
+        if (!r || !r.ok) return msg((r && r.error) || 'Không chép được link.');
+        msg(`Đã chép link ${r.url}. Vào TikTok LIVE Studio → + Thêm nguồn → Link → dán link, đặt kích thước ${r.w} × ${r.h}.` + (r.running ? '' : ' Nhớ bấm "Bắt đầu" game trước khi LIVE.'));
+      };
+      vs.appendChild(c);
+    }
   });
   const fs = $('folders');
   fs.replaceChildren();

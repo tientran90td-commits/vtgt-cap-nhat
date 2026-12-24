@@ -6,7 +6,7 @@
  *  - Nút "Cập nhật app": tải mã app mới (thư mục app-moi), mở lại app.
  * Mọi đường dẫn dữ liệu nằm cạnh file exe (thư mục games/ và data/).
  */
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, session, desktopCapturer } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, session, desktopCapturer, clipboard } = require('electron');
 
 // CHỐNG ĐỨNG HÌNH KHI MỞ GAME TOÀN MÀN HÌNH: Windows báo cửa sổ bị che -> trình duyệt ngừng vẽ -> OBS/TikTok Studio
 // ghi được hình đứng yên. Tắt việc "ngừng vẽ khi bị che / chạy nền" cho mọi cửa sổ của app.
@@ -215,6 +215,18 @@ ipcMain.handle('openView', (_e, i) => {
   if (!v) return { ok: false };
   if (v.exe) return engine.openExe(v.exe);
   return { ok: true, by: openInEdge(origin(g) + v.path, `${g.name} - màn hình phát`, v.size || [540, 960]) };
+});
+// Chép link màn hình phát để dán vào TikTok LIVE Studio (+ Thêm nguồn → Link): game vẽ ngay trong Studio,
+// không cần mở cửa sổ Edge, không cần OBS, chơi game khác toàn màn hình cũng không đứng hình.
+ipcMain.handle('copyViewLink', (_e, a) => {
+  const i = a && a.i;
+  const g = games.list().find((x) => x.id === (a && a.id));
+  const v = g && (g.views || [])[i];
+  if (!g || !v || !v.path) return { ok: false, error: 'Màn hình này không có link.' };
+  const url = origin(g) + v.path;
+  clipboard.writeText(url);
+  const [w, h] = v.size && v.size[0] > v.size[1] ? [1920, 1080] : [1080, 1920];
+  return { ok: true, url, w, h, running: !!running() && running().id === g.id && engine.state === 'on' };
 });
 ipcMain.handle('openPanel', () => {
   const g = running();
