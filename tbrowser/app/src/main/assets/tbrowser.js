@@ -185,4 +185,64 @@
     for (var i = 0; i < a.length; i++) { if (a[i].__tbOrig !== undefined) a[i].nodeValue = a[i].__tbOrig; a[i].__tbDone = false; }
     window.__tbTrNodes = [];
   };
+
+  // ---- background play and picture-in-picture
+  // Pages (YouTube included) pause when they are told the page went hidden: when background
+  // play is on they are always told it is visible.
+  try {
+    if (window.TBPlayer && TBPlayer.background()) {
+      var vis = { get: function () { return 'visible'; }, configurable: true };
+      var hid = { get: function () { return false; }, configurable: true };
+      Object.defineProperty(document, 'visibilityState', vis);
+      Object.defineProperty(document, 'webkitVisibilityState', vis);
+      Object.defineProperty(document, 'hidden', hid);
+      Object.defineProperty(document, 'webkitHidden', hid);
+      var stop = function (e) { e.stopImmediatePropagation(); };
+      document.addEventListener('visibilitychange', stop, true);
+      document.addEventListener('webkitvisibilitychange', stop, true);
+    }
+  } catch (e) {}
+
+  // Tell the app when sound-playing media starts or stops (muted previews do not count).
+  function reportMedia(e) {
+    var v = e.target;
+    if (!window.TBPlayer || !v || !(v instanceof HTMLMediaElement)) return;
+    var playing = !v.paused && !v.ended && !v.muted && v.volume > 0;
+    try { TBPlayer.state(playing, v.videoWidth || 0, v.videoHeight || 0); } catch (x) {}
+  }
+  ['play', 'playing', 'pause', 'ended', 'loadedmetadata', 'volumechange', 'emptied'].forEach(function (t) {
+    document.addEventListener(t, reportMedia, true);
+  });
+
+  window.__tbMedia = function (cmd) {
+    var v = mainVideo() || document.querySelector('video,audio');
+    if (!v) return;
+    if (cmd === 'pause' || (cmd === 'toggle' && !v.paused)) v.pause();
+    else { var r = v.play(); if (r && r.catch) r.catch(function () {}); }
+  };
+
+  // Video-only page for the small window: everything but the video is hidden.
+  window.__tbVideoOnly = function (on) {
+    var root = document.documentElement, old = document.querySelector('video.__tbv');
+    if (old) old.classList.remove('__tbv');
+    if (!on) { root.classList.remove('__tbvo'); return; }
+    var v = mainVideo();
+    if (!v) return;
+    v.classList.add('__tbv');
+    if (!document.getElementById('__tbvocss')) {
+      var s = document.createElement('style');
+      s.id = '__tbvocss';
+      s.textContent =
+        'html.__tbvo,html.__tbvo body{background:#000!important;overflow:hidden!important}' +
+        'html.__tbvo body *{visibility:hidden!important}' +
+        'html.__tbvo *:has(video.__tbv){transform:none!important;filter:none!important;contain:none!important;' +
+        'will-change:auto!important;perspective:none!important;backdrop-filter:none!important}' +
+        'html.__tbvo video.__tbv{visibility:visible!important;position:fixed!important;left:0!important;top:0!important;' +
+        'right:auto!important;bottom:auto!important;width:100vw!important;height:100vh!important;max-width:none!important;' +
+        'max-height:none!important;margin:0!important;object-fit:contain!important;transform:none!important;' +
+        'z-index:2147483647!important;background:#000!important}';
+      (document.head || document.documentElement).appendChild(s);
+    }
+    root.classList.add('__tbvo');
+  };
 })();

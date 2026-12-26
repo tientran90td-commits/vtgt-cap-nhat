@@ -71,10 +71,39 @@ import java.util.Collections
 import java.util.Date
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import android.app.PendingIntent
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.util.Rational
+import androidx.lifecycle.Lifecycle
 
 class BrowserActivity : AppCompatActivity() {
 
     /** One browser tab. Fields read from WebView threads are volatile. */
+    /** Media state from assets/tbrowser.js, for background play and the small window. */
+    inner class PlayerBridge(private val tab: Tab) {
+        @JavascriptInterface
+        fun background(): Boolean = Prefs.bgPlay
+
+        @JavascriptInterface
+        fun state(playing: Boolean, width: Int, height: Int) {
+            main.post {
+                tab.playing = playing
+                if (width > 0 && height > 0) {
+                    tab.videoW = width
+                    tab.videoH = height
+                }
+                onMediaState(tab)
+            }
+        }
+    }
+
     /** Lets assets/youtube-ads.js know whether ads are blocked on this site. */
     inner class AdsBridge {
         @JavascriptInterface
@@ -93,6 +122,10 @@ class BrowserActivity : AppCompatActivity() {
         var translated = false
         var loading = false
         val blocked = AtomicInteger()
+        /** Media with sound is playing, and the size of the page's video (for the small window). */
+        var playing = false
+        var videoW = 0
+        var videoH = 0
         val media: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
     }
 
@@ -146,6 +179,8 @@ class BrowserActivity : AppCompatActivity() {
             assets.open("youtube-ads.js").bufferedReader().use { it.readText() }
         adBlockOn = Prefs.adBlock
         adBlockOff = Prefs.adBlockOff
+        MediaService.controller = { command -> main.post { mediaCommand(command) } }
+        ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(PIP_TOGGLE), ContextCompat.RECEIVER_NOT_EXPORTED)
         lastNight = isNight()
         dubber = Dubber(applicationContext) { showPill(it) }
         if (multiProfile) runCatching { ProfileStore.getInstance().deleteProfile(INCOGNITO) }
@@ -175,15 +210,137 @@ class BrowserActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         current?.web?.onResume()
+        (current?.web as? TabWebView)?.keepVisible = false
+        MediaService.hide(this)
     }
 
     override fun onPause() {
         super.onPause()
         saveSession()
         CookieManager.getInstance().flush()
+        val tab = current ?: return
+        if (Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode) {
+            (tab.web as? TabWebView)?.keepVisible = true
+            return
+        }
+        if (Prefs.bgPlay && tab.playing) {
+            // Leaving the app (or screen off) while something plays: keep the page "on screen".
+            (tab.web as? TabWebView)?.keepVisible = true
+            MediaService.show(this, tab.title, tab.host.orEmpty(), true)
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Android 12+ enters the small window by itself (setAutoEnterEnabled).
+        val tab = current ?: return
+        if (Build.VERSION.SDK_INT in 26..30 && Prefs.autoPip && tab.playing && tab.videoW > 0) enterPip()
+    }
+
+    // ------------------------------------------------------------------ background play & small window
+
+    private val pipReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = mediaCommand("toggle")
+    }
+
+    private fun mediaCommand(command: String) {
+        val tab = current ?: return
+        when (command) {
+            "play", "pause", "toggle" -> tab.web.evaluateJavascript("window.__tbMedia&&window.__tbMedia('$command')", null)
+            "close" -> {
+                tab.web.evaluateJavascript("window.__tbMedia&&window.__tbMedia('pause')", null)
+                MediaService.hide(this)
+            }
+        }
+    }
+
+    private fun onMediaState(tab: Tab) {
+        if (tab !== current) return
+        updatePip()
+        if (MediaService.running) MediaService.show(this, tab.title, tab.host.orEmpty(), tab.playing)
+    }
+
+    private val hasPip by lazy {
+        Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+    }
+
+    private fun pipParams(): PictureInPictureParams? {
+        if (!hasPip || Build.VERSION.SDK_INT < 26) return null
+        val tab = current ?: return null
+        val builder = PictureInPictureParams.Builder()
+        if (tab.videoW > 0 && tab.videoH > 0) {
+            val ratio = (tab.videoW.toFloat() / tab.videoH).coerceIn(0.42f, 2.38f)
+            builder.setAspectRatio(Rational((ratio * 1000).toInt(), 1000))
+        }
+        val label = if (tab.playing) "Tạm dừng" else "Phát"
+        val toggle = PendingIntent.getBroadcast(
+            this, 0, Intent(PIP_TOGGLE).setPackage(packageName),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        builder.setActions(listOf(RemoteAction(
+            Icon.createWithResource(this, if (tab.playing) R.drawable.ic_pause else R.drawable.ic_play), label, label, toggle,
+        )))
+        if (Build.VERSION.SDK_INT >= 31) {
+            builder.setAutoEnterEnabled(Prefs.autoPip && tab.playing && tab.videoW > 0)
+            builder.setSeamlessResizeEnabled(true)
+        }
+        return builder.build()
+    }
+
+    private fun updatePip() {
+        if (Build.VERSION.SDK_INT >= 26 && hasPip) runCatching { pipParams()?.let { setPictureInPictureParams(it) } }
+    }
+
+    /** Show the page's video in Android's small window (pinch it to make it bigger or smaller). */
+    private fun enterPip() {
+        if (Build.VERSION.SDK_INT < 26 || !hasPip) {
+            Downloads.toast(this, "Máy không hỗ trợ cửa sổ nhỏ")
+            return
+        }
+        val tab = current ?: return
+        if (tab.videoW <= 0) {
+            Downloads.toast(this, "Trang này chưa có video đang phát")
+            return
+        }
+        runCatching { enterPictureInPictureMode(pipParams()!!) }
+    }
+
+    private val hiddenForPip = mutableListOf<View>()
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        val tab = current ?: return
+        val column = webContainer.parent as? ViewGroup
+        if (isInPictureInPictureMode) {
+            (tab.web as? TabWebView)?.keepVisible = true
+            hiddenForPip.clear()
+            if (column != null) for (i in 0 until column.childCount) {
+                val child = column.getChildAt(i)
+                if (child !== webContainer && child.isVisible) {
+                    child.isVisible = false
+                    hiddenForPip += child
+                }
+            }
+            listOf(mediaFab, dubPill).forEach { if (it.isVisible) { it.isVisible = false; hiddenForPip += it } }
+            root.setPadding(0, 0, 0, 0)
+            if (customView == null) tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(true)", null)
+        } else {
+            hiddenForPip.forEach { it.isVisible = true }
+            hiddenForPip.clear()
+            ViewCompat.requestApplyInsets(root)
+            tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(false)", null)
+            if (lifecycle.currentState == Lifecycle.State.CREATED) {
+                // The small window was closed with its X: stop the video.
+                tab.web.evaluateJavascript("window.__tbMedia&&window.__tbMedia('pause')", null)
+                (tab.web as? TabWebView)?.keepVisible = false
+            }
+        }
     }
 
     override fun onDestroy() {
+        MediaService.controller = null
+        MediaService.hide(this)
+        runCatching { unregisterReceiver(pipReceiver) }
         dubber.release()
         tabs.forEach { runCatching { it.web.destroy() } }
         tabs.clear()
@@ -436,6 +593,7 @@ class BrowserActivity : AppCompatActivity() {
             tab.web.loadUrl(it)
         }
         dubber.switchTo(tab.web)
+        updatePip()
         progress.hide()
         updateChrome()
     }
@@ -511,7 +669,7 @@ class BrowserActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     private fun createWebView(tab: Tab): WebView {
         val themed = ContextThemeWrapper(this, if (isNight()) R.style.Web_Dark else R.style.Web_Light)
-        val web = WebView(themed)
+        val web = TabWebView(themed)
         if (tab.incognito && multiProfile) {
             runCatching {
                 ProfileStore.getInstance().getOrCreateProfile(INCOGNITO)
@@ -544,6 +702,7 @@ class BrowserActivity : AppCompatActivity() {
         web.addJavascriptInterface(TranslateBridge(web), "TBTranslate")
         web.addJavascriptInterface(MediaBridge(tab), "TBMedia")
         web.addJavascriptInterface(AdsBridge(), "TBAds")
+        web.addJavascriptInterface(PlayerBridge(tab), "TBPlayer")
         if (docStartScript) {
             runCatching { WebViewCompat.addDocumentStartJavaScript(web, pageScript, setOf("*")) }
         }
@@ -970,11 +1129,13 @@ class BrowserActivity : AppCompatActivity() {
             Triple(R.drawable.ic_download, "Tải xuống") { Downloads.openDownloads(this) },
             Triple(R.drawable.ic_translate, if (tab.translated) "Bản gốc" else "Dịch trang") { translatePage(tab) },
             Triple(R.drawable.ic_dub, "Lồng tiếng") { DubSheet(this, dubber).show() },
+            Triple(R.drawable.ic_pip, "Cửa sổ nhỏ") { enterPip() },
             Triple(R.drawable.ic_share, "Chia sẻ") { if (!isHome(tab.url)) share(tab.url) },
             Triple(R.drawable.ic_delete, "Xóa dữ liệu") { clearData() },
             Triple(R.drawable.ic_update, "Cập nhật") { Updates.check(this, manual = true) },
+            Triple(R.drawable.ic_close, "Thoát") { exitApp() },
         )
-        tiles.chunked(4).forEach { row ->
+        tiles.chunked(5).forEach { row ->
             box.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 row.forEach { (icon, label, action) ->
@@ -1011,6 +1172,13 @@ class BrowserActivity : AppCompatActivity() {
             Prefs.bypass = it
             applyProxy { tab.web.reload() }
         })
+        card.addView(switchRow(R.drawable.ic_headphones, "Phát dưới nền", "Thoát app hoặc tắt màn hình vẫn nghe tiếp", Prefs.bgPlay) {
+            Prefs.bgPlay = it
+        })
+        card.addView(switchRow(R.drawable.ic_pip, "Tự thu nhỏ video khi thoát app", "Chụm/kéo 2 ngón để phóng to, thu nhỏ cửa sổ", Prefs.autoPip) {
+            Prefs.autoPip = it
+            updatePip()
+        })
         card.addView(switchRow(R.drawable.ic_desktop, "Trang bản máy tính", null, tab.desktop) {
             tab.desktop = it
             applyDesktop(tab.web.settings, it)
@@ -1033,6 +1201,14 @@ class BrowserActivity : AppCompatActivity() {
 
         sheet.setContentView(android.widget.ScrollView(this).apply { addView(box) })
         expanded(sheet).show()
+    }
+
+    /** Close the browser completely (also stops background play). */
+    private fun exitApp() {
+        current?.web?.evaluateJavascript("window.__tbMedia&&window.__tbMedia('pause')", null)
+        MediaService.hide(this)
+        saveSession()
+        finishAndRemoveTask()
     }
 
     private fun menuTile(icon: Int, label: String, onClick: () -> Unit): View = LinearLayout(this).apply {
@@ -1200,6 +1376,7 @@ class BrowserActivity : AppCompatActivity() {
     companion object {
         const val HOME = "file:///android_asset/home.html"
         private const val INCOGNITO = "incognito"
+        private const val PIP_TOGGLE = "com.personal.tbrowser.PIP_TOGGLE"
         private const val DESKTOP_UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     }

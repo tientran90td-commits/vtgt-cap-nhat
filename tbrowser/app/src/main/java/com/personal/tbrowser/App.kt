@@ -40,6 +40,16 @@ object Prefs {
         get() = prefs.getBoolean("bypass", true)
         set(v) = prefs.edit().putBoolean("bypass", v).apply()
 
+    /** Keep pages playing when the app is in the background or the screen is off. */
+    var bgPlay: Boolean
+        get() = prefs.getBoolean("bg_play", true)
+        set(v) = prefs.edit().putBoolean("bg_play", v).apply()
+
+    /** Shrink a playing video into the picture-in-picture window when leaving the app. */
+    var autoPip: Boolean
+        get() = prefs.getBoolean("auto_pip", true)
+        set(v) = prefs.edit().putBoolean("auto_pip", v).apply()
+
     var adBlock: Boolean
         get() = prefs.getBoolean("adblock", true)
         set(v) = prefs.edit().putBoolean("adblock", v).apply()
