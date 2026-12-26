@@ -119,15 +119,47 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
     fun place(video: Rect?, whole: Boolean, buttons: Boolean) {
         this.video = video
         this.whole = whole
-        val show = buttons && (video != null || whole)
-        if (show != bar.isVisible) {
-            bar.isVisible = show
-            if (show) {
-                bar.alpha = 0f
-                bar.animate().alpha(0.94f).setDuration(180).start()
-            }
+        val allowed = buttons && (video != null || whole)
+        if (!allowed) {
+            wanted = false
+            root.removeCallbacks(sleep)
+            bar.animate().cancel()
+            bar.isVisible = false
+        } else if (!wanted) {
+            // A video just came on screen: show the buttons for a moment.
+            wanted = true
+            wake()
         }
         root.post { layout() }
+    }
+
+    /** The buttons may show (a video is on screen). */
+    private var wanted = false
+
+    private val sleep = Runnable {
+        bar.animate().cancel()
+        bar.animate().alpha(0f).setDuration(250).withEndAction { bar.isVisible = false }.start()
+    }
+
+    /** Show the buttons for a few seconds (the video was tapped); they hide again by themselves. */
+    fun wake() {
+        if (!wanted) return
+        root.removeCallbacks(sleep)
+        if (!bar.isVisible) {
+            bar.alpha = 0f
+            bar.isVisible = true
+            root.post { layout() }
+        }
+        bar.animate().cancel()
+        bar.animate().alpha(0.94f).setDuration(160).start()
+        root.postDelayed(sleep, 3_500)
+    }
+
+    /** Where the video is, in window coordinates (for taps). */
+    fun hit(x: Float, y: Float, origin: IntArray): Boolean {
+        if (whole) return true
+        val v = video ?: return false
+        return v.contains(x.toInt() - origin[0], y.toInt() - origin[1])
     }
 
     /** Top of the subtitle drawn in the picture (root content coordinates): the Vietnamese line goes just above it. */
@@ -159,9 +191,19 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
         if (bar.isVisible) {
             bar.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
             val margin = dp(8f)
-            // Full screen: top right, away from the player's own controls at the bottom.
-            val x = (area.right - bar.measuredWidth - margin).coerceIn(margin, maxOf(margin, w - bar.measuredWidth - margin))
-            val y = if (whole) margin + dp(16f) else (area.bottom - bar.measuredHeight - margin - dp(34f)).coerceIn(area.top + margin, h - bar.measuredHeight - margin)
+            val bw = bar.measuredWidth
+            val bh = bar.measuredHeight
+            val v = video
+            val right = if (whole || v == null) area.right else v.right
+            val x = (right - bw - margin).coerceIn(margin, maxOf(margin, w - bw - margin))
+            // Out of the picture's way: just under the video, else just above it; only when
+            // the video fills the screen, in its top right corner.
+            val y = when {
+                whole || v == null -> margin + dp(16f)
+                v.bottom + dp(6f) + bh <= h - margin -> v.bottom + dp(6f)
+                v.top - dp(6f) - bh >= margin -> v.top - dp(6f) - bh
+                else -> maxOf(v.top, 0) + margin
+            }
             bar.translationX = x.toFloat()
             bar.translationY = y.toFloat()
         }

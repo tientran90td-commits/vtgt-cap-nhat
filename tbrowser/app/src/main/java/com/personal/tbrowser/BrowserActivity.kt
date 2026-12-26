@@ -17,6 +17,7 @@ import android.util.Patterns
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -1203,6 +1204,30 @@ class BrowserActivity : AppCompatActivity() {
                 }
                 .show()
         }
+    }
+
+    private var touchX = 0f
+    private var touchY = 0f
+    private var touchAt = 0L
+
+    /** A tap on the video brings its buttons back for a moment. */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                touchX = ev.x
+                touchY = ev.y
+                touchAt = ev.eventTime
+            }
+            MotionEvent.ACTION_UP -> {
+                val slop = 24 * resources.displayMetrics.density
+                val tap = ev.eventTime - touchAt < 400 && kotlin.math.abs(ev.x - touchX) < slop && kotlin.math.abs(ev.y - touchY) < slop
+                if (tap && ::videoBar.isInitialized && !pseudoFull) {
+                    // The activity's touch coordinates are the window's.
+                    if (customView != null || videoBar.hit(ev.x, ev.y, rootOrigin())) videoBar.wake()
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun toggleFullscreen() {

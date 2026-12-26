@@ -384,7 +384,6 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
     private fun prepare(forKey: String, allowListen: Boolean) {
         preparing = true
         onState()
-        pauseVideo()
         show("Đang lấy lời thoại…", sticky = true)
         prepareJob = scope.launch {
             try {
@@ -456,6 +455,9 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
             return Speech(emptyList(), screen = true)
         }
         val vi = if (original.vietnamese) original.cues else {
+            // Only a whole subtitle file to translate holds the video up (with a percentage);
+            // touching the page's player otherwise can leave it stuck loading.
+            pauseVideo()
             translateAll(forKey, original.cues, 0f) ?: throw Problem("Không dịch được, kiểm tra mạng rồi bấm lại")
         }
         if (vi.isEmpty()) throw Problem("Không có lời thoại để dịch")
