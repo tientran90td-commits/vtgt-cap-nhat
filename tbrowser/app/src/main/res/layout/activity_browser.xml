@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bar_bg">
+
+    <LinearLayout
+        android:id="@+id/chrome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/topBar"
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:background="@color/bar_bg">
+
+            <LinearLayout
+                android:id="@+id/field"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:background="@drawable/field_bg"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="4dp">
+
+                <ImageView
+                    android:id="@+id/siteIcon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_search"
+                    android:tint="@color/bar_dim" />
+
+                <EditText
+                    android:id="@+id/address"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Tìm kiếm hoặc nhập địa chỉ"
+                    android:imeOptions="actionGo|flagNoExtractUi"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="6dp"
+                    android:selectAllOnFocus="true"
+                    android:singleLine="true"
+                    android:textColor="@color/bar_fg"
+                    android:textColorHint="@color/bar_dim"
+                    android:textCursorDrawable="@null"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/blockedBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="2dp"
+                    android:background="@drawable/badge_bg"
+                    android:drawableStart="@drawable/ic_shield"
+                    android:drawablePadding="3dp"
+                    android:drawableTint="@color/accent"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center_vertical"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="7dp"
+                    android:textColor="@color/accent"
+                    android:textSize="11.5sp"
+                    android:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/dubButton"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/ripple_round"
+                    android:contentDescription="Lồng tiếng Việt"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_dub"
+                    android:tint="@color/accent"
+                    android:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/reload"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/ripple_round"
+                    android:contentDescription="Tải lại"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_refresh"
+                    android:tint="@color/bar_fg" />
+            </LinearLayout>
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:visibility="invisible"
+                app:indicatorColor="@color/accent"
+                app:trackColor="@android:color/transparent"
+                app:trackCornerRadius="2dp"
+                app:trackThickness="2.5dp" />
+        </FrameLayout>
+
+        <View
+            android:id="@+id/topDivider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider" />
+
+        <FrameLayout
+            android:id="@+id/webContainer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/dubPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:layout_marginBottom="18dp"
+                android:alpha="0"
+                android:background="@drawable/pill_bg"
+                android:drawableStart="@drawable/ic_dub"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/accent"
+                android:elevation="6dp"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingTop="9dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="9dp"
+                android:textColor="@color/bar_bg"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+                android:id="@+id/mediaFab"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="16dp"
+                android:text="Tải video"
+                android:textColor="#FFFFFFFF"
+                android:visibility="gone"
+                app:backgroundTint="@color/accent"
+                app:icon="@drawable/ic_download"
+                app:iconTint="#FFFFFFFF" />
+        </FrameLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider" />
+
+        <LinearLayout
+            android:id="@+id/bottomBar"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@color/bar_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <ImageButton
+                android:id="@+id/back"
+                style="@style/BarButton"
+                android:contentDescription="Quay lại"
+                android:src="@drawable/ic_back" />
+
+            <ImageButton
+                android:id="@+id/forward"
+                style="@style/BarButton"
+                android:contentDescription="Tiến"
+                android:src="@drawable/ic_forward" />
+
+            <ImageButton
+                android:id="@+id/home"
+                style="@style/BarButton"
+                android:contentDescription="Trang chủ"
+                android:src="@drawable/ic_home" />
+
+            <FrameLayout
+                android:id="@+id/tabsButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/ripple_round"
+                android:contentDescription="Các tab">
+
+                <TextView
+                    android:id="@+id/tabsCount"
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/tabs_box"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="@color/bar_fg"
+                    android:textSize="11.5sp" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/menu"
+                style="@style/BarButton"
+                android:contentDescription="Menu"
+                android:src="@drawable/ic_more" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/fullscreen"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FF000000"
+        android:visibility="gone" />
+</FrameLayout>

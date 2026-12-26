@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bar_bg">#FFFFFFFF</color>
+    <color name="sheet_bg">#FFF7F7F9</color>
+    <color name="field_bg">#FFF1F1F4</color>
+    <color name="tile_bg">#FFFFFFFF</color>
+    <color name="bar_fg">#FF1F1F23</color>
+    <color name="bar_dim">#FF70737B</color>
+    <color name="divider">#14000000</color>
+    <color name="accent">#FFE53935</color>
+    <color name="accent_soft">#1FE53935</color>
+    <color name="pill_bg">#E6202124</color>
+</resources>

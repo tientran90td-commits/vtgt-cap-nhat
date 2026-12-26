@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TBrowser" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+        <item name="colorSurface">@color/sheet_bg</item>
+        <item name="android:windowBackground">@color/bar_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="bottomSheetDialogTheme">@style/Sheet</item>
+        <item name="materialAlertDialogTheme">@style/Dialog</item>
+        <item name="alertDialogTheme">@style/Dialog</item>
+    </style>
+
+    <style name="Sheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Sheet.Modal</item>
+        <item name="android:navigationBarColor">@color/sheet_bg</item>
+    </style>
+    <style name="Sheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/sheet_bg</item>
+        <item name="shapeAppearance">@style/Sheet.Shape</item>
+    </style>
+    <style name="Sheet.Shape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="shapeAppearanceOverlay">@style/Dialog.Shape</item>
+    </style>
+    <style name="Dialog.Shape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">26dp</item>
+    </style>
+
+    <!-- WebView contexts: decide the page's prefers-color-scheme and dark rendering. -->
+    <style name="Web.Light" parent="Theme.Material3.Light.NoActionBar" />
+    <style name="Web.Dark" parent="Theme.Material3.Dark.NoActionBar" />
+</resources>
