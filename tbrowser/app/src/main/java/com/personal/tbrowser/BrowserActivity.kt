@@ -128,10 +128,20 @@ class BrowserActivity : AppCompatActivity() {
         }
     }
 
-    /** Lets assets/youtube-ads.js know whether ads are blocked on this site. */
-    inner class AdsBridge {
+    /** Lets the page scripts know what to block (assets/youtube-ads.js, assets/scriptlets.js). */
+    inner class AdsBridge(private val tab: Tab) {
         @JavascriptInterface
         fun on(host: String?): Boolean = adBlockOn && (host == null || host !in adBlockOff)
+
+        /** Elements to hide and uBlock-style rules for a frame of [host] (called as it starts). */
+        @JavascriptInterface
+        fun page(host: String?, top: Boolean): String {
+            if (!adBlockOn || tab.adsAllowed) return ""
+            val pageHost = tab.host
+            if (pageHost != null && pageHost in adBlockOff || host != null && host in adBlockOff) return ""
+            if (top && isHome(tab.url)) return ""
+            return AdBlock.pageData(host, top)
+        }
     }
 
     inner class Tab(val incognito: Boolean, var parent: Tab?) {
@@ -157,6 +167,8 @@ class BrowserActivity : AppCompatActivity() {
         var videoScrollY = 0
         var videoFixed = true
         val media: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
+        /** The filter lists let this page's ads be ("@@...$document"). */
+        @Volatile var adsAllowed = false
     }
 
     private val tabs = ArrayList<Tab>()
@@ -214,7 +226,8 @@ class BrowserActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         pageScript = assets.open("tbrowser.js").bufferedReader().use { it.readText() } + "\n" +
-            assets.open("youtube-ads.js").bufferedReader().use { it.readText() }
+            assets.open("youtube-ads.js").bufferedReader().use { it.readText() } + "\n" +
+            assets.open("scriptlets.js").bufferedReader().use { it.readText() }
         adBlockOn = Prefs.adBlock
         adBlockOff = Prefs.adBlockOff
         MediaService.controller = { command -> main.post { mediaCommand(command) } }
@@ -819,7 +832,7 @@ class BrowserActivity : AppCompatActivity() {
         web.addJavascriptInterface(dubber.Bridge(web), "TBDub")
         web.addJavascriptInterface(TranslateBridge(web), "TBTranslate")
         web.addJavascriptInterface(MediaBridge(tab), "TBMedia")
-        web.addJavascriptInterface(AdsBridge(), "TBAds")
+        web.addJavascriptInterface(AdsBridge(tab), "TBAds")
         web.addJavascriptInterface(PlayerBridge(tab), "TBPlayer")
         if (docStartScript) {
             runCatching { WebViewCompat.addDocumentStartJavaScript(web, pageScript, setOf("*")) }
@@ -865,12 +878,18 @@ class BrowserActivity : AppCompatActivity() {
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val host = request.url.host
-            if (adBlockOn && !request.isForMainFrame && host != tab.host && tab.host !in adBlockOff && AdBlock.isBlocked(host)) {
-                tab.blocked.incrementAndGet()
-                main.post { updateBadge(tab) }
-                return AdBlock.empty()
-            }
             val url = request.url.toString()
+            if (request.isForMainFrame) tab.adsAllowed = AdBlock.pageAllowed(url)
+            if (adBlockOn && !request.isForMainFrame && host != null && !tab.adsAllowed && tab.host !in adBlockOff) {
+                val types = AdBlock.typesOf(url, request.requestHeaders["Accept"], false)
+                // The frame the request comes from (an ad iframe's own requests count as its site's).
+                val from = request.requestHeaders["Referer"]?.let { Uri.parse(it).host } ?: tab.host.orEmpty()
+                if (host != tab.host && AdBlock.isBlocked(host) || AdBlock.blockedByRules(url, host, types, from)) {
+                    tab.blocked.incrementAndGet()
+                    main.post { updateBadge(tab) }
+                    return AdBlock.emptyFor(types)
+                }
+            }
             if (Downloads.looksLikeMedia(url, request.requestHeaders["Accept"]) && tab.media.add(url)) {
                 main.post { updateMedia(tab) }
             }
@@ -894,7 +913,8 @@ class BrowserActivity : AppCompatActivity() {
         /** Hide ad elements as soon as the new page is drawn (EasyList + ABPVN rules). */
         private fun hideAds(view: WebView, url: String) {
             val host = Uri.parse(url).host ?: return
-            if (!adBlockOn || host in adBlockOff || isHome(url)) return
+            // With document-start scripts, assets/scriptlets.js hides them already, in every frame.
+            if (docStartScript || !adBlockOn || host in adBlockOff || isHome(url) || tab.adsAllowed) return
             val script = AdBlock.cosmeticScript(host) ?: return
             view.evaluateJavascript(script, null)
         }
