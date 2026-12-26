@@ -11,14 +11,17 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 
 /**
  * The floating buttons over the video on screen (subtitles, voice-over, download, listen in the
- * background, small window, full screen) and the Vietnamese subtitle line, both drawn above
- * the page in [root] and placed by the video's position.
+ * background, small window, full screen) and the Vietnamese subtitle line, placed by the
+ * video's position. The subtitle lives in a window of its own: copies of the activity's window
+ * (for reading the subtitles drawn in the video) never contain it, so it can lie right over
+ * the original line.
  */
 class VideoBar(private val root: FrameLayout, private val actions: Actions) {
     interface Actions {
@@ -52,14 +55,24 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
     private val subtitle = TextView(context).apply {
         setTextColor(Color.WHITE)
         gravity = Gravity.CENTER
-        setShadowLayer(4f, 0f, 1f, Color.BLACK)
-        setPadding(dp(10f), dp(4f), dp(10f), dp(5f))
+        setShadowLayer(3f, 0f, 0f, Color.BLACK)
+        setPadding(dp(6f), dp(1f), dp(6f), dp(2f))
+        setLineSpacing(0f, 1.0f)
+        // A thin box, dark enough to hide the original line under it.
         background = GradientDrawable().apply {
-            cornerRadius = dp(6f).toFloat()
-            setColor(0xB3000000.toInt())
+            cornerRadius = dp(4f).toFloat()
+            setColor(0xEB111111.toInt())
         }
-        isVisible = false
     }
+    private val popup = PopupWindow(subtitle, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
+        isTouchable = false
+        isFocusable = false
+        isClippingEnabled = false
+        animationStyle = 0
+        setBackgroundDrawable(null)
+    }
+    private var subtitleText: String? = null
+    private var hidden = false
 
     init {
         bar.addView(cc)
@@ -70,7 +83,6 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
         bar.addView(button(R.drawable.ic_pip, "Cửa sổ nhỏ") { actions.pip() })
         full = button(R.drawable.ic_fullscreen, "Toàn màn hình") { actions.fullscreen() }
         bar.addView(full)
-        root.addView(subtitle, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
@@ -162,24 +174,36 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
         return v.contains(x.toInt() - origin[0], y.toInt() - origin[1])
     }
 
-    /** Top of the subtitle drawn in the picture (root content coordinates): the Vietnamese line goes just above it. */
-    var anchorTop: Int? = null
-        set(value) {
-            if (field == value) return
-            field = value
-            if (subtitle.isVisible) root.post { layout() }
-        }
+    /** The subtitle drawn in the picture (root content coordinates) and its lines: the Vietnamese line covers it. */
+    private var cover: Rect? = null
+    private var coverLines = 1
+
+    fun cover(box: Rect?, lines: Int) {
+        if (box == cover && lines == coverLines) return
+        cover = box
+        coverLines = lines.coerceAtLeast(1)
+        if (popup.isShowing) root.post { layout() }
+    }
 
     /** TBrowser's own views over the video, in window coordinates (not to be read as subtitles). */
-    fun obstacles(): List<Rect> = listOf(bar, subtitle).filter { it.isVisible && it.width > 0 }.map { v ->
+    fun obstacles(): List<Rect> = listOf(bar).filter { it.isVisible && it.width > 0 }.map { v ->
         val at = IntArray(2).also { v.getLocationInWindow(it) }
         Rect(at[0], at[1], at[0] + v.width, at[1] + v.height).apply { inset(-dp(4f), -dp(4f)) }
     }
 
     fun subtitle(text: String?) {
-        subtitle.text = text.orEmpty()
-        subtitle.isVisible = !text.isNullOrBlank() && (video != null || whole)
-        if (subtitle.isVisible) root.post { layout() }
+        subtitleText = text
+        root.post { layout() }
+    }
+
+    /** Hide the subtitle (small window) or bring it back. */
+    fun hideSubtitle(hide: Boolean) {
+        hidden = hide
+        root.post { layout() }
+    }
+
+    fun release() {
+        runCatching { popup.dismiss() }
     }
 
     private fun layout() {
@@ -207,20 +231,57 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
             bar.translationX = x.toFloat()
             bar.translationY = y.toFloat()
         }
-        if (subtitle.isVisible) {
-            val size = (area.width() / 26f / density).coerceIn(10f, 22f)
-            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-            subtitle.maxWidth = (area.width() * 0.92f).toInt()
-            subtitle.measure(
-                View.MeasureSpec.makeMeasureSpec((area.width() * 0.92f).toInt(), View.MeasureSpec.AT_MOST),
-                View.MeasureSpec.UNSPECIFIED,
-            )
-            val x = area.left + (area.width() - subtitle.measuredWidth) / 2
-            val bottomGap = if (whole) (area.height() * 0.1f).toInt() else (area.height() * 0.14f).toInt()
-            val bottom = anchorTop?.let { it - dp(8f) } ?: (area.bottom - bottomGap)
-            val y = (bottom - subtitle.measuredHeight).coerceAtLeast(area.top)
-            subtitle.translationX = x.toFloat()
-            subtitle.translationY = y.toFloat()
+        layoutSubtitle(area)
+    }
+
+    private fun layoutSubtitle(area: Rect) {
+        val text = subtitleText
+        if (text.isNullOrBlank() || hidden || (video == null && !whole) || root.windowToken == null || !root.isAttachedToWindow) {
+            if (popup.isShowing) runCatching { popup.dismiss() }
+            return
+        }
+        subtitle.text = text
+        val box = cover
+        val maxWidth = (area.width() * 0.96f).toInt()
+        if (box != null) {
+            // Same size as the original letters, over the original line.
+            val lineHeight = box.height().toFloat() / coverLines
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, (lineHeight * 0.72f).coerceIn(dp(10f).toFloat(), dp(26f).toFloat()))
+            subtitle.minWidth = minOf(box.width() + dp(10f), maxWidth)
+            subtitle.minHeight = box.height() + dp(4f)
+        } else {
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, (area.width() / 26f / density).coerceIn(10f, 22f))
+            subtitle.minWidth = 0
+            subtitle.minHeight = 0
+        }
+        subtitle.maxWidth = maxWidth
+        subtitle.measure(
+            View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.UNSPECIFIED,
+        )
+        val w = subtitle.measuredWidth
+        val h = subtitle.measuredHeight
+        val x: Int
+        val y: Int
+        if (box != null) {
+            x = (box.centerX() - w / 2).coerceIn(area.left, maxOf(area.left, area.right - w))
+            y = (box.bottom + dp(2f) - h).coerceAtLeast(area.top)
+        } else {
+            val bottomGap = if (whole) (area.height() * 0.1f).toInt() else (area.height() * 0.12f).toInt()
+            x = area.left + (area.width() - w) / 2
+            y = (area.bottom - bottomGap - h).coerceAtLeast(area.top)
+        }
+        // The popup is placed in window coordinates.
+        val at = IntArray(2).also { root.getLocationInWindow(it) }
+        val wx = at[0] + root.paddingLeft + x
+        val wy = at[1] + root.paddingTop + y
+        runCatching {
+            if (popup.isShowing) popup.update(wx, wy, w, h)
+            else {
+                popup.width = w
+                popup.height = h
+                popup.showAtLocation(root, Gravity.TOP or Gravity.START, wx, wy)
+            }
         }
     }
 }

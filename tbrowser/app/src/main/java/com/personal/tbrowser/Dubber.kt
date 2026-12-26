@@ -507,9 +507,9 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
      * What [ScreenText] read in the video's picture just now (null: no subtitle). A line counts
      * once it is read the same way twice, so a blurry frame does not flash a wrong translation.
      */
-    fun onScreenLine(raw: String?) {
+    fun onScreenLine(read: String?) {
         if (!screenMode || !ready) return
-        if (raw == null) {
+        if (read == null) {
             seenRaw = null
             seenCount = 0
             if (shownRaw != null && ++misses >= 2) {
@@ -519,27 +519,59 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
             return
         }
         misses = 0
+        val raw = cleanRead(read)
         val norm = normalized(raw)
         if (norm.length < 2) return
         shownRaw?.let { if (similar(norm, normalized(it))) return }
-        if (seenRaw != null && similar(norm, normalized(seenRaw!!))) seenCount++ else {
+        if (seenRaw != null && similar(norm, normalized(seenRaw!!))) {
+            seenCount++
+            // Keep the fuller reading of the two.
+            if (norm.length > normalized(seenRaw!!).length) seenRaw = raw
+        } else {
             seenRaw = raw
             seenCount = 1
         }
+        // Start translating at once, so the line is ready when it is confirmed.
+        val line = seenRaw!!
+        val job = translation(line)
         if (seenCount < 2) return
-        shownRaw = raw
+        shownRaw = line
         val forKey = key
-        screenTranslations[norm]?.let {
-            showScreenLine(raw, it)
+        screenTranslations[normalized(line)]?.let {
+            showScreenLine(line, it)
             return
         }
+        // Cover the original straight away; the Vietnamese follows in a moment.
+        if (wantSubs) setSubtitle("…")
         scope.launch {
-            val vi = withContext(Dispatchers.IO) { Translate.toVietnamese(listOf(raw))?.firstOrNull()?.trim() }
-            if (vi.isNullOrEmpty()) return@launch
-            screenTranslations[norm] = vi
-            if (key == forKey && shownRaw == raw) showScreenLine(raw, vi)
+            val vi = job.await() ?: return@launch
+            if (key == forKey && shownRaw == line) showScreenLine(line, vi)
         }
     }
+
+    private val screenPending = HashMap<String, Deferred<String?>>()
+
+    private fun translation(raw: String): Deferred<String?> {
+        val norm = normalized(raw)
+        screenTranslations[norm]?.let { return kotlinx.coroutines.CompletableDeferred(it) }
+        return screenPending.getOrPut(norm) {
+            scope.async {
+                val vi = withContext(Dispatchers.IO) { Translate.toVietnamese(listOf(raw))?.firstOrNull()?.trim() }
+                screenPending.remove(norm)
+                if (!vi.isNullOrEmpty()) screenTranslations[norm] = vi
+                vi?.takeIf { it.isNotEmpty() }
+            }
+        }
+    }
+
+    /** Usual misreadings of subtitle letters, and spacing. */
+    private fun cleanRead(text: String): String = text
+        .replace('|', 'I')
+        .replace(Regex("""(?<=\s|^)l(?=\s|')"""), "I")
+        .replace(Regex("""\s+"""), " ")
+        .replace(Regex("""\s+([,.!?…:;])"""), "$1")
+        .replace(Regex("""^[\-–—•·]+\s*"""), "")
+        .trim()
 
     private fun showScreenLine(raw: String, vi: String) {
         if (wantSubs) setSubtitle(vi)

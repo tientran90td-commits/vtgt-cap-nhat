@@ -24,7 +24,7 @@ import kotlin.math.abs
  */
 class ScreenText(private val activity: Activity) {
     /** A subtitle line and where it is, in window coordinates. */
-    class Line(val text: String, val box: Rect)
+    class Line(val text: String, val box: Rect, val lines: Int)
 
     private var recognizer: TextRecognizer? = null
     private var script = ""
@@ -131,7 +131,7 @@ class ScreenText(private val activity: Activity) {
         group.forEach { box.union(it.second) }
         val cjk = script == "zh" || script == "ja"
         val joined = group.joinToString(if (cjk) "" else " ") { it.first }.replace(Regex("\\s+"), " ").trim()
-        return Line(joined, box)
+        return Line(joined, box, group.size)
     }
 
     fun close() {

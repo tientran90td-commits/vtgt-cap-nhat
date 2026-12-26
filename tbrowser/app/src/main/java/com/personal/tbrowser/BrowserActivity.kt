@@ -368,6 +368,7 @@ class BrowserActivity : AppCompatActivity() {
             }
             listOf(mediaFab, dubPill).forEach { if (it.isVisible) { it.isVisible = false; hiddenForPip += it } }
             updateVideoBar(pip = true)
+            if (::videoBar.isInitialized) videoBar.hideSubtitle(true)
             if (::fullPlayer.isInitialized) fullPlayer.setPip(true)
             root.setPadding(0, 0, 0, 0)
             if (customView == null) tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(true)", null)
@@ -375,8 +376,12 @@ class BrowserActivity : AppCompatActivity() {
             hiddenForPip.forEach { it.isVisible = true }
             hiddenForPip.clear()
             ViewCompat.requestApplyInsets(root)
-            if (!pseudoFull) tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(false)", null)
+            if (!pseudoFull) {
+                tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(false)", null)
+                resetZoom(tab)
+            }
             updateVideoBar(pip = false)
+            if (::videoBar.isInitialized) videoBar.hideSubtitle(false)
             if (pseudoFull && ::fullPlayer.isInitialized) fullPlayer.restore()
             if (lifecycle.currentState == Lifecycle.State.CREATED) {
                 // The small window was closed with its X: stop the video.
@@ -388,6 +393,7 @@ class BrowserActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         readScreen(false)
+        if (::videoBar.isInitialized) videoBar.release()
         screenText.close()
         MediaService.controller = null
         MediaService.hide(this)
@@ -503,6 +509,7 @@ class BrowserActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.menu).setOnClickListener { showMenu() }
         mediaFab.setOnClickListener { downloadVideo() }
+        if (::videoBar.isInitialized) videoBar.release()
         videoBar = VideoBar(root, object : VideoBar.Actions {
             override fun subtitles() = dubber.toggleSubtitles()
             override fun dub() = dubber.toggleDub()
@@ -1029,6 +1036,7 @@ class BrowserActivity : AppCompatActivity() {
         ViewCompat.requestApplyInsets(root)
         customCallback?.onCustomViewHidden()
         customCallback = null
+        resetZoom()
         current?.let { updateMedia(it) }
         updateVideoBar()
     }
@@ -1079,14 +1087,14 @@ class BrowserActivity : AppCompatActivity() {
         override fun run() {
             if (!screenReading) return
             readScreenOnce()
-            main.postDelayed(this, if (current?.playing == true) 380L else 1_200L)
+            main.postDelayed(this, if (current?.playing == true) 250L else 1_000L)
         }
     }
 
     private fun readScreen(on: Boolean) {
         screenReading = on
         main.removeCallbacks(screenTick)
-        if (::videoBar.isInitialized) videoBar.anchorTop = null
+        if (::videoBar.isInitialized) videoBar.cover(null, 1)
         screenProblemShown = false
         if (on) main.postDelayed(screenTick, 300)
     }
@@ -1108,7 +1116,7 @@ class BrowserActivity : AppCompatActivity() {
         screenText.read(area, video, skip) { line ->
             if (!screenReading) return@read
             val origin = rootOrigin()
-            line?.box?.let { videoBar.anchorTop = it.top - origin[1] }
+            line?.let { videoBar.cover(Rect(it.box).apply { offset(-origin[0], -origin[1]) }, it.lines) }
             dubber.onScreenLine(line?.text)
             val problem = screenText.problem
             if (problem != null && !screenProblemShown) {
@@ -1124,6 +1132,22 @@ class BrowserActivity : AppCompatActivity() {
                 main.postDelayed({ showPill(null) }, 7_000)
             }
         }
+    }
+
+    /**
+     * Back to the page's normal size: after the small window or a turn of the screen, the
+     * page keeps the zoom it took in the other size.
+     */
+    private fun resetZoom(tab: Tab? = current) {
+        val web = tab?.web ?: return
+        main.postDelayed({
+            web.evaluateJavascript(
+                "(function(){var m=document.querySelector('meta[name=viewport]');if(!m)return;" +
+                    "var c=m.content;m.content=c+',maximum-scale=1';setTimeout(function(){m.content=c},400);})()",
+                null,
+            )
+            for (i in 0 until 12) if (!web.zoomOut()) break
+        }, 450)
     }
 
     private fun page(code: String) {
@@ -1277,6 +1301,7 @@ class BrowserActivity : AppCompatActivity() {
         current?.web?.evaluateJavascript("window.__tbFit&&window.__tbFit('')", null)
         fullPlayer.hide()
         main.removeCallbacks(playerTick)
+        resetZoom()
         updateVideoBar()
     }
 
