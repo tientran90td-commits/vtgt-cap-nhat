@@ -50,7 +50,7 @@ module.exports = {
   giftBoardsOn: true, // hiện 2 bảng quà dưới bảng cảnh giới: TOP TẶNG QUÀ (nhớ mãi, data/top-qua.json) + QUÀ VÁN NÀY (public/gift-boards.js)
   giftTopN: 5, // số người trên bảng top tặng quà
   giftRoundN: 5, // số người trên bảng quà ván này
-  giftPoints: false, // true = quà tặng được cộng điểm tương tác. false = quà chỉ để cảm ơn, không ảnh hưởng ai được chọn
+  giftPoints: true, // true = quà tặng được cộng điểm tương tác. false = quà chỉ để cảm ơn, không ảnh hưởng ai được chọn
   themeAuto: true, // mỗi ván đổi màu phòng + bàn cờ (chỉ 4 màu bàn thông dụng), tóc/áo 2 nhân vật (chống nhàm chán)
   // ===== LOGO TÊN KÊNH trên màn hình LIVE (đổi trong bảng điều khiển, không cần sửa file) =====
   logoOn: true,

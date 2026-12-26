@@ -40,22 +40,7 @@ class Settings {
     this.file = file;
     this.timer = null;
     if (!process.env.CARO_FAST) this.load();
-    if (!process.env.CARO_FAST) this.quaAnToan();
     setSquareNumbers(cfg.squareNumbers === true); // SỐ Ô (square-numbers.js)
-  }
-
-  /** Một lần duy nhất: tắt "quà tặng được cộng điểm" (sau lần bị TikTok phạt chèo kéo quà 12/2026).
-   *  Người chơi lên bàn chỉ nhờ bình luận, thả tim, chia sẻ, theo dõi. Chủ phòng tự tick lại thì vẫn giữ. */
-  quaAnToan() {
-    try {
-      const flag = require('path').join(require('path').dirname(this.file), '.qua-an-toan-1');
-      if (fs.existsSync(flag)) return;
-      this.apply({ giftPoints: false }, false);
-      this.save();
-      fs.writeFileSync(flag, new Date().toISOString());
-    } catch (e) {
-      /* bỏ qua */
-    }
   }
 
   load() {
