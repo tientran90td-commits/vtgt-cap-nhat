@@ -34,7 +34,7 @@
   <ItemGroup>
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
     <EmbeddedResource Include="Assets\home.html" LogicalName="assets/home.html" />
-    <EmbeddedResource Include="Assets\tbrowser.js" LogicalName="assets/tbrowser.js" />
+    <EmbeddedResource Include="Assets\translate.js" LogicalName="assets/translate.js" />
     <EmbeddedResource Include="Assets\hosts.txt" LogicalName="assets/hosts.txt" Condition="Exists('Assets\hosts.txt')" />
   </ItemGroup>
 

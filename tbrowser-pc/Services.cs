@@ -137,109 +137,154 @@ namespace TBrowser
     }
 
     /// <summary>
-    /// "Chống chặn web": a local proxy for the browser. Names are resolved with DNS-over-HTTPS and
-    /// the TLS ClientHello is split into two records cut inside the site name, so equipment that
-    /// filters by DNS or by the name in the handshake (ERR_CONNECTION_RESET) no longer sees it.
+    /// Local proxy the browser sends all traffic through. It blocks ad and tracker hosts here, in
+    /// the network path (no per-request call into the window, so pages are not slowed down), and,
+    /// when "Chống chặn web" is on, resolves names with DNS-over-HTTPS and splits the TLS
+    /// ClientHello inside the site name, so filters that act on DNS or on the name in the
+    /// handshake (ERR_CONNECTION_RESET) do not see it. Fully asynchronous: an open connection holds
+    /// no thread.
     /// </summary>
-    internal static class Bypass
+    internal static class LocalProxy
     {
         public static int Port { get; private set; }
+        public static bool Running => listener != null;
+        /// <summary>Raised on a worker thread with the blocked host name.</summary>
+        public static event Action<string> Blocked;
+
         private static TcpListener listener;
-        private static readonly HttpClient Doh = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
-        private static readonly Dictionary<string, Tuple<DateTime, IPAddress[]>> Cache = new Dictionary<string, Tuple<DateTime, IPAddress[]>>();
+        private static HttpClient doh;
+        private static readonly Dictionary<string, Tuple<DateTime, IPAddress[]>> Cache = new Dictionary<string, Tuple<DateTime, IPAddress[]>>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, Task<IPAddress[]>> InFlight = new Dictionary<string, Task<IPAddress[]>>(StringComparer.OrdinalIgnoreCase);
+        private static readonly HashSet<string> Allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly byte[] Ok = Encoding.ASCII.GetBytes("HTTP/1.1 200 Connection Established\r\n\r\n");
+        private static readonly byte[] Forbidden = Encoding.ASCII.GetBytes("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        private static readonly byte[] BadGateway = Encoding.ASCII.GetBytes("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
 
         public static int Start()
         {
             if (listener != null) return Port;
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            ServicePointManager.DefaultConnectionLimit = 64;
+            ThreadPool.SetMinThreads(Math.Max(16, Environment.ProcessorCount * 2), 16);
+            // UseProxy = false: no slow proxy auto-detection before the first DNS query.
+            doh = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(4) };
             listener = new TcpListener(IPAddress.Loopback, 0);
-            listener.Start(128);
+            listener.Start(256);
             Port = ((IPEndPoint)listener.LocalEndpoint).Port;
-            new Thread(() =>
-            {
-                while (true)
-                {
-                    TcpClient client;
-                    try { client = listener.AcceptTcpClient(); } catch { return; }
-                    ThreadPool.QueueUserWorkItem(_ => Handle(client));
-                }
-            }) { IsBackground = true, Name = "bypass" }.Start();
+            Task.Run(AcceptLoop);
+            if (Settings.Bypass) Task.Run(() => Resolve("www.google.com")); // open the DoH connection early
             return Port;
         }
 
-        public static IPAddress[] Resolve(string host)
+        /// <summary>The site the user is opening is never blocked, even if it is on the list.</summary>
+        public static void Allow(string host)
         {
-            if (IPAddress.TryParse(host, out var ip)) return new[] { ip };
-            lock (Cache)
-                if (Cache.TryGetValue(host, out var c) && DateTime.UtcNow - c.Item1 < TimeSpan.FromMinutes(10)) return c.Item2;
-            foreach (var url in new[] { "https://1.1.1.1/dns-query?name=", "https://8.8.8.8/resolve?name=" })
-            {
-                try
-                {
-                    var req = new HttpRequestMessage(HttpMethod.Get, url + Uri.EscapeDataString(host) + "&type=A");
-                    req.Headers.Add("Accept", "application/dns-json");
-                    var text = Doh.SendAsync(req).Result.Content.ReadAsStringAsync().Result;
-                    var root = Json.Parse(text) as Dictionary<string, object>;
-                    if (root != null && root.TryGetValue("Answer", out var answers) && answers is object[] arr)
-                    {
-                        var found = arr.OfType<Dictionary<string, object>>()
-                            .Where(a => Convert.ToInt32(a["type"]) == 1)
-                            .Select(a => IPAddress.TryParse(a["data"] as string, out var x) ? x : null)
-                            .Where(x => x != null).ToArray();
-                        if (found.Length > 0)
-                        {
-                            lock (Cache) Cache[host] = Tuple.Create(DateTime.UtcNow, found);
-                            return found;
-                        }
-                    }
-                }
-                catch { }
-            }
-            return Dns.GetHostAddresses(host);
+            if (string.IsNullOrEmpty(host)) return;
+            lock (Allowed) Allowed.Add(host);
         }
 
-        private static void Handle(TcpClient client)
+        private static async Task AcceptLoop()
+        {
+            while (true)
+            {
+                TcpClient client;
+                try { client = await listener.AcceptTcpClientAsync().ConfigureAwait(false); }
+                catch { return; }
+                _ = Handle(client);
+            }
+        }
+
+        private static async Task Handle(TcpClient client)
         {
             TcpClient upstream = null;
             try
             {
                 client.NoDelay = true;
                 var cs = client.GetStream();
-                var head = ReadHead(cs);
-                if (head == null) return;
-                var text = Encoding.ASCII.GetString(head);
+                var head = await ReadHead(cs).ConfigureAwait(false);
+                if (head.Buffer == null) return;
+                var text = Encoding.ASCII.GetString(head.Buffer, 0, head.Length);
                 var first = text.Substring(0, text.IndexOf("\r\n", StringComparison.Ordinal));
                 var parts = first.Split(' ');
                 if (parts.Length < 3) return;
-                if (parts[0].Equals("CONNECT", StringComparison.OrdinalIgnoreCase))
+                var connect = parts[0].Equals("CONNECT", StringComparison.OrdinalIgnoreCase);
+                string host;
+                int port;
+                Uri uri = null;
+                if (connect)
                 {
                     var colon = parts[1].LastIndexOf(':');
-                    var host = parts[1].Substring(0, colon).Trim('[', ']');
-                    var port = int.Parse(parts[1].Substring(colon + 1));
-                    upstream = Connect(host, port);
-                    var ok = Encoding.ASCII.GetBytes("HTTP/1.1 200 Connection Established\r\n\r\n");
-                    cs.Write(ok, 0, ok.Length);
-                    var buf = new byte[16384];
-                    var n = cs.Read(buf, 0, buf.Length);
-                    if (n <= 0) return;
-                    WriteSplitHello(upstream.GetStream(), buf, n, host);
+                    host = parts[1].Substring(0, colon).Trim('[', ']');
+                    port = int.Parse(parts[1].Substring(colon + 1));
                 }
                 else
                 {
-                    var uri = new Uri(parts[1]);
-                    var lines = text.Split(new[] { "\r\n" }, StringSplitOptions.None).Skip(1)
+                    uri = new Uri(parts[1]);
+                    host = uri.Host;
+                    port = uri.Port;
+                }
+
+                if (Settings.AdBlock && AdBlock.IsBlocked(host))
+                {
+                    bool allowed;
+                    lock (Allowed) allowed = Allowed.Contains(host);
+                    if (!allowed)
+                    {
+                        await cs.WriteAsync(Forbidden, 0, Forbidden.Length).ConfigureAwait(false);
+                        Blocked?.Invoke(host);
+                        return;
+                    }
+                }
+
+                var bypass = Settings.Bypass;
+                try { upstream = await Connect(host, port, bypass).ConfigureAwait(false); }
+                catch
+                {
+                    await cs.WriteAsync(BadGateway, 0, BadGateway.Length).ConfigureAwait(false);
+                    return;
+                }
+                var us = upstream.GetStream();
+                if (connect)
+                {
+                    await cs.WriteAsync(Ok, 0, Ok.Length).ConfigureAwait(false);
+                    var hello = new byte[16 * 1024 + 5];
+                    var n = await cs.ReadAsync(hello, 0, hello.Length).ConfigureAwait(false);
+                    if (n <= 0) return;
+                    // Read the whole first TLS record (large ClientHellos can arrive in pieces).
+                    if (bypass && n >= 5 && hello[0] == 0x16)
+                    {
+                        var need = Math.Min(hello.Length, 5 + ((hello[3] << 8) | hello[4]));
+                        while (n < need)
+                        {
+                            var m = await cs.ReadAsync(hello, n, need - n).ConfigureAwait(false);
+                            if (m <= 0) break;
+                            n += m;
+                        }
+                    }
+                    if (bypass) await WriteSplitHello(us, hello, n, host).ConfigureAwait(false);
+                    else await us.WriteAsync(hello, 0, n).ConfigureAwait(false);
+                }
+                else
+                {
+                    var lines = text.Substring(0, head.Length).Split(new[] { "\r\n" }, StringSplitOptions.None).Skip(1)
                         .Where(l => l.Length > 0 && !l.StartsWith("Proxy-", StringComparison.OrdinalIgnoreCase) && !l.StartsWith("Connection:", StringComparison.OrdinalIgnoreCase));
                     var request = parts[0] + " " + uri.PathAndQuery + " " + parts[2] + "\r\n" + string.Join("\r\n", lines) + "\r\nConnection: close\r\n\r\n";
-                    upstream = Connect(uri.Host, uri.Port);
-                    var us = upstream.GetStream();
                     var bytes = Encoding.ASCII.GetBytes(request);
-                    var cut = request.IndexOf("Host:", StringComparison.OrdinalIgnoreCase);
-                    cut = cut < 0 ? 2 : cut + 2;
-                    us.Write(bytes, 0, cut); us.Flush();
-                    Thread.Sleep(5);
-                    us.Write(bytes, cut, bytes.Length - cut); us.Flush();
+                    var cut = bypass ? request.IndexOf("Host:", StringComparison.OrdinalIgnoreCase) : -1;
+                    if (cut > 0)
+                    {
+                        await us.WriteAsync(bytes, 0, cut + 2).ConfigureAwait(false);
+                        await us.WriteAsync(bytes, cut + 2, bytes.Length - cut - 2).ConfigureAwait(false);
+                    }
+                    else await us.WriteAsync(bytes, 0, bytes.Length).ConfigureAwait(false);
+                    if (head.Total > head.Length) // request body bytes already read
+                        await us.WriteAsync(head.Buffer, head.Length, head.Total - head.Length).ConfigureAwait(false);
                 }
-                Pipe(client, upstream);
+
+                var up = Pump(cs, us, upstream);
+                var down = Pump(us, cs, client);
+                var done = await Task.WhenAny(up, down).ConfigureAwait(false);
+                await Task.WhenAny(done == up ? down : up, Task.Delay(30_000)).ConfigureAwait(false);
             }
             catch { }
             finally
@@ -249,44 +294,114 @@ namespace TBrowser
             }
         }
 
-        private static byte[] ReadHead(Stream s)
+        private struct Head { public byte[] Buffer; public int Length, Total; }
+
+        private static async Task<Head> ReadHead(NetworkStream s)
         {
-            var ms = new MemoryStream();
-            int matched = 0;
-            while (ms.Length < 32768)
+            var buf = new byte[16 * 1024];
+            int total = 0;
+            while (total < buf.Length)
             {
-                var b = s.ReadByte();
-                if (b < 0) return null;
-                ms.WriteByte((byte)b);
-                if (b == '\r' && (matched == 0 || matched == 2)) matched++;
-                else if (b == '\n' && (matched == 1 || matched == 3)) matched++;
-                else matched = 0;
-                if (matched == 4) return ms.ToArray();
+                var n = await s.ReadAsync(buf, total, buf.Length - total).ConfigureAwait(false);
+                if (n <= 0) return default;
+                var from = Math.Max(0, total - 3);
+                total += n;
+                for (int i = from; i + 3 < total; i++)
+                    if (buf[i] == '\r' && buf[i + 1] == '\n' && buf[i + 2] == '\r' && buf[i + 3] == '\n')
+                        return new Head { Buffer = buf, Length = i + 4, Total = total };
             }
-            return null;
+            return default;
         }
 
-        private static TcpClient Connect(string host, int port)
+        private static async Task Pump(NetworkStream from, NetworkStream to, TcpClient toClient)
         {
-            Exception last = null;
-            foreach (var address in Resolve(host).Take(4))
+            try { await from.CopyToAsync(to, 64 * 1024).ConfigureAwait(false); } catch { }
+            try { toClient.Client.Shutdown(SocketShutdown.Send); } catch { }
+        }
+
+        private static async Task<TcpClient> Connect(string host, int port, bool secureDns)
+        {
+            IPAddress[] addresses;
+            if (IPAddress.TryParse(host, out var ip)) addresses = new[] { ip };
+            else if (secureDns) addresses = await Resolve(host).ConfigureAwait(false);
+            else addresses = await Dns.GetHostAddressesAsync(host).ConfigureAwait(false);
+            // IPv4 first: a missing IPv6 route can otherwise stall each connection.
+            foreach (var address in addresses.OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Take(3))
             {
                 var c = new TcpClient(address.AddressFamily) { NoDelay = true };
-                try
-                {
-                    var task = c.ConnectAsync(address, port);
-                    if (!task.Wait(8000)) throw new TimeoutException();
+                var task = c.ConnectAsync(address, port);
+                if (await Task.WhenAny(task, Task.Delay(6000)).ConfigureAwait(false) == task && task.Status == TaskStatus.RanToCompletion)
                     return c;
-                }
-                catch (Exception e) { last = e; c.Close(); }
+                c.Close();
             }
-            throw last ?? new IOException("no address");
+            throw new IOException("cannot connect to " + host);
         }
 
-        private static void WriteSplitHello(NetworkStream o, byte[] data, int n, string host)
+        /// <summary>DNS-over-HTTPS (Cloudflare and Google asked at once), cached, falls back to Windows DNS.</summary>
+        public static Task<IPAddress[]> Resolve(string host)
+        {
+            lock (Cache)
+            {
+                if (Cache.TryGetValue(host, out var c) && DateTime.UtcNow - c.Item1 < TimeSpan.FromMinutes(15)) return Task.FromResult(c.Item2);
+                if (InFlight.TryGetValue(host, out var pending)) return pending;
+                var t = ResolveNow(host);
+                if (!t.IsCompleted) InFlight[host] = t;
+                return t;
+            }
+        }
+
+        private static async Task<IPAddress[]> ResolveNow(string host)
+        {
+            try
+            {
+                using (var cts = new CancellationTokenSource(2500))
+                {
+                    var queries = new List<Task<IPAddress[]>>
+                    {
+                        Query("https://1.1.1.1/dns-query?name=", host, cts.Token),
+                        Query("https://8.8.8.8/resolve?name=", host, cts.Token),
+                    };
+                    while (queries.Count > 0)
+                    {
+                        var done = await Task.WhenAny(queries).ConfigureAwait(false);
+                        queries.Remove(done);
+                        if (done.Status == TaskStatus.RanToCompletion && done.Result != null && done.Result.Length > 0)
+                        {
+                            cts.Cancel();
+                            lock (Cache) Cache[host] = Tuple.Create(DateTime.UtcNow, done.Result);
+                            return done.Result;
+                        }
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                lock (Cache) InFlight.Remove(host);
+            }
+            return await Dns.GetHostAddressesAsync(host).ConfigureAwait(false);
+        }
+
+        private static async Task<IPAddress[]> Query(string endpoint, string host, CancellationToken token)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Get, endpoint + Uri.EscapeDataString(host) + "&type=A");
+            req.Headers.Add("Accept", "application/dns-json");
+            using (var res = await doh.SendAsync(req, token).ConfigureAwait(false))
+            {
+                var text = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
+                var root = Json.Parse(text) as Dictionary<string, object>;
+                if (root == null || !root.TryGetValue("Answer", out var answers) || !(answers is object[] arr)) return null;
+                return arr.OfType<Dictionary<string, object>>()
+                    .Where(a => Convert.ToInt32(a["type"]) == 1)
+                    .Select(a => IPAddress.TryParse(a["data"] as string, out var x) ? x : null)
+                    .Where(x => x != null).ToArray();
+            }
+        }
+
+        private static async Task WriteSplitHello(NetworkStream o, byte[] data, int n, string host)
         {
             int len = n > 5 && data[0] == 0x16 ? (data[3] << 8) | data[4] : 0;
-            if (len < 8 || len + 5 > n) { o.Write(data, 0, n); o.Flush(); return; }
+            if (len < 8 || len + 5 > n) { await o.WriteAsync(data, 0, n).ConfigureAwait(false); return; }
             var payload = new byte[len];
             Buffer.BlockCopy(data, 5, payload, 0, len);
             var name = Encoding.ASCII.GetBytes(host);
@@ -299,13 +414,12 @@ namespace TBrowser
                 Buffer.BlockCopy(payload, from, r, 5, to - from);
                 return r;
             }
+            // Separate writes on a NoDelay socket leave as separate TCP segments.
             var firstRec = Record(0, cut);
-            o.Write(firstRec, 0, 3); o.Flush(); Thread.Sleep(3);
-            o.Write(firstRec, 3, firstRec.Length - 3); o.Flush(); Thread.Sleep(3);
+            await o.WriteAsync(firstRec, 0, firstRec.Length).ConfigureAwait(false);
             var second = Record(cut, len);
-            o.Write(second, 0, second.Length);
-            if (n > 5 + len) o.Write(data, 5 + len, n - 5 - len);
-            o.Flush();
+            await o.WriteAsync(second, 0, second.Length).ConfigureAwait(false);
+            if (n > 5 + len) await o.WriteAsync(data, 5 + len, n - 5 - len).ConfigureAwait(false);
         }
 
         private static int IndexOf(byte[] hay, byte[] needle)
@@ -318,31 +432,12 @@ namespace TBrowser
             }
             return -1;
         }
-
-        private static void Pipe(TcpClient a, TcpClient b)
-        {
-            var back = Task.Run(() => Copy(b.GetStream(), a.GetStream(), a));
-            Copy(a.GetStream(), b.GetStream(), b);
-            back.Wait(TimeSpan.FromMinutes(2));
-        }
-
-        private static void Copy(NetworkStream from, NetworkStream to, TcpClient toClient)
-        {
-            var buf = new byte[32768];
-            try
-            {
-                int n;
-                while ((n = from.Read(buf, 0, buf.Length)) > 0) to.Write(buf, 0, n);
-            }
-            catch { }
-            try { toClient.Client.Shutdown(SocketShutdown.Send); } catch { }
-        }
     }
 
     /// <summary>Translation to Vietnamese with Google Translate's public endpoint.</summary>
     internal static class Translator
     {
-        private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        private static readonly HttpClient Http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(20) };
 
         public static List<string> ToVietnamese(List<string> texts)
         {

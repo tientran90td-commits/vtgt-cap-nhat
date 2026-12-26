@@ -38,7 +38,8 @@ namespace TBrowser
         private Tab current;
         private CoreWebView2Environment env;
         private readonly string startUrl;
-        private string pageScript;
+        private string translateScript;
+        private int blockedPending, blockedPosted;
 
         private readonly ToolTip tips = new ToolTip();
         private readonly TabStrip strip = new TabStrip();
@@ -228,8 +229,12 @@ namespace TBrowser
             {
                 CoreWebView2Environment.SetLoaderDllFolderPath(Program.LibDir);
                 // Fewer renderer processes: tabs of the same site share one.
-                var args = "--process-per-site --renderer-process-limit=6 --disable-features=msSmartScreenProtection";
-                if (Settings.Bypass) args += " --proxy-server=127.0.0.1:" + Bypass.Start();
+                var args = "--disable-features=msSmartScreenProtection";
+                if (Settings.AdBlock || Settings.Bypass)
+                {
+                    args += " --proxy-server=127.0.0.1:" + LocalProxy.Start();
+                    LocalProxy.Blocked += OnBlocked;
+                }
                 var options = new CoreWebView2EnvironmentOptions(args);
                 env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "Profile"), options);
             }
@@ -241,8 +246,7 @@ namespace TBrowser
                 Close();
                 return;
             }
-            pageScript = "window.TBTranslate={request:function(id,json){try{chrome.webview.postMessage(JSON.stringify({k:'tr',id:id,json:json}))}catch(e){}}};\n" +
-                         File.ReadAllText(Path.Combine(Program.AssetsDir, "tbrowser.js"));
+            translateScript = File.ReadAllText(Path.Combine(Program.AssetsDir, "translate.js"));
 
             var saved = Settings.Tabs;
             foreach (var url in saved) NewTab(url, false, select: false);
@@ -326,22 +330,11 @@ namespace TBrowser
             core.Settings.AreDefaultContextMenusEnabled = true;
             core.Profile.PreferredColorScheme = Theme.Dark ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
             core.SetVirtualHostNameToFolderMapping("tbrowser.home", Program.AssetsDir, CoreWebView2HostResourceAccessKind.Allow);
-            await core.AddScriptToExecuteOnDocumentCreatedAsync(pageScript);
-            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
-
-            core.WebResourceRequested += (s, e) =>
-            {
-                if (!Settings.AdBlock) return;
-                if (!Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out var uri)) return;
-                if (uri.Host == tab.Host || !AdBlock.IsBlocked(uri.Host)) return;
-                e.Response = env.CreateWebResourceResponse(null, 403, "Blocked", "");
-                tab.Blocked++;
-                if (tab == current) address.SetBlocked(tab.Blocked);
-            };
             core.NavigationStarting += (s, e) =>
             {
                 tab.Url = e.Uri;
                 tab.Host = Uri.TryCreate(e.Uri, UriKind.Absolute, out var u) ? u.Host : null;
+                LocalProxy.Allow(tab.Host);
                 if (e.IsRedirected) return;
                 tab.Blocked = 0;
                 tab.Translated = false;
@@ -349,7 +342,17 @@ namespace TBrowser
                 if (tab == current) { progress.Set(0); UpdateChrome(); }
             };
             core.ContentLoading += (s, e) => { if (tab == current) progress.Set(0.55f); };
-            core.DOMContentLoaded += (s, e) => { if (tab == current) progress.Set(0.85f); };
+            core.DOMContentLoaded += async (s, e) =>
+            {
+                if (tab == current) progress.Set(0.85f);
+                if (!Settings.AdBlock || IsHome(tab.Url)) return;
+                try
+                {
+                    await core.ExecuteScriptAsync("(function(){if(document.getElementById('__tbcss'))return;var s=document.createElement('style');" +
+                        "s.id='__tbcss';s.textContent=" + Json.Write(AdBlock.HideCss) + ";(document.head||document.documentElement).appendChild(s)})()");
+                }
+                catch { }
+            };
             core.SourceChanged += (s, e) =>
             {
                 tab.Url = core.Source;
@@ -357,19 +360,10 @@ namespace TBrowser
                 if (tab == current) UpdateChrome();
             };
             core.HistoryChanged += (s, e) => { if (tab == current) UpdateChrome(); };
-            core.NavigationCompleted += async (s, e) =>
+            core.NavigationCompleted += (s, e) =>
             {
                 tab.Item.Loading = false;
                 if (tab == current) { progress.Set(1f); UpdateChrome(); }
-                if (Settings.AdBlock && !IsHome(tab.Url))
-                {
-                    try
-                    {
-                        await core.ExecuteScriptAsync("(function(){if(document.getElementById('__tbcss'))return;var s=document.createElement('style');" +
-                            "s.id='__tbcss';s.textContent=" + Json.Write(AdBlock.HideCss) + ";(document.head||document.documentElement).appendChild(s)})()");
-                    }
-                    catch { }
-                }
                 strip.Refresh2();
             };
             core.DocumentTitleChanged += (s, e) =>
@@ -501,6 +495,21 @@ namespace TBrowser
             tab.Core.Navigate(url);
         }
 
+        /// <summary>Count hosts the proxy blocked; shown on the current tab, batched to one UI update.</summary>
+        private void OnBlocked(string host)
+        {
+            System.Threading.Interlocked.Increment(ref blockedPending);
+            if (System.Threading.Interlocked.Exchange(ref blockedPosted, 1) == 1 || !IsHandleCreated) return;
+            BeginInvoke((Action)(() =>
+            {
+                System.Threading.Interlocked.Exchange(ref blockedPosted, 0);
+                var n = System.Threading.Interlocked.Exchange(ref blockedPending, 0);
+                if (current == null) return;
+                current.Blocked += n;
+                address.SetBlocked(Settings.AdBlock ? current.Blocked : 0);
+            }));
+        }
+
         // ------------------------------------------------------------------ full screen video
 
         private void SetFullscreen(bool on)
@@ -540,7 +549,7 @@ namespace TBrowser
             else
             {
                 tab.Translated = true;
-                await tab.Core.ExecuteScriptAsync("window.__tbTranslate&&window.__tbTranslate()");
+                await tab.Core.ExecuteScriptAsync(translateScript + "\n;window.__tbTranslate()");
             }
             UpdateChrome();
         }
@@ -587,12 +596,14 @@ namespace TBrowser
             m.Items.Add(Item("Chặn quảng cáo" + (AdBlock.Count > 0 ? $"  ({AdBlock.Count / 1000}k tên miền)" : ""), "", () =>
             {
                 Settings.AdBlock = !Settings.AdBlock;
-                current?.Core?.Reload();
+                if (Settings.AdBlock && !LocalProxy.Running) AskRestart("Chặn quảng cáo");
+                else current?.Core?.Reload();
             }, Settings.AdBlock));
             m.Items.Add(Item("Chống chặn web (DNS bảo mật + tách gói)", "", () =>
             {
                 Settings.Bypass = !Settings.Bypass;
-                AskRestart("Chống chặn web");
+                if (Settings.Bypass && !LocalProxy.Running) AskRestart("Chống chặn web");
+                else current?.Core?.Reload();
             }, Settings.Bypass));
             m.Items.Add(Item("Tiết kiệm RAM (cho tab không dùng ngủ)", "", () => Settings.SaveRam = !Settings.SaveRam, Settings.SaveRam));
             var themeMenu = new ToolStripMenuItem("Giao diện") { Padding = new Padding(0, Theme.D(4), 0, Theme.D(4)) };

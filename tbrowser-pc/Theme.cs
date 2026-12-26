@@ -69,10 +69,12 @@ namespace TBrowser
             return p;
         }
 
+        private static readonly System.Collections.Generic.Dictionary<float, Font> IconFonts = new System.Collections.Generic.Dictionary<float, Font>();
+
         public static void Glyph(Graphics g, string glyph, Rectangle r, Color color, float size = 10.5f)
         {
-            using (var f = new Font(IconFamily, size))
-                TextRenderer.DrawText(g, glyph, f, r, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            if (!IconFonts.TryGetValue(size, out var f)) IconFonts[size] = f = new Font(IconFamily, size);
+            TextRenderer.DrawText(g, glyph, f, r, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
 
         // ---- Windows 10/11 title bar in the app's colours
