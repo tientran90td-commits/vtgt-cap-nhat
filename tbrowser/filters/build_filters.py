@@ -38,9 +38,18 @@ PLAIN_OPTIONS = {"third-party", "3p", "all", "important", "doc", "document"}
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "TBrowser-build"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode("utf-8", "replace").splitlines()
+    # The list servers are busy now and then (HTTP 503): try again before failing the build.
+    import time
+    for attempt in range(5):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "TBrowser-build"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode("utf-8", "replace").splitlines()
+        except Exception as e:
+            if attempt == 4:
+                raise
+            print(f"retry {url}: {e}")
+            time.sleep(10 * (attempt + 1))
 
 
 def main(out):
