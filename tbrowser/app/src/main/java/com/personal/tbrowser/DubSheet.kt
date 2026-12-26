@@ -46,9 +46,9 @@ class DubSheet(private val activity: AppCompatActivity, private val dubber: Dubb
         box.addView(text("Phụ đề & lồng tiếng Việt", 21f, R.color.bar_fg, bold = true).apply { setPadding(dp(6), 0, 0, dp(2)) })
         box.addView(
             text(
-                "Video nước ngoài trên mọi trang web: lấy phụ đề có sẵn, hoặc để AI tự nghe lời thoại, rồi dịch sang tiếng Việt. " +
+                "Video nước ngoài trên mọi trang web: dịch phụ đề có sẵn của video, hoặc dòng chữ phụ đề in trên hình, sang tiếng Việt. " +
                     "Dùng 2 nút trên video: CC để chỉ hiện phụ đề, nút lồng tiếng để đọc to, hoặc bật cả hai. " +
-                    "Lần đầu sẽ hiện % tiến trình rồi mới phát để chữ và giọng khớp; lần sau mở lại là có ngay.",
+                    "Video có phụ đề rời: hiện % rồi mới phát để chữ và giọng khớp; lần sau mở lại là có ngay.",
                 13f, R.color.bar_dim,
             ).apply { setPadding(dp(6), 0, dp(6), dp(12)) },
         )
@@ -64,38 +64,24 @@ class DubSheet(private val activity: AppCompatActivity, private val dubber: Dubb
             })
         }
 
-        section("AI tự nghe (video không có phụ đề)")
-        card {
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            addView(text(
-                if (SpeechModel.isInstalled()) "Đã cài · nghe tiếng Anh, Trung, Nhật, Hàn, Quảng Đông. Chạy offline trên máy."
-                else "Nghe tiếng Anh, Trung, Nhật, Hàn, Quảng Đông ngay trên máy (offline). Tải một lần ${SpeechModel.SIZE_MB} MB.",
+        section("Chữ phụ đề in trên video")
+        box.addView(
+            text(
+                "Video không có phụ đề rời: bấm CC trên video, app đọc dòng chữ in sẵn trên hình, dịch và hiện tiếng Việt ngay phía trên. Chọn loại chữ của video:",
                 13f, R.color.bar_dim,
-            ))
-            if (!SpeechModel.isInstalled()) {
-                val button = pillButton(
-                    if (SpeechModel.progress >= 0) "Đang tải… ${(SpeechModel.progress * 100).toInt()}%" else "Tải bộ AI nghe (${SpeechModel.SIZE_MB} MB)",
-                    filled = true,
-                ) {}
-                button.setOnClickListener {
-                    if (SpeechModel.progress >= 0) return@setOnClickListener
-                    button.isEnabled = false
-                    activity.lifecycleScope.launch {
-                        val ticker = launch {
-                            while (true) {
-                                val p = SpeechModel.progress
-                                button.text = if (p >= 0) "Đang tải… ${(p * 100).toInt()}%" else "Đang chuẩn bị…"
-                                kotlinx.coroutines.delay(400)
-                            }
-                        }
-                        val ok = SpeechModel.install()
-                        ticker.cancel()
-                        Downloads.toast(activity, if (ok) "Đã cài bộ AI nghe giọng nói" else "Tải thất bại, kiểm tra mạng rồi thử lại")
-                        if (ok) dubber.retry()
-                        if (sheet.isShowing) build()
-                    }
-                }
-                addView(button, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(10) })
+            ).apply { setPadding(dp(6), 0, dp(6), dp(8)) },
+        )
+        card {
+            listOf(
+                "latin" to ("Tiếng Anh và chữ Latin" to "Anh, Pháp, Tây Ban Nha, Indonesia…"),
+                "zh" to ("Tiếng Trung" to "Phim Trung Quốc, Đài Loan, Hồng Kông"),
+                "ja" to ("Tiếng Nhật" to "Anime, phim Nhật"),
+                "ko" to ("Tiếng Hàn" to "Phim Hàn Quốc"),
+            ).forEach { (id, label) ->
+                addView(voiceRow(label.first, label.second, null, DubSettings.screenScript == id) {
+                    DubSettings.changeScreenScript(id)
+                    build()
+                })
             }
         }
 

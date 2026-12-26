@@ -80,4 +80,9 @@ dependencies {
     // Offline Vietnamese voices: sherpa-onnx (Apache-2.0); CI downloads the AAR into app/libs.
     implementation(files("libs/sherpa-onnx.aar"))
     implementation("org.apache.commons:commons-compress:1.27.1")
+    // Reading subtitles drawn in videos: ML Kit text recognition, models from Play services.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition-japanese:16.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.1")
 }

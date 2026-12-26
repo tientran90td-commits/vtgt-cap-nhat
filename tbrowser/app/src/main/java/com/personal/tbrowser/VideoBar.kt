@@ -130,6 +130,20 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
         root.post { layout() }
     }
 
+    /** Top of the subtitle drawn in the picture (root content coordinates): the Vietnamese line goes just above it. */
+    var anchorTop: Int? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            if (subtitle.isVisible) root.post { layout() }
+        }
+
+    /** TBrowser's own views over the video, in window coordinates (not to be read as subtitles). */
+    fun obstacles(): List<Rect> = listOf(bar, subtitle).filter { it.isVisible && it.width > 0 }.map { v ->
+        val at = IntArray(2).also { v.getLocationInWindow(it) }
+        Rect(at[0], at[1], at[0] + v.width, at[1] + v.height).apply { inset(-dp(4f), -dp(4f)) }
+    }
+
     fun subtitle(text: String?) {
         subtitle.text = text.orEmpty()
         subtitle.isVisible = !text.isNullOrBlank() && (video != null || whole)
@@ -161,7 +175,8 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
             )
             val x = area.left + (area.width() - subtitle.measuredWidth) / 2
             val bottomGap = if (whole) (area.height() * 0.1f).toInt() else (area.height() * 0.14f).toInt()
-            val y = (area.bottom - bottomGap - subtitle.measuredHeight).coerceAtLeast(area.top)
+            val bottom = anchorTop?.let { it - dp(8f) } ?: (area.bottom - bottomGap)
+            val y = (bottom - subtitle.measuredHeight).coerceAtLeast(area.top)
             subtitle.translationX = x.toFloat()
             subtitle.translationY = y.toFloat()
         }

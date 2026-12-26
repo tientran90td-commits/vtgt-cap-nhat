@@ -246,15 +246,10 @@
     root.classList.add('__tbvo');
   };
 
-  // ---- speech recognition: where the video comes from, and its sound for live listening
+  // ---- where the main video comes from (for downloads)
   window.__tbSrc = function () {
     var v = mainVideo();
     return v ? (v.currentSrc || v.src || '') : '';
-  };
-
-  window.__tbDur = function () {
-    var v = mainVideo();
-    return v ? v.duration : 0;
   };
 
   // ---- where the main video is on screen (for the floating media buttons)

@@ -213,8 +213,7 @@ class BrowserActivity : AppCompatActivity() {
             if (::videoBar.isInitialized) videoBar.subtitle(text)
         }
         dubber.onState = { updateVideoBar() }
-        dubber.onNeedModel = { DubSheet(this, dubber).show() }
-        dubber.mediaUrls = { current?.media?.let { synchronized(it) { it.toList() } }.orEmpty() }
+        dubber.onScreenMode = { on -> readScreen(on) }
         if (multiProfile) runCatching { ProfileStore.getInstance().deleteProfile(INCOGNITO) }
         setupViews()
 
@@ -373,6 +372,8 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        readScreen(false)
+        screenText.close()
         MediaService.controller = null
         MediaService.hide(this)
         runCatching { unregisterReceiver(pipReceiver) }
@@ -1004,18 +1005,7 @@ class BrowserActivity : AppCompatActivity() {
         val tab = current
         val whole = customView != null || pseudoFull || pip
         videoBar.setState(dubber.wantSubs, dubber.wantDub, dubber.preparing, customView != null || pseudoFull)
-        val rect = tab?.videoRect?.let { css ->
-            @Suppress("DEPRECATION")
-            val scale = tab.web.scale
-            val web = IntArray(2).also { tab.web.getLocationInWindow(it) }
-            val box = IntArray(2).also { root.getLocationInWindow(it) }
-            val dx = web[0] - box[0] - root.paddingLeft
-            val dy = web[1] - box[1] - root.paddingTop
-            Rect(
-                dx + (css.left * scale).toInt(), dy + (css.top * scale).toInt(),
-                dx + (css.right * scale).toInt(), dy + (css.bottom * scale).toInt(),
-            )
-        }
+        val rect = tab?.let { videoInWindow(it) }?.apply { offset(-rootOrigin()[0], -rootOrigin()[1]) }
         val buttons = tab != null && !pip && !address.hasFocus() && (rect != null || whole) && !isHome(tab.url)
         videoBar.place(rect, whole, buttons)
         if (tab != null) {
@@ -1023,6 +1013,73 @@ class BrowserActivity : AppCompatActivity() {
             updateMedia(tab)
         }
         if (!dubber.hasVideo && rect == null && !whole) videoBar.subtitle(null) else videoBar.subtitle(subtitleText)
+    }
+
+    /** The page's main video in window coordinates, or null. */
+    private fun videoInWindow(tab: Tab): Rect? {
+        val css = tab.videoRect ?: return null
+        @Suppress("DEPRECATION")
+        val scale = tab.web.scale
+        val web = IntArray(2).also { tab.web.getLocationInWindow(it) }
+        return Rect(
+            web[0] + (css.left * scale).toInt(), web[1] + (css.top * scale).toInt(),
+            web[0] + (css.right * scale).toInt(), web[1] + (css.bottom * scale).toInt(),
+        )
+    }
+
+    /** Window position of the root's content corner (where the video buttons are placed from). */
+    private fun rootOrigin(): IntArray {
+        val at = IntArray(2).also { root.getLocationInWindow(it) }
+        return intArrayOf(at[0] + root.paddingLeft, at[1] + root.paddingTop)
+    }
+
+    // ---- subtitles drawn in the picture
+
+    private val screenText by lazy { ScreenText(this) }
+    private var screenReading = false
+    private var screenProblemShown = false
+
+    private val screenTick = object : Runnable {
+        override fun run() {
+            if (!screenReading) return
+            readScreenOnce()
+            main.postDelayed(this, if (current?.playing == true) 380L else 1_200L)
+        }
+    }
+
+    private fun readScreen(on: Boolean) {
+        screenReading = on
+        main.removeCallbacks(screenTick)
+        if (::videoBar.isInitialized) videoBar.anchorTop = null
+        screenProblemShown = false
+        if (on) main.postDelayed(screenTick, 300)
+    }
+
+    private fun readScreenOnce() {
+        val tab = current ?: return
+        if (Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode) return
+        if (!::videoBar.isInitialized || lifecycle.currentState < Lifecycle.State.RESUMED) return
+        val video = if (customView != null) {
+            Rect(0, 0, window.decorView.width, window.decorView.height)
+        } else {
+            videoInWindow(tab) ?: return
+        }
+        val visible = Rect(0, 0, window.decorView.width, window.decorView.height)
+        // Subtitles sit in the lower part of the picture.
+        val area = Rect(video.left, video.top + (video.height() * 0.5f).toInt(), video.right, video.bottom)
+        if (!area.intersect(visible)) return
+        screenText.read(area, video, videoBar.obstacles()) { line ->
+            if (!screenReading) return@read
+            val origin = rootOrigin()
+            line?.box?.let { videoBar.anchorTop = it.top - origin[1] }
+            dubber.onScreenLine(line?.text)
+            val problem = screenText.problem
+            if (problem != null && !screenProblemShown) {
+                screenProblemShown = true
+                showPill("Đang tải bộ đọc chữ của Google, đợi ít phút rồi thử lại")
+                main.postDelayed({ showPill(null) }, 6_000)
+            }
+        }
     }
 
     private fun toggleFullscreen() {
