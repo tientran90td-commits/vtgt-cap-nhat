@@ -113,6 +113,7 @@ namespace TBrowser
                 if (Array.IndexOf(args, "--portable") >= 0) return false;
                 Directory.CreateDirectory(InstallDir);
                 File.Copy(self, installed, true);
+                DeleteFile(installed + ":Zone.Identifier"); // no second "downloaded from the Internet" prompt
                 EnsureShortcuts(installed, true);
                 Process.Start(new ProcessStartInfo(installed) { UseShellExecute = true, Arguments = args.Length > 0 ? QuoteAll(args) : "" });
                 return true;
@@ -123,6 +124,9 @@ namespace TBrowser
                 return false;
             }
         }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool DeleteFile(string path);
 
         private static string QuoteAll(string[] args)
         {
