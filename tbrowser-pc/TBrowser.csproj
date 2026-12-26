@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    TBrowser for Windows: one self-contained TBrowser.exe (.NET Framework 4.8 and the WebView2
+    runtime ship with Windows 10/11). The WebView2 libraries, page scripts and the ad-block list
+    are embedded as resources and unpacked to %LocalAppData%\TBrowser on first start.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>TBrowser</AssemblyName>
+    <RootNamespace>TBrowser</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>1.0.0</Version>
+    <Product>TBrowser</Product>
+    <Company>Tiền</Company>
+    <Description>TBrowser - trình duyệt nhẹ</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" GeneratePathProperty="true" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Assets\home.html" LogicalName="assets/home.html" />
+    <EmbeddedResource Include="Assets\tbrowser.js" LogicalName="assets/tbrowser.js" />
+    <EmbeddedResource Include="Assets\hosts.txt" LogicalName="assets/hosts.txt" Condition="Exists('Assets\hosts.txt')" />
+  </ItemGroup>
+
+  <!-- Embed the WebView2 libraries so the program is a single exe. -->
+  <Target Name="EmbedWebView2" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <_Wv2Managed Include="$(PkgMicrosoft_Web_WebView2)\lib\net4*\Microsoft.Web.WebView2.Core.dll;$(PkgMicrosoft_Web_WebView2)\lib\net4*\Microsoft.Web.WebView2.WinForms.dll" />
+      <EmbeddedResource Include="@(_Wv2Managed)" LogicalName="lib/%(Filename)%(Extension)" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="native/x64/WebView2Loader.dll" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x86\native\WebView2Loader.dll" LogicalName="native/x86/WebView2Loader.dll" />
+      <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-arm64\native\WebView2Loader.dll" LogicalName="native/arm64/WebView2Loader.dll" />
+    </ItemGroup>
+    <Error Condition="'@(_Wv2Managed)' == ''" Text="WebView2 managed libraries not found under $(PkgMicrosoft_Web_WebView2)\lib" />
+  </Target>
+</Project>
