@@ -9,6 +9,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        Crashes.install(this)
         Prefs.init(this)
         AppCompatDelegate.setDefaultNightMode(Prefs.nightMode)
         AdBlock.init(this)
@@ -19,6 +20,38 @@ class App : Application() {
     companion object {
         lateinit var instance: App
             private set
+    }
+}
+
+/**
+ * Keeps the last crash on the phone so the next start can show it (to copy and send),
+ * then lets Android handle the crash as usual.
+ */
+object Crashes {
+    private const val FILE = "last-crash.txt"
+
+    fun install(context: Context) {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val text = buildString {
+                    append("TBrowser ").append(BuildConfig.VERSION_NAME)
+                    append(" · Android ").append(android.os.Build.VERSION.RELEASE)
+                    append(" · ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+                    append(" · luồng ").append(thread.name).append('\n')
+                    append(android.util.Log.getStackTraceString(error))
+                }
+                java.io.File(context.filesDir, FILE).writeText(text.take(12_000))
+            }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
+    /** The crash saved last time, once (it is removed). */
+    fun takeLast(context: Context): String? {
+        val f = java.io.File(context.filesDir, FILE)
+        if (!f.exists()) return null
+        return runCatching { f.readText() }.getOrNull().also { f.delete() }
     }
 }
 

@@ -67,24 +67,36 @@ class ScreenText(private val activity: Activity) {
                     done(null)
                     return@request
                 }
-                client().process(InputImage.fromBitmap(bitmap, 0))
-                    .addOnSuccessListener { text ->
-                        problem = null
-                        busy = false
-                        done(pick(text, area, video, scale, skip))
-                    }
-                    .addOnFailureListener { e ->
-                        Log.w("TBrowserOcr", "text recognition failed", e)
-                        problem = e.message
-                        busy = false
-                        done(null)
-                    }
+                try {
+                    client().process(InputImage.fromBitmap(bitmap, 0))
+                        .addOnSuccessListener { text ->
+                            problem = null
+                            failures = 0
+                            busy = false
+                            val line = runCatching { pick(text, area, video, scale, skip) }.getOrNull()
+                            done(line)
+                        }
+                        .addOnFailureListener { e -> failed(e, done) }
+                } catch (e: Throwable) {
+                    failed(e, done)
+                }
             }, Handler(Looper.getMainLooper()))
-        } catch (e: IllegalArgumentException) {
-            busy = false
-            done(null)
+        } catch (e: Throwable) {
+            failed(e, done)
         }
     }
+
+    private fun failed(e: Throwable, done: (Line?) -> Unit) {
+        Log.w("TBrowserOcr", "text recognition failed", e)
+        problem = e.message ?: e.javaClass.simpleName
+        failures++
+        busy = false
+        done(null)
+    }
+
+    /** Reading failed this many times in a row (the caller stops after a few). */
+    var failures = 0
+        private set
 
     private fun pick(text: Text, area: Rect, video: Rect, scale: Float, skip: List<Rect>): Line? {
         val videoH = video.height().coerceAtLeast(1)
@@ -123,7 +135,7 @@ class ScreenText(private val activity: Activity) {
     }
 
     fun close() {
-        recognizer?.close()
+        runCatching { recognizer?.close() }
         recognizer = null
     }
 }

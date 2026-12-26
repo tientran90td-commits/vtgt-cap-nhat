@@ -218,6 +218,16 @@ class BrowserActivity : AppCompatActivity() {
         dubber.onScreenMode = { on -> readScreen(on) }
         if (multiProfile) runCatching { ProfileStore.getInstance().deleteProfile(INCOGNITO) }
         setupViews()
+        Crashes.takeLast(this)?.let { report ->
+            main.postDelayed({
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("TBrowser vừa bị văng")
+                    .setMessage("Gửi đoạn lỗi này cho người làm app để sửa:\n\n" + report.take(1_500))
+                    .setPositiveButton("Sao chép lỗi") { _, _ -> Downloads.copy(this, report) }
+                    .setNegativeButton("Đóng", null)
+                    .show()
+            }, 600)
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = goBack()
@@ -1102,8 +1112,15 @@ class BrowserActivity : AppCompatActivity() {
             val problem = screenText.problem
             if (problem != null && !screenProblemShown) {
                 screenProblemShown = true
-                showPill("Đang tải bộ đọc chữ của Google, đợi ít phút rồi thử lại")
-                main.postDelayed({ showPill(null) }, 6_000)
+                val waiting = problem.contains("download", true) || problem.contains("module", true)
+                showPill(if (waiting) "Đang tải bộ đọc chữ của Google, đợi ít phút rồi thử lại" else "Chưa đọc được chữ trên video: $problem")
+                main.postDelayed({ showPill(null) }, 7_000)
+            }
+            if (screenText.failures >= 8) {
+                // Keeps failing: stop instead of trying three times a second.
+                readScreen(false)
+                showPill("Máy chưa đọc được chữ trên video (cần Google Play services)")
+                main.postDelayed({ showPill(null) }, 7_000)
             }
         }
     }
