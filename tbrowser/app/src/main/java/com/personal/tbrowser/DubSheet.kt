@@ -17,7 +17,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
 import kotlinx.coroutines.launch
 
-/** Settings for the Vietnamese voice-over: on/off, voices (main + male), volume and speed. */
+/** Settings for Vietnamese subtitles and voice-over: switches, speech model, voices, volume and speed. */
 class DubSheet(private val activity: AppCompatActivity, private val dubber: Dubber) {
     private val sheet = BottomSheetDialog(activity)
     private val box = LinearLayout(activity).apply {
@@ -43,27 +43,67 @@ class DubSheet(private val activity: AppCompatActivity, private val dubber: Dubb
             topMargin = dp(10)
             bottomMargin = dp(16)
         })
-        box.addView(text("Lồng tiếng Việt", 21f, R.color.bar_fg, bold = true).apply { setPadding(dp(6), 0, 0, dp(2)) })
+        box.addView(text("Phụ đề & lồng tiếng Việt", 21f, R.color.bar_fg, bold = true).apply { setPadding(dp(6), 0, 0, dp(2)) })
         box.addView(
             text(
-                "AI nghe lời thoại của video nước ngoài, dịch sang tiếng Việt và đọc lên, giọng gốc được vặn nhỏ lại. " +
-                    "Hoạt động với YouTube và video có phụ đề.",
+                "Video nước ngoài trên mọi trang web: lấy phụ đề có sẵn, hoặc để AI tự nghe lời thoại, rồi dịch sang tiếng Việt. " +
+                    "Dùng 2 nút trên video: CC để chỉ hiện phụ đề, nút lồng tiếng để đọc to, hoặc bật cả hai. " +
+                    "Lần đầu sẽ hiện % tiến trình rồi mới phát để chữ và giọng khớp; lần sau mở lại là có ngay.",
                 13f, R.color.bar_dim,
             ).apply { setPadding(dp(6), 0, dp(6), dp(12)) },
         )
 
         card {
-            addView(switchRow("Bật lồng tiếng Việt", dubber.lastResult ?: dubber.voiceLabel, DubSettings.enabled) {
-                DubSettings.switchOn(it)
-                dubber.retry()
+            addView(switchRow("Phụ đề tiếng Việt", "Hiện chữ tiếng Việt trên video · tự bật với video có sẵn phụ đề", DubSettings.subtitles) {
+                DubSettings.switchSubtitles(it)
+                dubber.applySettings()
             })
+            addView(switchRow("Lồng tiếng Việt", dubber.lastResult ?: dubber.voiceLabel ?: "Đọc lời thoại bằng giọng Việt · tự bật với video có sẵn phụ đề", DubSettings.enabled) {
+                DubSettings.switchOn(it)
+                dubber.applySettings()
+            })
+        }
+
+        section("AI tự nghe (video không có phụ đề)")
+        card {
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            addView(text(
+                if (SpeechModel.isInstalled()) "Đã cài · nghe tiếng Anh, Trung, Nhật, Hàn, Quảng Đông. Chạy offline trên máy."
+                else "Nghe tiếng Anh, Trung, Nhật, Hàn, Quảng Đông ngay trên máy (offline). Tải một lần ${SpeechModel.SIZE_MB} MB.",
+                13f, R.color.bar_dim,
+            ))
+            if (!SpeechModel.isInstalled()) {
+                val button = pillButton(
+                    if (SpeechModel.progress >= 0) "Đang tải… ${(SpeechModel.progress * 100).toInt()}%" else "Tải bộ AI nghe (${SpeechModel.SIZE_MB} MB)",
+                    filled = true,
+                ) {}
+                button.setOnClickListener {
+                    if (SpeechModel.progress >= 0) return@setOnClickListener
+                    button.isEnabled = false
+                    activity.lifecycleScope.launch {
+                        val ticker = launch {
+                            while (true) {
+                                val p = SpeechModel.progress
+                                button.text = if (p >= 0) "Đang tải… ${(p * 100).toInt()}%" else "Đang chuẩn bị…"
+                                kotlinx.coroutines.delay(400)
+                            }
+                        }
+                        val ok = SpeechModel.install()
+                        ticker.cancel()
+                        Downloads.toast(activity, if (ok) "Đã cài bộ AI nghe giọng nói" else "Tải thất bại, kiểm tra mạng rồi thử lại")
+                        if (ok) dubber.retry()
+                        if (sheet.isShowing) build()
+                    }
+                }
+                addView(button, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(10) })
+            }
         }
 
         box.addView(LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(10), 0, dp(4))
             addView(pillButton("Nghe thử", filled = true) { dubber.testVoice() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(6) })
-            addView(pillButton("Lồng tiếng lại", filled = false) {
+            addView(pillButton("Tạo lại", filled = false) {
                 dubber.retry()
                 sheet.dismiss()
             }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) })

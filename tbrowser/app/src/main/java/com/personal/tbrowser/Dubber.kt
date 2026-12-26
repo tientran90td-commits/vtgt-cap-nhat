@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.media.AudioAttributes
 import android.os.Bundle
+import android.util.Log
+import android.webkit.CookieManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -26,6 +28,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 
 object DubSettings {
@@ -48,6 +51,10 @@ object DubSettings {
         private set
     var maleVoiceId = "nam"
         private set
+    /** Show Vietnamese subtitles over the video (also without the voice). */
+    var subtitles = true
+        private set
+    val active: Boolean get() = enabled || subtitles
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("dub", Context.MODE_PRIVATE)
@@ -59,8 +66,10 @@ object DubSettings {
         leadMs = p.getInt("lead_ms", 0)
         genderAware = p.getBoolean("gender_aware", true)
         maleVoiceId = p.getString("male_voice", "nam") ?: "nam"
+        subtitles = p.getBoolean("subtitles", true)
     }
 
+    fun switchSubtitles(on: Boolean) { subtitles = on; prefs?.edit()?.putBoolean("subtitles", on)?.apply() }
     fun switchOn(on: Boolean) { enabled = on; prefs?.edit()?.putBoolean("enabled", on)?.apply() }
     fun changeOriginalVolume(v: Float) { originalVolume = v.coerceIn(0f, 1f); prefs?.edit()?.putFloat("original_volume", originalVolume)?.apply() }
     fun changeVoice(id: String) { voiceId = id; prefs?.edit()?.putString("voice", id)?.apply() }
@@ -89,7 +98,7 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
     private val clips = ClipPlayer()
 
     private var web: WebView? = null
-    private var key: String? = null
+    @Volatile private var key: String? = null
     private var ready = false
     private var prepareJob: Job? = null
     private var statusJob: Job? = null
@@ -109,6 +118,18 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
     private var utteranceSeq = 0
     private var speaking = false
     private var ducked = false
+
+    // Speech recognition, for videos without subtitles (see Transcriber).
+    private class AsrSource(val hls: Boolean, val url: String, val headers: Map<String, String>)
+    private val asrExecutor = Executors.newSingleThreadExecutor()
+    private val asrThread = asrExecutor.asCoroutineDispatcher()
+    @Volatile private var playhead = 0L
+
+    /** Found media links of the tab on screen (for HLS / file sources). */
+    var mediaUrls: () -> List<String> = { emptyList() }
+    /** Vietnamese subtitle to show over the video, or null. */
+    var onSubtitle: (String?) -> Unit = {}
+    private var subtitle: String? = null
 
     /** Last message, for the settings dialog. */
     var lastResult: String? = null
@@ -136,31 +157,50 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
         web = view
     }
 
+    /** Whether the person wants Vietnamese subtitles / the voice for the video on screen. */
+    var wantSubs = false
+        private set
+    var wantDub = false
+        private set
+    /** Getting the video's speech ready (with a percentage on the status pill). */
+    var preparing = false
+        private set
+    /** A video is on screen (the buttons can be used). */
+    val hasVideo: Boolean get() = key != null
+    /** The buttons' state changed. */
+    var onState: () -> Unit = {}
+    /** The speech model is needed and not installed: offer the download. */
+    var onNeedModel: () -> Unit = {}
+
     private fun onTick(view: WebView, url: String?, pos: Long, paused: Boolean, rate: Float, tracks: Int) {
         if (view !== web) return
-        if (!DubSettings.enabled) {
+        if (pos < 0) {
             if (key != null) reset(restoreVolume = true)
             return
         }
-        if (pos < 0) return
+        playhead = pos
         val yt = Captions.youtubeId(url)
-        val newKey = when {
-            yt != null -> "yt:$yt"
-            tracks > 0 -> "page:" + url.orEmpty().substringBefore('#')
-            else -> null
-        }
-        if (newKey == null) {
-            if (key != null) reset(restoreVolume = true)
-            return
-        }
+        val newKey = if (yt != null) "yt:$yt" else "page:" + url.orEmpty().substringBefore('#')
         if (newKey != key) {
             reset(restoreVolume = true)
             key = newKey
             lastPos = pos
-            prepare(newKey, yt, pos)
+            // Videos that come with subtitles start by themselves (as set in the settings);
+            // the others wait for the buttons, as the AI has to listen to the whole video first.
+            if (yt != null || tracks > 0) {
+                wantSubs = DubSettings.subtitles
+                wantDub = DubSettings.enabled
+                if (wantSubs || wantDub) prepare(newKey, allowListen = false)
+            }
+            onState()
             return
         }
         if (!ready) return
+        if (wantSubs) updateSubtitle(pos)
+        if (!wantDub) {
+            lastPos = pos
+            return
+        }
         if (paused) {
             if (speaking) stopVoice()
             lastPos = pos
@@ -170,7 +210,7 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
             // Seek: start again from the sentence under the playhead.
             stopVoice()
             clearPending()
-            nextIndex = synchronized(cues) { cues.indexOfFirst { it.endMs > pos }.let { if (it < 0) cues.size else it } }
+            nextIndex = indexAt(pos)
         }
         lastPos = pos
         prefetch(pos)
@@ -203,61 +243,298 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
                 "f" -> false
                 else -> lastMale
             }
-            if (key != null && ready) speak(cue, slotEnd, rate, lastMale)
+            if (key != null && ready && wantDub) speak(cue, slotEnd, rate, lastMale)
         }
+    }
+
+    private fun indexAt(pos: Long) = synchronized(cues) {
+        cues.indexOfFirst { it.endMs > pos }.let { if (it < 0) cues.size else it }
+    }
+
+    // ---------------------------------------------------------------- buttons
+
+    /** The subtitles button on the video. */
+    fun toggleSubtitles() = want(!wantSubs, wantDub)
+
+    /** The voice-over button on the video. */
+    fun toggleDub() = want(wantSubs, !wantDub)
+
+    /** The switches in the settings changed: apply them to the video on screen too. */
+    fun applySettings() {
+        if (key != null) want(DubSettings.subtitles, DubSettings.enabled)
+    }
+
+    private fun want(subs: Boolean, dub: Boolean) {
+        val k = key
+        if (k == null) {
+            show("Hãy mở một video trước")
+            return
+        }
+        val dubNow = dub && !wantDub
+        wantSubs = subs
+        wantDub = dub
+        if (!subs) setSubtitle(null)
+        if (!dub) {
+            stopVoice()
+            clearPending()
+        }
+        onState()
+        when {
+            !subs && !dub -> {
+                if (preparing) cancelPrep() else show("Đã tắt phụ đề và lồng tiếng")
+            }
+            preparing -> Unit
+            !ready -> prepare(k, allowListen = true)
+            dubNow -> scope.launch {
+                show("Đang chuẩn bị giọng đọc…", sticky = true)
+                ensureVoice()
+                if (key != k) return@launch
+                if (ttsReady != true && offlineVoice == null) {
+                    wantDub = false
+                    onState()
+                    show(noVoiceMessage(), durationMs = 9_000)
+                    return@launch
+                }
+                js("window.__tbListen&&window.__tbListen($followsGender)")
+                nextIndex = indexAt(lastPos)
+                show(activeLabel())
+            }
+            else -> show(activeLabel())
+        }
+    }
+
+    private fun cancelPrep() {
+        prepareJob?.cancel()
+        prepareJob = null
+        preparing = false
+        finishPrep()
+        onState()
+        show("Đã hủy")
     }
 
     // ---------------------------------------------------------------- preparing
 
-    /** Speech of the video: sentences to read now, an optional message, and the rest to translate later. */
-    private class Speech(
+    /** Vietnamese sentences of the video, or why there are none. */
+    private class Speech(val cues: List<Cue>, val message: String? = null)
+
+    /** Sentences in the spoken language (or already Vietnamese); [listen]: none exist, the AI may listen. */
+    private class Original(
         val cues: List<Cue>,
+        val vietnamese: Boolean = false,
         val message: String? = null,
-        val rest: (suspend (String) -> Unit)? = null,
+        val listen: Boolean = false,
     )
 
-    private fun prepare(forKey: String, youtubeId: String?, startPos: Long) {
-        show("AI đang nhận diện giọng nói…", sticky = true)
+    /** Shown to the person as is. */
+    private class Problem(message: String) : Exception(message)
+
+    private fun activeLabel(): String {
+        val who = if (followsGender) " · nam: ${maleVoice?.name}" else ""
+        return when {
+            wantDub && wantSubs -> "Đang lồng tiếng + phụ đề · ${voiceLabel.orEmpty()}$who"
+            wantDub -> "Đang lồng tiếng Việt · ${voiceLabel.orEmpty()}$who"
+            else -> "Đang hiện phụ đề tiếng Việt"
+        }
+    }
+
+    private fun progress(label: String, fraction: Float) {
+        show("$label ${(fraction.coerceIn(0f, 1f) * 100).toInt()}%", sticky = true)
+    }
+
+    /**
+     * Everything is ready before the video goes on: all sentences heard and translated (shown
+     * as a percentage), so the subtitles and the voice land on time. Results are kept on the
+     * phone, so the same video opens at once next time.
+     */
+    private fun prepare(forKey: String, allowListen: Boolean) {
+        preparing = true
+        onState()
         pauseVideo()
+        show("Đang lấy lời thoại…", sticky = true)
         prepareJob = scope.launch {
-            val voice = scope.async { ensureVoice() }
-            val speech = runCatching {
-                if (youtubeId != null) withContext(Dispatchers.IO) { youtubeSpeech(youtubeId, startPos) } else pageSpeech()
-            }.getOrElse { Speech(emptyList(), "Không lồng tiếng được: ${it.javaClass.simpleName}") }
-            if (key != forKey) return@launch
-            if (speech.cues.isEmpty()) {
-                show(speech.message ?: "Không lồng tiếng được video này", durationMs = 6_000)
-                finishPrep()
-                return@launch
-            }
-            voice.await()
-            if (key != forKey) return@launch
-            if (ttsReady != true && offlineVoice == null) {
-                show(noVoiceMessage(), durationMs = 9_000)
-                finishPrep()
-                return@launch
-            }
-            synchronized(cues) {
-                cues.clear()
-                cues.addAll(speech.cues.sortedBy { it.startMs })
-                nextIndex = cues.indexOfFirst { it.endMs > startPos }.let { if (it < 0) cues.size else it }
-            }
-            js("window.__tbListen&&window.__tbListen($followsGender)")
-            ready = true
-            offlineVoice?.let { v ->
-                // Have the first sentences ready before the video moves on.
-                show("Đang chuẩn bị giọng đọc…", sticky = true)
-                val first = synchronized(cues) { cues.drop(nextIndex).take(2) }
-                withTimeoutOrNull(8_000) {
-                    for (cue in first) pending.getOrPut(clipKey(cue, false)) { synthAsync(v, cue) }.await()
+            try {
+                val speech = try {
+                    loadSpeech(forKey, allowListen)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Problem) {
+                    Speech(emptyList(), e.message)
+                } catch (e: Exception) {
+                    Log.w("TBrowserDub", "preparing failed", e)
+                    Speech(emptyList(), "Không tạo được: ${e.javaClass.simpleName}")
                 }
                 if (key != forKey) return@launch
+                if (speech.cues.isEmpty()) {
+                    wantSubs = false
+                    wantDub = false
+                    show(speech.message ?: "Không tạo được phụ đề cho video này", durationMs = 8_000)
+                    return@launch
+                }
+                synchronized(cues) {
+                    cues.clear()
+                    cues.addAll(speech.cues.sortedBy { it.startMs })
+                }
+                if (wantDub) {
+                    show("Đang chuẩn bị giọng đọc…", sticky = true)
+                    ensureVoice()
+                    if (key != forKey) return@launch
+                    if (ttsReady != true && offlineVoice == null) {
+                        wantDub = false
+                        show(noVoiceMessage(), durationMs = 9_000)
+                    }
+                }
+                nextIndex = indexAt(playhead)
+                lastPos = playhead
+                js("window.__tbListen&&window.__tbListen(${followsGender && wantDub})")
+                ready = true
+                offlineVoice?.takeIf { wantDub }?.let { v ->
+                    // Have the first sentences ready before the video moves on.
+                    val first = synchronized(cues) { cues.drop(nextIndex).take(2) }
+                    withTimeoutOrNull(8_000) {
+                        for (cue in first) pending.getOrPut(clipKey(cue, false)) { synthAsync(v, cue) }.await()
+                    }
+                    if (key != forKey) return@launch
+                }
+                if (wantSubs || wantDub) show(activeLabel())
+            } finally {
+                if (key == forKey) {
+                    preparing = false
+                    finishPrep()
+                    onState()
+                }
             }
-            val who = if (followsGender) " · nam: ${maleVoice?.name}" else ""
-            show("Đang lồng tiếng Việt · ${voiceLabel.orEmpty()}$who")
-            finishPrep()
-            speech.rest?.let { rest -> scope.launch { rest(forKey) } }
         }
+    }
+
+    private suspend fun loadSpeech(forKey: String, allowListen: Boolean): Speech {
+        withContext(Dispatchers.IO) { SubtitleCache.load(forKey) }?.let { return Speech(it) }
+        val youtubeId = forKey.removePrefix("yt:").takeIf { forKey.startsWith("yt:") }
+        var original = if (youtubeId != null) withContext(Dispatchers.IO) { youtubeOriginal(youtubeId) } else pageOriginal()
+        var listened = false
+        if (original.cues.isEmpty()) {
+            if (!original.listen) return Speech(emptyList(), original.message)
+            if (!allowListen) {
+                return Speech(emptyList(), "Video không có phụ đề · bấm nút CC hoặc lồng tiếng trên video để AI tự nghe")
+            }
+            if (!SpeechModel.isInstalled()) {
+                onNeedModel()
+                throw Problem("Video không có phụ đề: cần tải bộ AI nghe giọng nói (${SpeechModel.SIZE_MB} MB, một lần) để tự tạo")
+            }
+            val heard = listen(forKey, youtubeId)
+            if (heard.isEmpty()) throw Problem("AI không nghe thấy lời thoại nào trong video")
+            original = Original(heard)
+            listened = true
+        }
+        val vi = if (original.vietnamese) original.cues else {
+            translateAll(forKey, original.cues, if (listened) 0.9f else 0f)
+                ?: throw Problem("Không dịch được, kiểm tra mạng rồi bấm lại")
+        }
+        if (vi.isEmpty()) throw Problem("Không có lời thoại để dịch")
+        withContext(Dispatchers.IO) { SubtitleCache.save(forKey, vi) }
+        return Speech(vi)
+    }
+
+    /** Translate every sentence, in batches, showing how far it got. */
+    private suspend fun translateAll(forKey: String, original: List<Cue>, from: Float): List<Cue>? {
+        val out = ArrayList<Cue>(original.size)
+        val chunks = original.chunked(TRANSLATE_BATCH)
+        for ((i, chunk) in chunks.withIndex()) {
+            if (key != forKey) return null
+            progress("Đang dịch sang tiếng Việt…", from + (1 - from) * i / chunks.size)
+            var done: List<Cue>? = null
+            for (attempt in 0 until 3) {
+                done = withContext(Dispatchers.IO) { translateCues(chunk) }
+                if (done != null) break
+                delay(1_000L * (attempt + 1))
+            }
+            out += done ?: return null
+        }
+        return out
+    }
+
+    /** The AI listens to the whole soundtrack, ahead of playback, and writes down each sentence. */
+    private suspend fun listen(forKey: String, youtubeId: String?): List<Cue> {
+        show("Đang tìm âm thanh của video…", sticky = true)
+        val source = runCatching { findAsrSource(youtubeId) }.getOrNull()
+            ?: throw Problem("Trang này không cho đọc âm thanh video nên AI chưa nghe được")
+        val seconds = evaluate("window.__tbDur?String(window.__tbDur()):''")?.toDoubleOrNull() ?: 0.0
+        if (seconds.isInfinite()) throw Problem("Video phát trực tiếp: chưa tạo phụ đề được")
+        val durationMs = (seconds * 1000).toLong()
+        val heard = ArrayList<Cue>()
+        val transcriber = Transcriber { synchronized(heard) { heard.addAll(it) } }
+        val ticker = scope.launch {
+            while (true) {
+                val p = if (durationMs > 0) transcriber.heardUntil.toFloat() / durationMs else 0f
+                progress("AI đang nghe lời thoại…", 0.9f * p)
+                delay(500)
+            }
+        }
+        try {
+            withContext(asrThread) {
+                val job = coroutineContext[Job]
+                val keepGoing: (Long) -> Boolean = { job?.isActive == true && key == forKey }
+                val sink: (FloatArray, Long) -> Unit = { samples, at -> transcriber.feed(samples, at) }
+                try {
+                    if (source.hls) Transcriber.fromHls(source.url, source.headers, 0, keepGoing, sink)
+                    else Transcriber.fromUrl(source.url, source.headers, 0, keepGoing, sink)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("TBrowserAsr", "reading the video's sound failed", e)
+                    if (synchronized(heard) { heard.isEmpty() }) throw Problem("Không đọc được âm thanh của video này")
+                }
+                transcriber.finish()
+            }
+        } finally {
+            ticker.cancel()
+        }
+        return synchronized(heard) { heard.sortedBy { it.startMs } }
+    }
+
+    /** Where the video's sound can be read from start to end, or null. */
+    private suspend fun findAsrSource(youtubeId: String?): AsrSource? {
+        if (youtubeId != null) {
+            val audio = withContext(Dispatchers.IO) { Captions.youtubeStreams(youtubeId) }
+                .firstOrNull { it.audioOnly && it.mime == "audio/mp4" }
+                ?: withContext(Dispatchers.IO) { Captions.youtubeStreams(youtubeId) }.firstOrNull { it.audioOnly }
+                ?: return null
+            return AsrSource(false, audio.url, mapOf("User-Agent" to audio.userAgent))
+        }
+        val view = web ?: return null
+        val page = view.url.orEmpty()
+        val agent = view.settings.userAgentString
+        fun headers(url: String): Map<String, String> = buildMap {
+            put("User-Agent", agent)
+            if (page.startsWith("http")) put("Referer", page)
+            CookieManager.getInstance().getCookie(url)?.let { put("Cookie", it) }
+        }
+        val src = evaluate("window.__tbSrc?window.__tbSrc():''").orEmpty()
+        if (src.startsWith("http")) {
+            return AsrSource(src.contains(".m3u8", true), src, headers(src))
+        }
+        // blob: players (hls.js and the like) load an HLS playlist the page asked for.
+        val hls = mediaUrls().lastOrNull { it.contains(".m3u8", true) } ?: return null
+        return AsrSource(true, hls, headers(hls))
+    }
+
+    // ---------------------------------------------------------------- subtitles
+
+    private fun updateSubtitle(pos: Long) {
+        val cue = synchronized(cues) {
+            var found: Cue? = null
+            for (c in cues) {
+                if (c.startMs > pos + 150) break
+                found = c
+            }
+            found?.takeIf { pos <= it.endMs + 400 }
+        }
+        setSubtitle(cue?.text)
+    }
+
+    private fun setSubtitle(text: String?) {
+        if (text == subtitle) return
+        subtitle = text
+        onSubtitle(text)
     }
 
     private fun pauseVideo() {
@@ -272,54 +549,29 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
         }
     }
 
-    /** Speech of a YouTube video in Vietnamese: a Vietnamese track, or a translated one. */
-    private fun youtubeSpeech(id: String, startPos: Long): Speech {
+    /** Lines of a YouTube video: a Vietnamese track, or one in the spoken language. */
+    private fun youtubeOriginal(id: String): Original {
         val tracks = Captions.youtubeTracks(id)
-        if (tracks.isEmpty()) return Speech(emptyList(), "Video không có dữ liệu giọng nói để AI nhận diện")
+        if (tracks.isEmpty()) return Original(emptyList(), listen = true)
         val spoken = (tracks.firstOrNull { it.auto } ?: tracks.first()).language.base()
-        if (spoken == "vi") return Speech(emptyList(), "Video tiếng Việt – không cần lồng tiếng")
+        if (spoken == "vi") return Original(emptyList(), message = "Video tiếng Việt – không cần dịch")
         for (t in tracks.filter { !it.auto && it.language.base() == "vi" }) {
-            Captions.sentences(Captions.fetchVtt(t.url)).takeIf { it.isNotEmpty() }?.let { return Speech(it) }
+            Captions.sentences(Captions.fetchVtt(t.url)).takeIf { it.isNotEmpty() }?.let { return Original(it, vietnamese = true) }
         }
         val sources = (tracks.filter { !it.auto && it.language.base() == spoken } + tracks.filter { it.auto } + tracks)
             .distinctBy { it.url }.take(4)
         for (source in sources) {
             val original = Captions.sentences(Captions.fetchVtt(source.url))
             if (original.isEmpty()) continue
-            if (source.language.base() == "vi") return Speech(original)
-            return translated(original, startPos)
+            return Original(original, vietnamese = source.language.base() == "vi")
         }
-        return Speech(emptyList(), "YouTube không trả về lời thoại của video")
+        return Original(emptyList(), listen = true)
     }
 
-    /** Translate what is about to play now and the rest in the background. */
-    private fun translated(original: List<Cue>, startPos: Long): Speech {
-        scope.launch { show("Đang dịch sang tiếng Việt…", sticky = true) }
-        val first = original.indexOfFirst { it.endMs > startPos }.coerceAtLeast(0)
-        val headEnd = minOf(original.size, first + FIRST_BATCH)
-        val head = translateCues(original.subList(first, headEnd))
-            ?: return Speech(emptyList(), "Không dịch được, kiểm tra mạng rồi thử lại")
-        val rest = original.subList(headEnd, original.size) + original.subList(0, first)
-        return Speech(head) { forKey ->
-            for (chunk in rest.chunked(FIRST_BATCH)) {
-                if (key != forKey || !DubSettings.enabled) break
-                val done = withContext(Dispatchers.IO) { translateCues(chunk) } ?: continue
-                if (key != forKey) break
-                synchronized(cues) {
-                    for (vi in done) {
-                        val at = cues.indexOfFirst { it.startMs > vi.startMs }.let { if (it < 0) cues.size else it }
-                        cues.add(at, vi)
-                        if (at < nextIndex) nextIndex++
-                    }
-                }
-            }
-        }
-    }
-
-    /** Speech from the page video's own subtitle tracks (sites other than YouTube). */
-    private suspend fun pageSpeech(): Speech {
-        val json = evaluate("window.__tbCues?window.__tbCues():'[]'") ?: return Speech(emptyList())
-        val arr = runCatching { JSONArray(json) }.getOrNull() ?: return Speech(emptyList())
+    /** Lines from the page video's own subtitle tracks (sites other than YouTube). */
+    private suspend fun pageOriginal(): Original {
+        val json = evaluate("window.__tbCues?window.__tbCues():'[]'") ?: "[]"
+        val arr = runCatching { JSONArray(json) }.getOrNull() ?: JSONArray()
         val raw = ArrayList<Cue>()
         var lang = ""
         for (i in 0 until arr.length()) {
@@ -328,12 +580,8 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
             raw += Cue((o.optDouble("s") * 1000).toLong(), (o.optDouble("e") * 1000).toLong(), o.optString("t"))
         }
         val sentences = Captions.sentences(raw)
-        if (sentences.isEmpty()) return Speech(emptyList(), "Video trên trang này không có phụ đề để lồng tiếng")
-        if (lang.base() == "vi") return Speech(sentences)
-        show("Đang dịch sang tiếng Việt…", sticky = true)
-        val vi = withContext(Dispatchers.IO) { translateCues(sentences) }
-            ?: return Speech(emptyList(), "Không dịch được, kiểm tra mạng rồi thử lại")
-        return Speech(vi)
+        if (sentences.isEmpty()) return Original(emptyList(), listen = true)
+        return Original(sentences, vietnamese = lang.base() == "vi")
     }
 
     private fun translateCues(batch: List<Cue>): List<Cue>? {
@@ -649,9 +897,20 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
         }
     }
 
-    /** Prepare the current video again (from the dialog). */
+    /** Make the subtitles of the video on screen again, without the saved copy (from the dialog). */
     fun retry() {
-        reset(restoreVolume = true)
+        val k = key ?: return
+        val subs = wantSubs || DubSettings.subtitles
+        val dub = wantDub || DubSettings.enabled
+        scope.launch {
+            withContext(Dispatchers.IO) { SubtitleCache.remove(k) }
+            reset(restoreVolume = true)
+            key = k
+            wantSubs = subs
+            wantDub = dub
+            if (subs || dub) prepare(k, allowListen = true)
+            onState()
+        }
     }
 
     private fun reset(restoreVolume: Boolean) {
@@ -662,6 +921,11 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
         clips.stop()
         clearPending()
         js("window.__tbListen&&window.__tbListen(false)")
+        setSubtitle(null)
+        val hadVideo = key != null || preparing
+        preparing = false
+        wantSubs = false
+        wantDub = false
         speaking = false
         deciding = false
         lastMale = false
@@ -676,6 +940,7 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
         }
         statusJob?.cancel()
         onStatus(null)
+        if (hadVideo) onState()
     }
 
     fun release() {
@@ -685,12 +950,14 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
         scope.cancel()
         Thread {
             OfflineVoices.unload()
+            SpeechModel.unload()
             synth.close()
+            asrExecutor.shutdown()
         }.start()
     }
 
     companion object {
-        private const val FIRST_BATCH = 25
+        private const val TRANSLATE_BATCH = 40
         private const val PREFETCH = 6
         private const val GOOGLE_TTS = "com.google.android.tts"
         /** How far into a sentence to listen before choosing the male or female voice. */
@@ -700,3 +967,39 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
 }
 
 private fun String.base(): String = substringBefore('-').substringBefore('_').lowercase(Locale.ROOT)
+
+/** Vietnamese subtitles already made, kept on the phone by video (the newest 300). */
+private object SubtitleCache {
+    private val dir get() = java.io.File(App.instance.filesDir, "subtitles")
+
+    private fun file(key: String): java.io.File {
+        val hash = java.security.MessageDigest.getInstance("SHA-1").digest(key.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        return java.io.File(dir, "$hash.json")
+    }
+
+    fun load(key: String): List<Cue>? = runCatching {
+        val f = file(key)
+        if (!f.exists()) return null
+        val arr = JSONArray(f.readText())
+        f.setLastModified(System.currentTimeMillis())
+        List(arr.length()) { i ->
+            val o = arr.getJSONArray(i)
+            Cue(o.getLong(0), o.getLong(1), o.getString(2))
+        }.takeIf { it.isNotEmpty() }
+    }.getOrNull()
+
+    fun save(key: String, cues: List<Cue>) {
+        runCatching {
+            dir.mkdirs()
+            val arr = JSONArray()
+            cues.forEach { arr.put(JSONArray().put(it.startMs).put(it.endMs).put(it.text)) }
+            file(key).writeText(arr.toString())
+            dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(300)?.forEach { it.delete() }
+        }
+    }
+
+    fun remove(key: String) {
+        file(key).delete()
+    }
+}

@@ -7,6 +7,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -82,6 +83,10 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Rational
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class BrowserActivity : AppCompatActivity() {
 
@@ -100,6 +105,17 @@ class BrowserActivity : AppCompatActivity() {
                     tab.videoH = height
                 }
                 onMediaState(tab)
+            }
+        }
+
+        /** "left,top,width,height" of the main video on screen, or "" when there is none. */
+        @JavascriptInterface
+        fun rect(value: String?) {
+            val n = value.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
+            val r = if (n.size == 4) Rect(n[0], n[1], n[0] + n[2], n[1] + n[3]) else null
+            main.post {
+                tab.videoRect = r
+                if (tab === current) updateVideoBar()
             }
         }
     }
@@ -126,6 +142,8 @@ class BrowserActivity : AppCompatActivity() {
         var playing = false
         var videoW = 0
         var videoH = 0
+        /** Where the page's main video is, in CSS pixels of the page (null: none on screen). */
+        var videoRect: Rect? = null
         val media: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
     }
 
@@ -162,6 +180,13 @@ class BrowserActivity : AppCompatActivity() {
     private lateinit var fullscreen: FrameLayout
 
     private var customView: View? = null
+    private lateinit var videoBar: VideoBar
+    /** The page's video fills the screen by TBrowser's own full screen button. */
+    private var pseudoFull = false
+    private val hiddenForFull = mutableListOf<View>()
+    private var subtitleText: String? = null
+    /** The headphones button was pressed: keep playing once the app is left. */
+    private var backgroundAsked = false
     private var customCallback: WebChromeClient.CustomViewCallback? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
@@ -183,6 +208,13 @@ class BrowserActivity : AppCompatActivity() {
         ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(PIP_TOGGLE), ContextCompat.RECEIVER_NOT_EXPORTED)
         lastNight = isNight()
         dubber = Dubber(applicationContext) { showPill(it) }
+        dubber.onSubtitle = { text ->
+            subtitleText = text
+            if (::videoBar.isInitialized) videoBar.subtitle(text)
+        }
+        dubber.onState = { updateVideoBar() }
+        dubber.onNeedModel = { DubSheet(this, dubber).show() }
+        dubber.mediaUrls = { current?.media?.let { synchronized(it) { it.toList() } }.orEmpty() }
         if (multiProfile) runCatching { ProfileStore.getInstance().deleteProfile(INCOGNITO) }
         setupViews()
 
@@ -223,7 +255,8 @@ class BrowserActivity : AppCompatActivity() {
             (tab.web as? TabWebView)?.keepVisible = true
             return
         }
-        if (Prefs.bgPlay && tab.playing) {
+        if ((Prefs.bgPlay && tab.playing) || backgroundAsked) {
+            backgroundAsked = false
             // Leaving the app (or screen off) while something plays: keep the page "on screen".
             (tab.web as? TabWebView)?.keepVisible = true
             MediaService.show(this, tab.title, tab.host.orEmpty(), true)
@@ -322,13 +355,15 @@ class BrowserActivity : AppCompatActivity() {
                 }
             }
             listOf(mediaFab, dubPill).forEach { if (it.isVisible) { it.isVisible = false; hiddenForPip += it } }
+            updateVideoBar(pip = true)
             root.setPadding(0, 0, 0, 0)
             if (customView == null) tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(true)", null)
         } else {
             hiddenForPip.forEach { it.isVisible = true }
             hiddenForPip.clear()
             ViewCompat.requestApplyInsets(root)
-            tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(false)", null)
+            if (!pseudoFull) tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(false)", null)
+            updateVideoBar(pip = false)
             if (lifecycle.currentState == Lifecycle.State.CREATED) {
                 // The small window was closed with its X: stop the video.
                 tab.web.evaluateJavascript("window.__tbMedia&&window.__tbMedia('pause')", null)
@@ -403,7 +438,7 @@ class BrowserActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = !night
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            if (customView != null) {
+            if (customView != null || pseudoFull) {
                 v.setPadding(0, 0, 0, 0)
             } else {
                 val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -451,7 +486,19 @@ class BrowserActivity : AppCompatActivity() {
             }
         }
         findViewById<View>(R.id.menu).setOnClickListener { showMenu() }
-        mediaFab.setOnClickListener { showMedia() }
+        mediaFab.setOnClickListener { downloadVideo() }
+        videoBar = VideoBar(root, object : VideoBar.Actions {
+            override fun subtitles() = dubber.toggleSubtitles()
+            override fun dub() = dubber.toggleDub()
+            override fun download() = downloadVideo()
+            override fun background() = listenInBackground()
+            override fun pip() = enterPip()
+            override fun fullscreen() = toggleFullscreen()
+        })
+        videoBar.subtitle(subtitleText)
+        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) updateVideoBar()
+        }
 
         if (keep != null) webContainer.addView(keep, 0, FrameLayout.LayoutParams(-1, -1))
         updateChrome()
@@ -479,7 +526,7 @@ class BrowserActivity : AppCompatActivity() {
         tabsCount.text = if (tabs.size > 99) "∞" else tabs.size.toString()
         updateBadge(tab)
         updateMedia(tab)
-        dubButton.isVisible = Captions.youtubeId(tab.url) != null
+        dubButton.isVisible = Captions.youtubeId(tab.url) != null || dubber.hasVideo
     }
 
     private fun updateBadge(tab: Tab) {
@@ -492,7 +539,8 @@ class BrowserActivity : AppCompatActivity() {
     private fun updateMedia(tab: Tab) {
         if (tab !== current) return
         val n = tab.media.size
-        if (n > 0 && customView == null) {
+        // With a video on screen its own buttons (above the video) download it.
+        if (n > 0 && customView == null && !pseudoFull && tab.videoRect == null) {
             mediaFab.text = if (n == 1) "Tải video" else "Tải video ($n)"
             if (!mediaFab.isVisible) {
                 mediaFab.isVisible = true
@@ -546,6 +594,7 @@ class BrowserActivity : AppCompatActivity() {
     private fun goBack() {
         when {
             customView != null -> exitFullscreen()
+            pseudoFull -> exitPseudoFull()
             address.hasFocus() -> hideKeyboard()
             current?.web?.canGoBack() == true -> current?.web?.goBack()
             current?.parent != null && current?.parent in tabs -> current?.let { closeTab(it) }
@@ -582,6 +631,7 @@ class BrowserActivity : AppCompatActivity() {
             webContainer.removeView(it.web)
             it.web.onPause()
         }
+        if (old !== tab) exitPseudoFull()
         current = tab
         (tab.web.parent as? ViewGroup)?.removeView(tab.web)
         webContainer.addView(tab.web, 0, FrameLayout.LayoutParams(-1, -1))
@@ -765,6 +815,8 @@ class BrowserActivity : AppCompatActivity() {
             tab.loading = true
             tab.blocked.set(0)
             tab.media.clear()
+            tab.videoRect = null
+            if (tab === current) updateVideoBar()
             tab.translated = false
             tab.icon = favicon
             if (!docStartScript) injectPage(view)
@@ -928,6 +980,7 @@ class BrowserActivity : AppCompatActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        updateVideoBar()
     }
 
     private fun exitFullscreen() {
@@ -941,6 +994,128 @@ class BrowserActivity : AppCompatActivity() {
         customCallback?.onCustomViewHidden()
         customCallback = null
         current?.let { updateMedia(it) }
+        updateVideoBar()
+    }
+
+    // ------------------------------------------------------------------ buttons over the video
+
+    private fun updateVideoBar(pip: Boolean = Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode) {
+        if (!::videoBar.isInitialized) return
+        val tab = current
+        val whole = customView != null || pseudoFull || pip
+        videoBar.setState(dubber.wantSubs, dubber.wantDub, dubber.preparing, customView != null || pseudoFull)
+        val rect = tab?.videoRect?.let { css ->
+            @Suppress("DEPRECATION")
+            val scale = tab.web.scale
+            val web = IntArray(2).also { tab.web.getLocationInWindow(it) }
+            val box = IntArray(2).also { root.getLocationInWindow(it) }
+            val dx = web[0] - box[0] - root.paddingLeft
+            val dy = web[1] - box[1] - root.paddingTop
+            Rect(
+                dx + (css.left * scale).toInt(), dy + (css.top * scale).toInt(),
+                dx + (css.right * scale).toInt(), dy + (css.bottom * scale).toInt(),
+            )
+        }
+        val buttons = tab != null && !pip && !address.hasFocus() && (rect != null || whole) && !isHome(tab.url)
+        videoBar.place(rect, whole, buttons)
+        if (tab != null) {
+            dubButton.isVisible = Captions.youtubeId(tab.url) != null || dubber.hasVideo
+            updateMedia(tab)
+        }
+        if (!dubber.hasVideo && rect == null && !whole) videoBar.subtitle(null) else videoBar.subtitle(subtitleText)
+    }
+
+    private fun toggleFullscreen() {
+        when {
+            customView != null -> exitFullscreen()
+            pseudoFull -> exitPseudoFull()
+            else -> enterPseudoFull()
+        }
+    }
+
+    /** The page's video over the whole screen, without the page's own full screen. */
+    private fun enterPseudoFull() {
+        val tab = current ?: return
+        pseudoFull = true
+        hiddenForFull.clear()
+        val column = webContainer.parent as? ViewGroup
+        if (column != null) for (i in 0 until column.childCount) {
+            val child = column.getChildAt(i)
+            if (child !== webContainer && child.isVisible) {
+                child.isVisible = false
+                hiddenForFull += child
+            }
+        }
+        if (mediaFab.isVisible) { mediaFab.isVisible = false; hiddenForFull += mediaFab }
+        root.setPadding(0, 0, 0, 0)
+        WindowInsetsControllerCompat(window, root).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        if (tab.videoW == 0 || tab.videoW >= tab.videoH) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(true)", null)
+        updateVideoBar()
+    }
+
+    private fun exitPseudoFull() {
+        if (!pseudoFull) return
+        pseudoFull = false
+        hiddenForFull.forEach { it.isVisible = true }
+        hiddenForFull.clear()
+        WindowInsetsControllerCompat(window, root).show(WindowInsetsCompat.Type.systemBars())
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        ViewCompat.requestApplyInsets(root)
+        current?.web?.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(false)", null)
+        updateVideoBar()
+    }
+
+    private fun listenInBackground() {
+        val tab = current ?: return
+        if (!Prefs.bgPlay) Prefs.bgPlay = true
+        tab.web.evaluateJavascript("window.__tbMedia&&window.__tbMedia('play')", null)
+        backgroundAsked = true
+        Downloads.toast(this, "Đang phát dưới nền · điều khiển ở thanh thông báo")
+        moveTaskToBack(true)
+    }
+
+    /** Download the video on screen: YouTube's own streams, or the links the page loaded. */
+    private fun downloadVideo() {
+        val tab = current ?: return
+        val title = tab.title.replace(Regex("""[\\/:*?"<>|\n]+"""), " ").trim().take(80).ifEmpty { "video" }
+        val yt = Captions.youtubeId(tab.url)
+        if (yt != null) {
+            Downloads.toast(this, "Đang lấy link tải…")
+            lifecycleScope.launch {
+                val streams = withContext(Dispatchers.IO) { runCatching { Captions.youtubeStreams(yt) }.getOrDefault(emptyList()) }
+                if (streams.isEmpty()) {
+                    Downloads.toast(this@BrowserActivity, "YouTube không cho tải video này")
+                    return@launch
+                }
+                MaterialAlertDialogBuilder(this@BrowserActivity)
+                    .setTitle("Tải video YouTube")
+                    .setItems(streams.map { it.label }.toTypedArray()) { _, which ->
+                        val s = streams[which]
+                        val ext = when {
+                            s.mime == "audio/mp4" -> "m4a"
+                            s.mime.endsWith("webm") -> "webm"
+                            else -> "mp4"
+                        }
+                        Downloads.ask(this@BrowserActivity, s.url, s.userAgent, "attachment; filename=\"$title.$ext\"", s.mime, null, null)
+                    }
+                    .setNegativeButton("Đóng", null)
+                    .show()
+            }
+            return
+        }
+        tab.web.evaluateJavascript("window.__tbSrc?window.__tbSrc():''") { result ->
+            val src = runCatching { org.json.JSONTokener(result).nextValue() as? String }.getOrNull().orEmpty()
+            if (src.startsWith("http")) tab.media += src
+            if (synchronized(tab.media) { tab.media.isEmpty() }) {
+                Downloads.toast(this, "Video trên trang này được bảo vệ (blob/DRM) nên chưa tìm thấy link tải")
+            } else {
+                showMedia()
+            }
+        }
     }
 
     // ------------------------------------------------------------------ long press

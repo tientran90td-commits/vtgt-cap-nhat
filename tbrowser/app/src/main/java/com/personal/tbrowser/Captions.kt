@@ -69,6 +69,41 @@ object Captions {
         return emptyList()
     }
 
+    /** A downloadable YouTube stream; [userAgent] must be sent with the request. */
+    data class Stream(val label: String, val url: String, val mime: String, val userAgent: String, val audioOnly: Boolean)
+
+    /**
+     * Direct streams of a YouTube video from the mobile clients' player response: the
+     * video+audio format(s) and the audio-only ones (for downloads and for the speech model).
+     */
+    fun youtubeStreams(videoId: String): List<Stream> {
+        for (client in clients) {
+            val streaming = runCatching { player(videoId, client) }.getOrNull()?.optJSONObject("streamingData") ?: continue
+            val list = ArrayList<Stream>()
+            streaming.optJSONArray("formats")?.let { formats ->
+                for (i in 0 until formats.length()) {
+                    val f = formats.optJSONObject(i) ?: continue
+                    val url = f.optString("url").takeIf { it.startsWith("http") } ?: continue
+                    val mime = f.optString("mimeType").substringBefore(';')
+                    list += Stream("Video ${f.optString("qualityLabel", "")} (có tiếng)".replace("  ", " "), url, mime, client.userAgent, false)
+                }
+            }
+            streaming.optJSONArray("adaptiveFormats")?.let { formats ->
+                for (i in 0 until formats.length()) {
+                    val f = formats.optJSONObject(i) ?: continue
+                    val mime = f.optString("mimeType").substringBefore(';')
+                    if (!mime.startsWith("audio/")) continue
+                    val url = f.optString("url").takeIf { it.startsWith("http") } ?: continue
+                    val kbps = f.optInt("bitrate") / 1000
+                    val kind = if (mime == "audio/mp4") "m4a" else "webm"
+                    list += Stream("Chỉ âm thanh $kind · ${kbps}kbps", url, mime, client.userAgent, true)
+                }
+            }
+            if (list.isNotEmpty()) return list.sortedWith(compareBy<Stream> { it.audioOnly }.thenBy { it.mime != "audio/mp4" })
+        }
+        return emptyList()
+    }
+
     private fun player(videoId: String, c: Client): JSONObject {
         val client = JSONObject()
             .put("clientName", c.name).put("clientVersion", c.version).put("clientScreen", "WATCH")

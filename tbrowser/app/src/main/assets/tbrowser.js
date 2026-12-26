@@ -245,4 +245,29 @@
     }
     root.classList.add('__tbvo');
   };
+
+  // ---- speech recognition: where the video comes from, and its sound for live listening
+  window.__tbSrc = function () {
+    var v = mainVideo();
+    return v ? (v.currentSrc || v.src || '') : '';
+  };
+
+  window.__tbDur = function () {
+    var v = mainVideo();
+    return v ? v.duration : 0;
+  };
+
+  // ---- where the main video is on screen (for the floating media buttons)
+  if (window.top === window) {
+    var lastRect = '';
+    setInterval(function () {
+      if (!window.TBPlayer) return;
+      var v = mainVideo(), r = v && v.getBoundingClientRect();
+      var key = r && r.width > 120 && r.height > 60 && r.bottom > 0 && r.top < innerHeight
+        ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(',') : '';
+      if (key === lastRect) return;
+      lastRect = key;
+      try { TBPlayer.rect(key); } catch (e) {}
+    }, 300);
+  }
 })();
