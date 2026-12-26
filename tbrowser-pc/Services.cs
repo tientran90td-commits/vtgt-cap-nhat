@@ -250,6 +250,35 @@ namespace TBrowser
             return Port;
         }
 
+        /// <summary>
+        /// Big services that are never blocked go straight through with Windows DNS: it is cached
+        /// and points at nearby servers (DoH answers often point abroad, so videos start slowly).
+        /// </summary>
+        private static readonly HashSet<string> Direct = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "youtube.com", "googlevideo.com", "ytimg.com", "ggpht.com", "youtu.be", "youtube-nocookie.com",
+            "google.com", "google.com.vn", "gstatic.com", "googleapis.com", "googleusercontent.com", "gvt1.com", "gvt2.com",
+            "googlesyndication.com", "doubleclick.net", "facebook.com", "fbcdn.net", "messenger.com", "instagram.com",
+            "cdninstagram.com", "tiktok.com", "tiktokcdn.com", "tiktokv.com", "tiktokcdn-us.com", "byteoversea.com",
+            "ibytedtos.com", "zalo.me", "zaloapp.com", "zadn.vn", "microsoft.com", "live.com", "bing.com", "msn.com",
+            "apple.com", "icloud.com", "github.com", "githubusercontent.com", "shopee.vn", "susercontent.com",
+            "lazada.vn", "netflix.com", "nflxvideo.net", "spotify.com", "scdn.co", "x.com", "twimg.com", "twitter.com",
+            "discord.com", "discordapp.com", "discordapp.net", "cloudflare.com", "akamaihd.net", "akamaized.net",
+            "windowsupdate.com", "msedge.net", "azureedge.net",
+        };
+
+        private static bool IsDirect(string host)
+        {
+            var h = host;
+            while (true)
+            {
+                if (Direct.Contains(h)) return true;
+                var dot = h.IndexOf('.');
+                if (dot < 0) return false;
+                h = h.Substring(dot + 1);
+            }
+        }
+
         /// <summary>The site the user is opening is never blocked, even if it is on the list.</summary>
         public static void Allow(string host)
         {
@@ -310,7 +339,7 @@ namespace TBrowser
                     }
                 }
 
-                var bypass = Settings.Bypass;
+                var bypass = Settings.Bypass && !IsDirect(host);
                 try { upstream = await Connect(host, port, bypass).ConfigureAwait(false); }
                 catch
                 {
@@ -416,7 +445,7 @@ namespace TBrowser
         {
             lock (Cache)
             {
-                if (Cache.TryGetValue(host, out var c) && DateTime.UtcNow - c.Item1 < TimeSpan.FromMinutes(15)) return Task.FromResult(c.Item2);
+                if (Cache.TryGetValue(host, out var c) && DateTime.UtcNow - c.Item1 < TimeSpan.FromMinutes(30)) return Task.FromResult(c.Item2);
                 if (InFlight.TryGetValue(host, out var pending)) return pending;
                 var t = ResolveNow(host);
                 if (!t.IsCompleted) InFlight[host] = t;

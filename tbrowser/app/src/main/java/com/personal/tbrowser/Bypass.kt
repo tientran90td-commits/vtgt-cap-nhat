@@ -12,7 +12,9 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
 /**
@@ -39,9 +41,35 @@ object Bypass {
     // ---------------------------------------------------------------- DNS over HTTPS
 
     private val bootstrap = OkHttpClient.Builder()
-        .connectTimeout(6, TimeUnit.SECONDS)
-        .readTimeout(6, TimeUnit.SECONDS)
+        .connectTimeout(3, TimeUnit.SECONDS)
+        .readTimeout(3, TimeUnit.SECONDS)
         .build()
+
+    /**
+     * Big services that are never blocked go straight through with the provider's DNS: it is
+     * cached on the phone and points at servers in Vietnam (DoH answers often point abroad,
+     * which makes videos start slowly).
+     */
+    private val DIRECT = setOf(
+        "youtube.com", "googlevideo.com", "ytimg.com", "ggpht.com", "youtu.be", "youtube-nocookie.com",
+        "google.com", "google.com.vn", "gstatic.com", "googleapis.com", "googleusercontent.com", "gvt1.com", "gvt2.com",
+        "googlesyndication.com", "doubleclick.net", "facebook.com", "fbcdn.net", "messenger.com", "instagram.com",
+        "cdninstagram.com", "tiktok.com", "tiktokcdn.com", "tiktokv.com", "tiktokcdn-us.com", "byteoversea.com",
+        "ibytedtos.com", "zalo.me", "zaloapp.com", "zadn.vn", "microsoft.com", "live.com", "bing.com", "msn.com",
+        "apple.com", "icloud.com", "github.com", "githubusercontent.com", "shopee.vn", "susercontent.com",
+        "lazada.vn", "netflix.com", "nflxvideo.net", "spotify.com", "scdn.co", "x.com", "twimg.com", "twitter.com",
+        "discord.com", "discordapp.com", "discordapp.net", "cloudflare.com", "akamaihd.net", "akamaized.net",
+    )
+
+    fun isDirect(host: String): Boolean {
+        var h = host.lowercase()
+        while (true) {
+            if (h in DIRECT) return true
+            val dot = h.indexOf('.')
+            if (dot < 0) return false
+            h = h.substring(dot + 1)
+        }
+    }
 
     private val resolvers: List<Dns> = listOf(
         doh("https://cloudflare-dns.com/dns-query", "1.1.1.1", "1.0.0.1", "2606:4700:4700::1111"),
@@ -58,20 +86,47 @@ object Bypass {
     private class Cached(val at: Long, val addresses: List<InetAddress>)
     private val cache = ConcurrentHashMap<String, Cached>()
 
-    /** Resolve with DNS-over-HTTPS, falling back to the system resolver. */
+    private val inFlight = ConcurrentHashMap<String, Future<List<InetAddress>>>()
+
+    /**
+     * Resolve with DNS-over-HTTPS: Cloudflare and Google are asked at once and the first answer
+     * wins (2.5 s at most), then the system resolver. Answers are kept for 30 minutes and
+     * simultaneous lookups of one name share a single query.
+     */
     val dns = object : Dns {
         override fun lookup(hostname: String): List<InetAddress> {
             if (hostname.all { it.isDigit() || it == '.' } || hostname.contains(':')) return listOf(InetAddress.getByName(hostname))
-            cache[hostname]?.takeIf { System.currentTimeMillis() - it.at < 10 * 60_000 }?.let { return it.addresses }
-            for (r in resolvers) {
-                val found = runCatching { r.lookup(hostname) }.getOrNull()
-                if (!found.isNullOrEmpty()) {
+            if (isDirect(hostname)) return Dns.SYSTEM.lookup(hostname)
+            cache[hostname]?.takeIf { System.currentTimeMillis() - it.at < 30 * 60_000 }?.let { return it.addresses }
+            val future = inFlight.computeIfAbsent(hostname) { name -> pool.submit<List<InetAddress>> { resolveNow(name) } }
+            return try {
+                future.get(8, TimeUnit.SECONDS)
+            } catch (e: Exception) {
+                Dns.SYSTEM.lookup(hostname)
+            } finally {
+                inFlight.remove(hostname, future)
+            }
+        }
+    }
+
+    private fun resolveNow(hostname: String): List<InetAddress> {
+        val race = ExecutorCompletionService<List<InetAddress>?>(pool)
+        val jobs = resolvers.map { r -> race.submit { runCatching { r.lookup(hostname) }.getOrNull() } }
+        val deadline = System.currentTimeMillis() + 2_500
+        try {
+            repeat(jobs.size) {
+                val left = deadline - System.currentTimeMillis()
+                if (left <= 0) return@repeat
+                val found = race.poll(left, TimeUnit.MILLISECONDS)?.get() ?: return@repeat
+                if (found.isNotEmpty()) {
                     cache[hostname] = Cached(System.currentTimeMillis(), found)
                     return found
                 }
             }
-            return Dns.SYSTEM.lookup(hostname)
+        } finally {
+            jobs.forEach { it.cancel(true) }
         }
+        return Dns.SYSTEM.lookup(hostname)
     }
 
     // ---------------------------------------------------------------- proxy
@@ -110,6 +165,7 @@ object Bypass {
             if (method.equals("CONNECT", true)) {
                 val host = target.substringBeforeLast(':').trim('[', ']')
                 val port = target.substringAfterLast(':').toIntOrNull() ?: 443
+                val direct = isDirect(host)
                 upstream = connect(host, port)
                 client.getOutputStream().apply {
                     write("HTTP/1.1 200 Connection Established\r\n\r\n".toByteArray())
@@ -120,7 +176,8 @@ object Bypass {
                 val buf = ByteArray(16 * 1024)
                 val n = input.read(buf)
                 if (n <= 0) return
-                writeSplitHello(upstream.getOutputStream(), buf.copyOf(n), host)
+                if (direct) upstream.getOutputStream().apply { write(buf, 0, n); flush() }
+                else writeSplitHello(upstream.getOutputStream(), buf.copyOf(n), host)
                 pipe(client, upstream)
             } else {
                 // Plain HTTP through a proxy: "GET http://host/path HTTP/1.1".
@@ -170,7 +227,8 @@ object Bypass {
 
     private fun connect(host: String, port: Int): Socket {
         var last: Exception? = null
-        for (address in dns.lookup(host).take(4)) {
+        // IPv4 first: a missing IPv6 route can otherwise stall each connection.
+        for (address in dns.lookup(host).sortedBy { if (it is java.net.Inet4Address) 0 else 1 }.take(4)) {
             val s = Socket()
             try {
                 s.tcpNoDelay = true
