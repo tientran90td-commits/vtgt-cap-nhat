@@ -41,6 +41,21 @@ class Settings {
     this.musicSkipN = 0; // đếm số lần bấm "Đổi bài" (trang live thấy số đổi thì đổi bài; không lưu ý nghĩa gì khi mở lại)
     this.randomV = 2; // 1: mặc định ngẫu nhiên; 2: chữ trong ô bật lại. Đã áp "mặc định ngẫu nhiên" (bản 57): nhân vật, bàn cờ, nền, kiểu ngồi đều tự đổi mỗi ván
     if (!process.env.CARO_FAST) this.load();
+    if (!process.env.CARO_FAST) this.quaAnToan();
+  }
+
+  /** Một lần duy nhất: tắt "quà tặng được cộng điểm" (sau lần bị TikTok phạt chèo kéo quà 12/2026).
+   *  Người chơi lên bàn chỉ nhờ bình luận, thả tim, chia sẻ, theo dõi. Chủ phòng tự tick lại thì vẫn giữ. */
+  quaAnToan() {
+    try {
+      const flag = require('path').join(require('path').dirname(this.file), '.qua-an-toan-1');
+      if (fs.existsSync(flag)) return;
+      this.apply({ giftPoints: false }, false);
+      this.save();
+      fs.writeFileSync(flag, new Date().toISOString());
+    } catch (e) {
+      /* bỏ qua */
+    }
   }
 
   load() {
