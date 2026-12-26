@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.media.AudioAttributes
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.webkit.CookieManager
 import android.speech.tts.TextToSpeech
@@ -124,6 +125,8 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
     private val asrExecutor = Executors.newSingleThreadExecutor()
     private val asrThread = asrExecutor.asCoroutineDispatcher()
     @Volatile private var playhead = 0L
+    private var lastVideoTick = 0L
+    private var pageVideoTick = 0L
 
     /** Found media links of the tab on screen (for HLS / file sources). */
     var mediaUrls: () -> List<String> = { emptyList() }
@@ -174,10 +177,18 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
 
     private fun onTick(view: WebView, url: String?, pos: Long, paused: Boolean, rate: Float, tracks: Int) {
         if (view !== web) return
+        // Every frame of the page reports (ads and widgets in iframes too, mostly without a
+        // video): the page's own video wins, and the video is only gone when no frame has
+        // shown one for a while.
+        val now = SystemClock.uptimeMillis()
+        val fromPage = url.orEmpty().substringBefore('#') == view.url.orEmpty().substringBefore('#')
         if (pos < 0) {
-            if (key != null) reset(restoreVolume = true)
+            if (key != null && now - lastVideoTick > VIDEO_GONE_MS) reset(restoreVolume = true)
             return
         }
+        if (!fromPage && now - pageVideoTick < VIDEO_GONE_MS) return
+        lastVideoTick = now
+        if (fromPage) pageVideoTick = now
         playhead = pos
         val yt = Captions.youtubeId(url)
         val newKey = if (yt != null) "yt:$yt" else "page:" + url.orEmpty().substringBefore('#')
@@ -958,6 +969,7 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
 
     companion object {
         private const val TRANSLATE_BATCH = 40
+        private const val VIDEO_GONE_MS = 2_000L
         private const val PREFETCH = 6
         private const val GOOGLE_TTS = "com.google.android.tts"
         /** How far into a sentence to listen before choosing the male or female voice. */
