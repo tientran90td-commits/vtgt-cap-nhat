@@ -53,6 +53,8 @@ namespace TBrowser
         public static bool AdBlock { get => Bool("adblock", true); set => SetBool("adblock", value); }
         public static bool Bypass { get => Bool("bypass", true); set => SetBool("bypass", value); }
         public static bool SaveRam { get => Bool("save_ram", true); set => SetBool("save_ram", value); }
+        /// <summary>Videos play only after a click on the page.</summary>
+        public static bool NoAutoplay { get => Bool("no_autoplay", false); set => SetBool("no_autoplay", value); }
         /// <summary>"light", "dark" or "" to follow Windows.</summary>
         public static string Theme { get => Values.TryGetValue("theme", out var v) ? v : ""; set { Values["theme"] = value; Save(); } }
         public static string SkippedVersion { get => Values.TryGetValue("skip", out var v) ? v : ""; set { Values["skip"] = value; Save(); } }

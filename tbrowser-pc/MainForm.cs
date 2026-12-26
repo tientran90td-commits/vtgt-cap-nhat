@@ -31,6 +31,7 @@ namespace TBrowser
             public DateTime HiddenAt = DateTime.MaxValue;
             public Task<bool> Ready;
             public string YouTubeScript;
+            public string MediaScript;
             public readonly TabStrip.Item Item = new TabStrip.Item();
             public CoreWebView2 Core => Web?.CoreWebView2;
         }
@@ -249,6 +250,8 @@ namespace TBrowser
             }
             translateScript = File.ReadAllText(Path.Combine(Program.AssetsDir, "translate.js"));
             youtubeScript = File.ReadAllText(Path.Combine(Program.AssetsDir, "youtube-ads.js"));
+            mediaScript = File.ReadAllText(Path.Combine(Program.AssetsDir, "media.js"));
+            sleepTimer.Tick += (s, e) => SleepFinished();
 
             var saved = Settings.Tabs;
             foreach (var url in saved) NewTab(url, false, select: false);
@@ -333,6 +336,7 @@ namespace TBrowser
             core.Profile.PreferredColorScheme = Theme.Dark ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
             core.SetVirtualHostNameToFolderMapping("tbrowser.home", Program.AssetsDir, CoreWebView2HostResourceAccessKind.Allow);
             if (Settings.AdBlock) tab.YouTubeScript = await core.AddScriptToExecuteOnDocumentCreatedAsync(youtubeScript);
+            tab.MediaScript = await core.AddScriptToExecuteOnDocumentCreatedAsync(MediaScriptText());
             core.NavigationStarting += (s, e) =>
             {
                 tab.Url = e.Uri;
@@ -580,7 +584,13 @@ namespace TBrowser
         {
             string text;
             try { text = e.TryGetWebMessageAsString(); } catch { return; }
-            if (!(Json.Parse(text) is Dictionary<string, object> msg) || !msg.TryGetValue("k", out var k) || (string)k != "tr") return;
+            if (!(Json.Parse(text) is Dictionary<string, object> msg) || !msg.TryGetValue("k", out var k)) return;
+            if ((string)k == "sleepDone")
+            {
+                if (sleepAtEnd) SleepFinished();
+                return;
+            }
+            if ((string)k != "tr") return;
             var id = Convert.ToInt32(msg["id"]);
             var list = (Json.Parse((string)msg["json"]) as object[])?.Select(o => o as string ?? "").ToList();
             if (list == null) return;
@@ -593,6 +603,79 @@ namespace TBrowser
                     try { if (tab.Core != null) await tab.Core.ExecuteScriptAsync($"window.__tbTrApply&&window.__tbTrApply({id},{Json.Write(vi)})"); } catch { }
                 }));
             });
+        }
+
+        // ------------------------------------------------------------------ videos: autoplay, sleep timer
+
+        private string mediaScript;
+        private string MediaScriptText() => "window.__tbNoAuto=" + (Settings.NoAutoplay ? "true" : "false") + ";\n" + mediaScript;
+
+        private async void SetNoAutoplay(bool on)
+        {
+            Settings.NoAutoplay = on;
+            foreach (var t in tabs.ToList())
+            {
+                var core = t.Core;
+                if (core == null) continue;
+                try
+                {
+                    if (t.MediaScript != null) core.RemoveScriptToExecuteOnDocumentCreated(t.MediaScript);
+                    t.MediaScript = await core.AddScriptToExecuteOnDocumentCreatedAsync(MediaScriptText());
+                    await core.ExecuteScriptAsync($"window.__tbNoAutoplay&&window.__tbNoAutoplay({(on ? "true" : "false")})");
+                }
+                catch { }
+            }
+        }
+
+        private readonly Timer sleepTimer = new Timer();
+        private DateTime sleepAt = DateTime.MinValue;
+        private bool sleepAtEnd;
+
+        private string SleepLabel()
+        {
+            if (sleepAtEnd) return "khi hết video này";
+            if (sleepAt == DateTime.MinValue) return null;
+            var left = Math.Max(1, (int)Math.Ceiling((sleepAt - DateTime.Now).TotalMinutes));
+            return $"còn {left} phút";
+        }
+
+        private async void RunEverywhere(string js)
+        {
+            foreach (var t in tabs.ToList())
+            {
+                try { if (t.Core != null) await t.Core.ExecuteScriptAsync(js); } catch { }
+            }
+        }
+
+        private void CancelSleep()
+        {
+            sleepTimer.Stop();
+            if (sleepAtEnd) RunEverywhere("window.__tbStopAtEnd&&window.__tbStopAtEnd(false)");
+            sleepAt = DateTime.MinValue;
+            sleepAtEnd = false;
+        }
+
+        private void StartSleep(int minutes)
+        {
+            CancelSleep();
+            if (minutes < 0)
+            {
+                sleepAtEnd = true;
+                RunEverywhere("window.__tbStopAtEnd&&window.__tbStopAtEnd(true)");
+                return;
+            }
+            sleepAt = DateTime.Now.AddMinutes(minutes);
+            sleepTimer.Interval = minutes * 60_000;
+            sleepTimer.Start();
+        }
+
+        /// <summary>Time is up: every video and sound in every tab stops.</summary>
+        private void SleepFinished()
+        {
+            sleepTimer.Stop();
+            sleepAt = DateTime.MinValue;
+            sleepAtEnd = false;
+            RunEverywhere("window.__tbStopAtEnd&&window.__tbStopAtEnd(false);window.__tbPauseAll&&window.__tbPauseAll()");
         }
 
         // ------------------------------------------------------------------ menu
@@ -629,6 +712,15 @@ namespace TBrowser
                 else current?.Core?.Reload();
             }, Settings.Bypass));
             m.Items.Add(Item("Tiết kiệm RAM (cho tab không dùng ngủ)", "", () => Settings.SaveRam = !Settings.SaveRam, Settings.SaveRam));
+            m.Items.Add(Item("Chặn video tự phát (chỉ phát khi bấm)", "", () => SetNoAutoplay(!Settings.NoAutoplay), Settings.NoAutoplay));
+            var label = SleepLabel();
+            var sleepMenu = new ToolStripMenuItem("Hẹn giờ dừng phát" + (label != null ? $" ({label})" : "")) { Padding = new Padding(0, Theme.D(4), 0, Theme.D(4)), Checked = label != null };
+            sleepMenu.DropDown.Renderer = new MenuRenderer();
+            sleepMenu.DropDownItems.Add(Item("Khi hết video này", "", () => StartSleep(-1), sleepAtEnd));
+            foreach (var minutes in new[] { 15, 30, 45, 60, 90, 120 })
+                sleepMenu.DropDownItems.Add(Item($"Sau {minutes} phút", "", () => StartSleep(minutes)));
+            if (label != null) sleepMenu.DropDownItems.Add(Item("Tắt hẹn giờ", "", CancelSleep));
+            m.Items.Add(sleepMenu);
             var themeMenu = new ToolStripMenuItem("Giao diện") { Padding = new Padding(0, Theme.D(4), 0, Theme.D(4)) };
             themeMenu.DropDown.Renderer = new MenuRenderer();
             themeMenu.DropDownItems.Add(Item("Theo Windows", "", () => SetTheme(""), Settings.Theme == ""));
