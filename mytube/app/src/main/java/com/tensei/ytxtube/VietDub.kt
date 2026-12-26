@@ -45,6 +45,8 @@ object DubSettings {
     private const val KEY_VOICE_RATE = "voice_rate"
     private const val KEY_VOICE = "voice"
     private const val KEY_LEAD = "lead_ms"
+    private const val KEY_GENDER = "gender_aware"
+    private const val KEY_MALE = "male_voice"
     private var prefs: SharedPreferences? = null
 
     var enabled by mutableStateOf(true)
@@ -66,8 +68,28 @@ object DubSettings {
     var voiceRate by mutableFloatStateOf(1f)
         private set
 
+    /** Tell male from female speakers and read men's lines with [maleVoiceId]. */
+    var genderAware by mutableStateOf(true)
+        private set
+
+    /** Offline voice for male speakers ([voiceId] reads everyone else). */
+    var maleVoiceId by mutableStateOf("nam")
+        private set
+
+    fun switchGender(on: Boolean) {
+        genderAware = on
+        prefs?.edit()?.putBoolean(KEY_GENDER, on)?.apply()
+    }
+
+    fun changeMaleVoice(id: String) {
+        maleVoiceId = id
+        prefs?.edit()?.putString(KEY_MALE, id)?.apply()
+    }
+
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        genderAware = prefs?.getBoolean(KEY_GENDER, true) ?: true
+        maleVoiceId = prefs?.getString(KEY_MALE, "nam") ?: "nam"
         enabled = prefs?.getBoolean(KEY_ENABLED, true) ?: true
         originalVolume = prefs?.getFloat(KEY_ORIGINAL, 0.2f) ?: 0.2f
         voiceRate = prefs?.getFloat(KEY_VOICE_RATE, 1f) ?: 1f
@@ -143,6 +165,16 @@ class VietDubber(
     private val synth = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val pending = HashMap<Long, Deferred<OfflineVoices.Clip?>>()
 
+    /** Voice for male speakers when the speaker's gender is followed, else null. */
+    private var maleVoice: OfflineVoices.Voice? = null
+    private var lastGender = SpeakerPitch.Gender.FEMALE
+
+    /** Key of a prefetched clip: the sentence start, negated for the male voice. */
+    private fun clipKey(cue: ParsedCue, male: Boolean) = if (male) -(cue.startMs + 1) else cue.startMs
+
+    private val followsGender: Boolean
+        get() = DubSettings.genderAware && maleVoice != null
+
     private var videoId: String? = null
     private val cues = ArrayList<ParsedCue>()
     private var nextIndex = 0
@@ -209,9 +241,18 @@ class VietDubber(
         }
         if (speaking && at - cue.startMs < 1_500) return // let the previous sentence finish
 
+        // Listen to the first moments of the sentence to hear whether a man or a woman speaks.
+        var male = false
+        if (followsGender) {
+            val decideAt = minOf(cue.startMs + GENDER_LISTEN_MS, maxOf(cue.startMs, cue.endMs - 300))
+            if (pos < decideAt) return
+            lastGender = SpeakerPitch.gender(GENDER_WINDOW_MS) ?: lastGender
+            male = lastGender == SpeakerPitch.Gender.MALE
+        }
+
         val nextStart = synchronized(cues) { cues.getOrNull(nextIndex + 1)?.startMs } ?: (cue.endMs + 400)
         val slotEnd = maxOf(cue.endMs, nextStart - 100)
-        speak(cue, slotEnd, speed)
+        speak(cue, slotEnd, speed, male)
         nextIndex++
     }
 
@@ -573,6 +614,35 @@ class VietDubber(
 
     /** Make the chosen voice ready: an offline voice (downloaded once) or the phone's TTS. */
     private suspend fun ensureVoice() {
+        ensureMainVoice()
+        ensureMaleVoice()
+    }
+
+    /** The offline voice for male speakers, downloaded when needed; null when not used. */
+    private suspend fun ensureMaleVoice() {
+        val wanted = OfflineVoices.find(DubSettings.maleVoiceId)?.takeIf { DubSettings.genderAware && it.id != DubSettings.voiceId }
+        if (wanted == null) {
+            maleVoice = null
+            return
+        }
+        if (maleVoice == wanted) return
+        if (!OfflineVoices.isReady(wanted)) {
+            withContext(Dispatchers.Main) {
+                show(
+                    I18n.t("dub_voice_download", "Đang tải giọng") + " nam ${wanted.name} (${OfflineVoices.downloadMb(wanted)} MB, " +
+                        I18n.t("dub_once", "chỉ lần đầu") + ")…",
+                    sticky = true,
+                )
+            }
+            if (!OfflineVoices.prepare(wanted)) {
+                maleVoice = null
+                return
+            }
+        }
+        maleVoice = wanted.takeIf { withContext(synth) { OfflineVoices.load(it) } }
+    }
+
+    private suspend fun ensureMainVoice() {
         val wanted = OfflineVoices.find(DubSettings.voiceId)
         if (wanted == null) {
             offlineVoice = null
@@ -606,16 +676,24 @@ class VietDubber(
     }
 
     /** Called by the sheet when the user picks another voice. */
-    fun onVoiceChanged() {
+    fun onVoiceChanged(testMale: Boolean = false) {
         stopVoice()
         clearPending()
         offlineVoice = null
+        maleVoice = null
         ttsReady = null
         voiceLabel = null
         if (DubSettings.voiceId != OfflineVoices.SYSTEM) runCatching { tts?.shutdown() }.also { tts = null }
         scope.launch(Dispatchers.Main) {
             ensureVoice()
-            testVoice()
+            val male = maleVoice
+            if (testMale && male != null) {
+                val sample = I18n.t("dub_sample_male", "Xin chào, đây là giọng nam lồng tiếng của TTube.")
+                val clip = withContext(synth) { OfflineVoices.synthesize(male, sample, DubSettings.voiceRate) }
+                if (clip != null) clips.play(clip, 1f) {}
+                return@launch
+            }
+            if (!testMale) testVoice()
         }
     }
 
@@ -624,10 +702,15 @@ class VietDubber(
 
     /** Synthesize the next few sentences ahead of time so each one starts on cue. */
     private fun prefetch(pos: Long) {
-        val voice = offlineVoice ?: return
+        val main = offlineVoice
+        val male = maleVoice.takeIf { followsGender }
+        if (main == null && male == null) return
         val upcoming = synchronized(cues) { (nextIndex until minOf(cues.size, nextIndex + PREFETCH)).map { cues[it] } }
-        for (cue in upcoming) if (cue.startMs !in pending) pending[cue.startMs] = synthAsync(voice, cue)
-        val stale = pending.keys.filter { it < pos - 3_000 }
+        for (cue in upcoming) {
+            if (main != null && clipKey(cue, false) !in pending) pending[clipKey(cue, false)] = synthAsync(main, cue)
+            if (male != null && clipKey(cue, true) !in pending) pending[clipKey(cue, true)] = synthAsync(male, cue)
+        }
+        val stale = pending.keys.filter { (if (it < 0) -it - 1 else it) < pos - 3_000 }
         for (key in stale) pending.remove(key)?.cancel()
     }
 
@@ -636,12 +719,12 @@ class VietDubber(
         pending.clear()
     }
 
-    private fun speakOffline(voice: OfflineVoices.Voice, cue: ParsedCue, slotEnd: Long, playbackSpeed: Float) {
+    private fun speakOffline(voice: OfflineVoices.Voice, cue: ParsedCue, slotEnd: Long, playbackSpeed: Float, male: Boolean = false) {
         utteranceSeq++
         val seq = utteranceSeq
         speaking = true
         duck(true)
-        val prefetched = pending.remove(cue.startMs)
+        val prefetched = pending.remove(clipKey(cue, male))
         val job = prefetched ?: synthAsync(voice, cue)
         scope.launch(Dispatchers.Main) {
             val clip = runCatching { job.await() }.getOrNull()
@@ -828,7 +911,11 @@ class VietDubber(
         }
     }
 
-    private fun speak(cue: ParsedCue, slotEnd: Long, playbackSpeed: Float) {
+    private fun speak(cue: ParsedCue, slotEnd: Long, playbackSpeed: Float, male: Boolean = false) {
+        if (male) maleVoice?.let { voice ->
+            speakOffline(voice, cue, slotEnd, playbackSpeed, male = true)
+            return
+        }
         offlineVoice?.let { voice ->
             speakOffline(voice, cue, slotEnd, playbackSpeed)
             return
@@ -927,6 +1014,8 @@ class VietDubber(
         synchronized(cues) { cues.clear() }
         nextIndex = 0
         lastPos = -1
+        lastGender = SpeakerPitch.Gender.FEMALE
+        SpeakerPitch.clear()
         if (status != null && statusJob?.isActive != true) status = null
         if (restoreVolume) {
             ducked = true
@@ -956,6 +1045,9 @@ class VietDubber(
         private const val TAG = "TTubeDub"
         private const val FIRST_BATCH = 25
         private const val PREFETCH = 6
+        /** How far into a sentence to listen before choosing the male or female voice. */
+        private const val GENDER_LISTEN_MS = 350L
+        private const val GENDER_WINDOW_MS = 550L
         private const val GOOGLE_TTS = "com.google.android.tts"
         private const val SAMPLE_ID = "dub-sample"
         private const val ONLINE_CHARS = 1_800

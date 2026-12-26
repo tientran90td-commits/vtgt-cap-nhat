@@ -125,6 +125,16 @@ object AvSync {
 
 @OptIn(UnstableApi::class)
 class SyncedRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
+    /** Default audio output plus a tap that measures the speaker's pitch for the dubbing. */
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioTrackPlaybackParams: Boolean,
+    ): androidx.media3.exoplayer.audio.AudioSink? =
+        androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+            .setAudioProcessors(arrayOf(androidx.media3.exoplayer.audio.TeeAudioProcessor(SpeakerPitch.Tap())))
+            .build()
+
     override fun buildVideoRenderers(
         context: Context,
         extensionRendererMode: Int,

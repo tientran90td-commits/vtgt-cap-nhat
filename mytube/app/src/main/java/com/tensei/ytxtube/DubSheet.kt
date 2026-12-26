@@ -139,6 +139,9 @@ fun DubSheet(player: PlayerState, onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             VoicePicker(player)
 
+            Spacer(Modifier.height(14.dp))
+            GenderVoices(player)
+
             Spacer(Modifier.height(18.dp))
             SliderRow(
                 icon = { Icon(Icons.Rounded.VolumeDown, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp)) },
@@ -450,6 +453,64 @@ private fun FreeVoiceList(player: PlayerState) {
             if (loading) {
                 Spacer(Modifier.height(6.dp))
                 LinearProgressIndicator(progress = { OfflineVoices.progress }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** Male and female speakers in one video read with different voices. */
+@Composable
+private fun GenderVoices(player: PlayerState) {
+    val c = MaterialTheme.colorScheme
+    @Suppress("UNUSED_VARIABLE") val refresh = OfflineVoices.installedVersion
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.surfaceContainerHigh.copy(alpha = 0.45f))
+            .padding(vertical = 4.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(I18n.t("dub_gender", "Nhận diện giọng nam / nữ"), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.onSurface)
+                Text(
+                    I18n.t("dub_gender_desc", "Người nam nói thì đọc bằng giọng nam bên dưới, người nữ nói thì đọc bằng giọng đã chọn ở trên"),
+                    fontSize = 12.sp,
+                    color = c.onSurfaceVariant,
+                )
+            }
+            Switch(checked = DubSettings.genderAware, onCheckedChange = {
+                DubSettings.switchGender(it)
+                player.dub.onVoiceChanged(testMale = it)
+            })
+        }
+        if (DubSettings.genderAware) {
+            Text(
+                I18n.t("dub_male_voice", "Giọng cho nhân vật nam"),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                color = c.primary,
+                modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 2.dp),
+            )
+            OfflineVoices.voices.filter { it.id != DubSettings.voiceId }.forEach { voice ->
+                val downloading = voice.pack != null && OfflineVoices.downloading == voice.pack
+                val badge = when {
+                    downloading -> "${(OfflineVoices.progress * 100).roundToInt()}%"
+                    OfflineVoices.isReady(voice) -> I18n.t("dub_offline", "Offline")
+                    else -> "${OfflineVoices.downloadMb(voice)} MB"
+                }
+                VoiceRow(
+                    name = voice.name,
+                    description = voice.description,
+                    badge = badge,
+                    selected = DubSettings.maleVoiceId == voice.id,
+                ) {
+                    DubSettings.changeMaleVoice(voice.id)
+                    player.dub.onVoiceChanged(testMale = true)
+                }
             }
         }
     }

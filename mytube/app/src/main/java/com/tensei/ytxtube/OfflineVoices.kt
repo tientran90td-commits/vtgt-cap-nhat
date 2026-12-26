@@ -371,9 +371,7 @@ object OfflineVoices {
 
     fun deleteCustom(voice: Voice) {
         val folder = voice.folder ?: return
-        synchronized(this) {
-            if (enginePath == File(File(customRoot, folder), "model.onnx").path) unload()
-        }
+        synchronized(this) { engines.remove(File(File(customRoot, folder), "model.onnx").path)?.release() }
         File(customRoot, folder).deleteRecursively()
         custom.removeAll { it.folder == folder }
         installedVersion++
@@ -473,18 +471,25 @@ object OfflineVoices {
 
     // ------------------------------------------------------------------ synthesis
 
-    private var engine: OfflineTts? = null
-    private var enginePath: String? = null
+    /** Loaded engines by model path; two stay loaded so a male and a female voice can alternate. */
+    private val engines = LinkedHashMap<String, OfflineTts>()
 
     /** Load (or reuse) the engine for a voice. Heavy: call off the main thread. */
     @Synchronized
-    fun load(voice: Voice): Boolean {
+    fun load(voice: Voice): Boolean = engineFor(voice) != null
+
+    @Synchronized
+    private fun engineFor(voice: Voice): OfflineTts? {
         val path = modelFile(voice).path
-        if (enginePath == path && engine != null) return true
-        engine?.release()
-        engine = null
-        enginePath = null
-        if (!isReady(voice)) return false
+        engines.remove(path)?.let {
+            engines[path] = it // most recently used last
+            return it
+        }
+        if (!isReady(voice)) return null
+        while (engines.size >= 2) {
+            val oldest = engines.keys.first()
+            engines.remove(oldest)?.release()
+        }
         val config = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
                 vits = OfflineTtsVitsModelConfig(
@@ -497,11 +502,11 @@ object OfflineVoices {
             ruleFsts = normaliser.path,
             maxNumSentences = 1,
         )
-        engine = runCatching { OfflineTts(null, config) }
+        val engine = runCatching { OfflineTts(null, config) }
             .onFailure { Log.w(TAG, "Could not load $path", it) }
-            .getOrNull()
-        enginePath = path.takeIf { engine != null }
-        return engine != null
+            .getOrNull() ?: return null
+        engines[path] = engine
+        return engine
     }
 
     /** Synthesis time divided by audio length, averaged (lower is faster; < 1 is real time). */
@@ -516,9 +521,9 @@ object OfflineVoices {
     /** Synthesize one sentence; [speed] > 1 talks faster. Heavy: call off the main thread. */
     @Synchronized
     fun synthesize(voice: Voice, text: String, speed: Float = 1f): Clip? {
-        if (!load(voice)) return null
+        val engine = engineFor(voice) ?: return null
         val started = android.os.SystemClock.elapsedRealtime()
-        val audio = runCatching { engine?.generate(text, voice.speaker, speed) }
+        val audio = runCatching { engine.generate(text, voice.speaker, speed) }
             .onFailure { Log.w(TAG, "generate failed", it) }
             .getOrNull() ?: return null
         if (audio.samples.isEmpty()) return null
@@ -530,9 +535,8 @@ object OfflineVoices {
 
     @Synchronized
     fun unload() {
-        engine?.release()
-        engine = null
-        enginePath = null
+        engines.values.forEach { it.release() }
+        engines.clear()
     }
 }
 
