@@ -531,6 +531,8 @@ class Match {
   startPlaying(now) {
     this.phase = 'playing';
     this.phaseStartedAt = now;
+    this.gameStartedAt = now; // đồng hồ tổng: ván đã đánh bao lâu
+    this.gameEndedAt = 0;
     this.timeouts = { X: 0, O: 0 };
     this.extraUsed = { X: 0, O: 0 };
     this.beginTurn('X', now);
@@ -794,6 +796,7 @@ class Match {
       }
     }
     this.phase = 'finished';
+    if (this.gameStartedAt && !this.gameEndedAt) this.gameEndedAt = now || Date.now(); // dừng đồng hồ tổng
     this.phaseStartedAt = now;
     let secs = this.cfg.resultSeconds;
     // có video ăn mừng: giữ màn hình kết quả đủ lâu để video chạy hết rồi mới sang bước kế
@@ -1100,6 +1103,8 @@ class Match {
       turn: this.turn,
       turnEndsAt: this.turnEndsAt,
       turnTotalMs: this.cfg.turnSeconds * 1000,
+      gameStartedAt: this.gameStartedAt || (this.phase === 'playing' ? (this.gameStartedAt = Date.now()) : 0), // ván khôi phục sau khi mở lại game: tính từ lúc mở lại
+      gameEndedAt: this.gameEndedAt || 0,
       players: { X: this.players.X && { ...this.players.X, rank: this.rankOf(this.players.X) }, O: this.players.O && { ...this.players.O, rank: this.rankOf(this.players.O) } },
       records: this.cfg.showRecords === false ? null : this.visibleRecords(c.list), // chuỗi thắng + tỷ lệ thắng của những người đang hiện trên màn hình
       rankBoard: this.rankBoard(),

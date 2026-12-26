@@ -20,6 +20,7 @@ import { Music } from './music.js';
 import { Fx } from './fx.js';
 import { Celebrate } from './celebrate.js';
 import { setFrame, renderRankBoard } from './rank.js';
+import { renderGameClock } from './dong-ho-van.js'; // đồng hồ tổng của ván (giữa 2 thẻ người chơi)
 import { renderGiftBoards } from './gift-boards.js'; // bảng top tặng quà + quà ván này
 import { setCardRecord, setCardFair, setCardElo, capturedLine } from './records.js'; // chuỗi thắng + Elo, dòng 🛡 chống gian lận
 import { Announcer } from './announce.js';
@@ -35,6 +36,7 @@ const forceMuted = params.has('mute');
 
 const stage = $('stage');
 const boardView = new BoardView($('board'), 8);
+let xepGame = null; // ván đã chạy hiệu ứng xếp quân
 let tutSeq = 0;
 // đoạn hướng dẫn cách đi quân mỗi ván (tutorial.js) - MC ảo bật thì nhân vật đọc
 const tutorial = new Tutorial($('sceneWrap'), (text) => {
@@ -396,6 +398,19 @@ function renderPlayers(s, eff, now) {
     }
     card.querySelector('.bar i').style.width = (pct * 100).toFixed(1) + '%';
     card.classList.toggle('urgent', urgent);
+    // ĐỒNG HỒ TRONG THẺ: người đang tới lượt -> đếm ngược; người kia -> thời gian 1 lượt (mờ)
+    const tm = card.querySelector('.tm');
+    if (tm) {
+      const show = (eff === 'playing' || eff === 'finished') && person && s.turnTotalMs > 0;
+      tm.classList.toggle('hidden', !show);
+      if (show) {
+        const ms = playing ? Math.max(0, s.turnEndsAt - now) : s.turnTotalMs;
+        const sec = Math.ceil(ms / 1000);
+        const txt = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+        if (tm.textContent !== txt) tm.textContent = txt;
+        tm.classList.toggle('idle', !playing);
+      }
+    }
   }
 }
 
@@ -655,6 +670,12 @@ function frame(t) {
   setPieceSet(S.pieceSet || 'celtic'); // chọn bộ quân cờ (pieceset.js)
   boardView.driftOn = S.boardDrift !== false;
   if (state && state.gameNo !== undefined) boardView.drift.setGame(state.gameNo); // mỗi ván một kiểu hoa / lá
+  // XẾP QUÂN NHANH khi ván mới bắt đầu (xep-quan.js); đi cùng ô "Bàn cờ thu / mở" trong bảng điều khiển
+  boardView.xep.on = S.boardAnim !== false;
+  if (state && state.gameNo !== undefined && director.effPhase === 'playing' && dv.moves && dv.moves.length === 0 && xepGame !== state.gameNo) {
+    xepGame = state.gameNo;
+    boardView.xep.start(time + 0.2); // chờ bàn cờ mở ra một chút (board-anim.js) rồi xếp ngay
+  }
   boardView.draw(dv, time);
   scene.render();
   if (state) {
@@ -666,6 +687,7 @@ function frame(t) {
     tutorial.tick(S.tutorialOn !== false, state, S.squareNumbers === true);
     boardAnim.tick(S.boardAnim !== false, eff, state.gameNo, state.phaseEndsAt - now);
     renderPlayers(state, eff, now);
+    renderGameClock(state, eff, now);
     renderHint(state, eff, now);
     renderOverlay(state, eff, now);
     renderSign(state, now);

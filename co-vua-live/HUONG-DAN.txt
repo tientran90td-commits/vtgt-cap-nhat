@@ -518,3 +518,7 @@ LOGO TEN KENH (MOI)
      Module: src\mc-ao\nhan-vat-rieng.js.
    - Ban 67: SUA LOI LECH KHUNG MAN HINH LIVE: nguoi choi co TEN DAI lam ca man hinh bi noi rong, ban co bi day lech
      sang phai va mat 1 goc. Gio khung luon giu dung kich thuoc, ten dai tu cat "...", chu dai tu xuong dong.
+   - Ban 73: GIAO DIEN MOI. Dau van quan co bay vao xep nhanh (~1 giay) (xep-quan.js). The nguoi choi VS lam lai
+     (kinh mo, vien mau phe, nhip sang khi toi luot), DONG HO RIENG cua tung nguoi nam duoi avatar trong the,
+     DONG HO TONG cua van o giua (cho chu VS): van da danh bao lau, het van dung lai va doi mau vang (dong-ho-van.js).
+     Cac bang phia duoi (Canh gioi, Cam on) lam lai cung kieu. Muon ve giao dien cu: xoa dong giao-dien-moi.css trong live.html.

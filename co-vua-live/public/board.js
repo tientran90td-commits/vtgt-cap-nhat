@@ -6,6 +6,7 @@
  */
 import { FILES, sqXY, xySq, colorOf, boardFromMoves, kingSquare } from './chessmodel.js';
 import { drawPiece } from './chesspiece2d.js';
+import { XepQuan } from './xep-quan.js'; // hiệu ứng xếp quân nhanh đầu ván
 import { drawHand, handLifting } from './hand2d.js';
 import { BoardDrift } from './board-petals.js';
 
@@ -156,6 +157,7 @@ export class BoardView {
     this.labels = null;
     this.cache = { n: -1, board: null, key: '' };
     this.popKey = '';
+    this.xep = new XepQuan();
     this.popT = 0;
     this.drift = new BoardDrift(); // hoa anh đào / lá thu bay qua bàn (board-petals.js, chép từ Caro)
     this.driftOn = true;
@@ -269,6 +271,23 @@ export class BoardView {
       const c = cellCenter(L, x, y);
       const isLast = last && sq === last.to;
       const s = L.cell * 0.96 * (isLast ? 1 + 0.22 * pop * pop : 1);
+      if (this.xep.running(t)) {
+        // đang xếp quân đầu ván (xep-quan.js)
+        const q = this.xep.pose(sq, p, t);
+        if (!q.show) continue;
+        if (q.ring >= 0) {
+          ctx.strokeStyle = `rgba(255,220,120,${0.85 * (1 - q.ring)})`;
+          ctx.lineWidth = L.cell * 0.06 * (1 - q.ring) + 1;
+          ctx.beginPath();
+          ctx.arc(c.cx, c.cy, L.cell * (0.25 + 0.3 * q.ring), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.save();
+        ctx.globalAlpha = q.alpha;
+        drawPiece(ctx, p.t, p.c, c.cx, c.cy + L.cell * (0.02 + q.dy), s * q.scale);
+        ctx.restore();
+        continue;
+      }
       drawPiece(ctx, p.t, p.c, c.cx, c.cy + L.cell * 0.02, s);
     }
     if (this.top) ctx.drawImage(this.top, 0, 0);
