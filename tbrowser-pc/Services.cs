@@ -48,11 +48,11 @@ namespace TBrowser
         }
 
         private static bool Bool(string key, bool def) => Values.TryGetValue(key, out var v) ? v == "1" : def;
-        private static void Bool(string key, bool value) { Values[key] = value ? "1" : "0"; Save(); }
+        private static void SetBool(string key, bool value) { Values[key] = value ? "1" : "0"; Save(); }
 
-        public static bool AdBlock { get => Bool("adblock", true); set => Bool("adblock", value); }
-        public static bool Bypass { get => Bool("bypass", true); set => Bool("bypass", value); }
-        public static bool SaveRam { get => Bool("save_ram", true); set => Bool("save_ram", value); }
+        public static bool AdBlock { get => Bool("adblock", true); set => SetBool("adblock", value); }
+        public static bool Bypass { get => Bool("bypass", true); set => SetBool("bypass", value); }
+        public static bool SaveRam { get => Bool("save_ram", true); set => SetBool("save_ram", value); }
         /// <summary>"light", "dark" or "" to follow Windows.</summary>
         public static string Theme { get => Values.TryGetValue("theme", out var v) ? v : ""; set { Values["theme"] = value; Save(); } }
         public static string SkippedVersion { get => Values.TryGetValue("skip", out var v) ? v : ""; set { Values["skip"] = value; Save(); } }
@@ -76,7 +76,7 @@ namespace TBrowser
             }
             set { if (value.HasValue) { var r = value.Value; Values["bounds"] = $"{r.X},{r.Y},{r.Width},{r.Height}"; Save(); } }
         }
-        public static bool Maximized { get => Bool("maximized", false); set => Bool("maximized", value); }
+        public static bool Maximized { get => Bool("maximized", false); set => SetBool("maximized", value); }
     }
 
     internal static class Json
