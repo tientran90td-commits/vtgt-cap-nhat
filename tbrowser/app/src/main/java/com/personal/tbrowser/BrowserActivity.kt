@@ -68,6 +68,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import org.json.JSONArray
 import java.text.DateFormat
+import java.util.Locale
 import java.util.Collections
 import java.util.Date
 import java.util.concurrent.Executors
@@ -181,6 +182,7 @@ class BrowserActivity : AppCompatActivity() {
 
     private var customView: View? = null
     private lateinit var videoBar: VideoBar
+    private lateinit var fullPlayer: FullPlayer
     /** The page's video fills the screen by TBrowser's own full screen button. */
     private var pseudoFull = false
     private val hiddenForFull = mutableListOf<View>()
@@ -355,6 +357,7 @@ class BrowserActivity : AppCompatActivity() {
             }
             listOf(mediaFab, dubPill).forEach { if (it.isVisible) { it.isVisible = false; hiddenForPip += it } }
             updateVideoBar(pip = true)
+            if (::fullPlayer.isInitialized) fullPlayer.setPip(true)
             root.setPadding(0, 0, 0, 0)
             if (customView == null) tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(true)", null)
         } else {
@@ -363,6 +366,7 @@ class BrowserActivity : AppCompatActivity() {
             ViewCompat.requestApplyInsets(root)
             if (!pseudoFull) tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(false)", null)
             updateVideoBar(pip = false)
+            if (pseudoFull && ::fullPlayer.isInitialized) fullPlayer.restore()
             if (lifecycle.currentState == Lifecycle.State.CREATED) {
                 // The small window was closed with its X: stop the video.
                 tab.web.evaluateJavascript("window.__tbMedia&&window.__tbMedia('pause')", null)
@@ -497,6 +501,26 @@ class BrowserActivity : AppCompatActivity() {
             override fun fullscreen() = toggleFullscreen()
         })
         videoBar.subtitle(subtitleText)
+        fullPlayer = FullPlayer(root, object : FullPlayer.Actions {
+            override fun close() = exitPseudoFull()
+            override fun pip() = enterPip()
+            override fun more() = playerMenu()
+            override fun toggle() = page("window.__tbMedia&&window.__tbMedia('toggle')")
+            override fun seekBy(seconds: Int) = page("window.__tbSeek&&window.__tbSeek($seconds,true)")
+            override fun seekTo(seconds: Double) = page("window.__tbSeek&&window.__tbSeek(${String.format(Locale.US, "%.2f", seconds)},false)")
+            override fun skip(direction: Int) {
+                current?.web?.evaluateJavascript("window.__tbSkip?window.__tbSkip($direction):''") { r ->
+                    if (direction > 0 && r?.contains("none") == true) fullPlayer.flash("Không có video tiếp theo")
+                }
+            }
+            override fun rotate() {
+                val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+            override fun fit(mode: String) = page("window.__tbFit&&window.__tbFit('$mode')")
+            override fun quality() = qualityMenu()
+        })
+        if (pseudoFull) fullPlayer.show(current?.title.orEmpty())
         root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
             if (r - l != or - ol || b - t != ob - ot) updateVideoBar()
         }
@@ -1006,7 +1030,8 @@ class BrowserActivity : AppCompatActivity() {
         val whole = customView != null || pseudoFull || pip
         videoBar.setState(dubber.wantSubs, dubber.wantDub, dubber.preparing, customView != null || pseudoFull)
         val rect = tab?.let { videoInWindow(it) }?.apply { offset(-rootOrigin()[0], -rootOrigin()[1]) }
-        val buttons = tab != null && !pip && !address.hasFocus() && (rect != null || whole) && !isHome(tab.url)
+        // In TBrowser's own full screen its player has these buttons.
+        val buttons = tab != null && !pip && !pseudoFull && !address.hasFocus() && (rect != null || whole) && !isHome(tab.url)
         videoBar.place(rect, whole, buttons)
         if (tab != null) {
             dubButton.isVisible = Captions.youtubeId(tab.url) != null || dubber.hasVideo
@@ -1068,7 +1093,8 @@ class BrowserActivity : AppCompatActivity() {
         // Subtitles sit in the lower part of the picture.
         val area = Rect(video.left, video.top + (video.height() * 0.5f).toInt(), video.right, video.bottom)
         if (!area.intersect(visible)) return
-        screenText.read(area, video, videoBar.obstacles()) { line ->
+        val skip = videoBar.obstacles() + if (::fullPlayer.isInitialized) fullPlayer.obstacles() else emptyList()
+        screenText.read(area, video, skip) { line ->
             if (!screenReading) return@read
             val origin = rootOrigin()
             line?.box?.let { videoBar.anchorTop = it.top - origin[1] }
@@ -1079,6 +1105,86 @@ class BrowserActivity : AppCompatActivity() {
                 showPill("Đang tải bộ đọc chữ của Google, đợi ít phút rồi thử lại")
                 main.postDelayed({ showPill(null) }, 6_000)
             }
+        }
+    }
+
+    private fun page(code: String) {
+        current?.web?.evaluateJavascript(code, null)
+    }
+
+    /** Keeps the full screen player's time bar and play button in step with the video. */
+    private val playerTick = object : Runnable {
+        override fun run() {
+            if (!pseudoFull) return
+            current?.web?.evaluateJavascript("window.__tbInfo?window.__tbInfo():''") { result ->
+                val json = runCatching { org.json.JSONTokener(result).nextValue() as? String }.getOrNull()
+                val info = json?.takeIf { it.startsWith("{") }?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
+                if (info != null && pseudoFull) fullPlayer.update(info.optDouble("t"), info.optDouble("d"), info.optBoolean("p"))
+            }
+            main.postDelayed(this, 500)
+        }
+    }
+
+    private fun playerMenu() {
+        val tab = current ?: return
+        val items = arrayOf(
+            "Tốc độ phát",
+            if (dubber.wantSubs) "Tắt phụ đề tiếng Việt" else "Phụ đề tiếng Việt",
+            if (dubber.wantDub) "Tắt lồng tiếng Việt" else "Lồng tiếng Việt",
+            "Tải video",
+            "Nghe dưới nền",
+            "Cài đặt phụ đề & lồng tiếng",
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(tab.title.take(60))
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> speedMenu()
+                    1 -> dubber.toggleSubtitles()
+                    2 -> dubber.toggleDub()
+                    3 -> downloadVideo()
+                    4 -> listenInBackground()
+                    5 -> DubSheet(this, dubber).show()
+                }
+            }
+            .show()
+    }
+
+    private fun speedMenu() {
+        val speeds = listOf(0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Tốc độ phát")
+            .setItems(speeds.map { if (it == 1.0) "Bình thường" else "${it}×" }.toTypedArray()) { _, which ->
+                page("window.__tbRate&&window.__tbRate(${speeds[which]})")
+                fullPlayer.flash(if (speeds[which] == 1.0) "Tốc độ bình thường" else "Tốc độ ${speeds[which]}×")
+            }
+            .show()
+    }
+
+    /** YouTube's own quality levels; other players do not let a page change it. */
+    private fun qualityMenu() {
+        val tab = current ?: return
+        tab.web.evaluateJavascript("window.__tbQualities?window.__tbQualities():''") { result ->
+            val json = runCatching { org.json.JSONTokener(result).nextValue() as? String }.getOrNull().orEmpty()
+            val info = runCatching { org.json.JSONObject(json) }.getOrNull()
+            val list = info?.optJSONArray("list")?.let { arr -> List(arr.length()) { arr.optString(it) } }.orEmpty()
+            if (list.isEmpty()) {
+                fullPlayer.flash("Trang này không cho đổi chất lượng")
+                return@evaluateJavascript
+            }
+            val names = mapOf(
+                "highres" to "4320p", "hd2880" to "2880p", "hd2160" to "2160p (4K)", "hd1440" to "1440p", "hd1080" to "1080p",
+                "hd720" to "720p", "large" to "480p", "medium" to "360p", "small" to "240p", "tiny" to "144p", "auto" to "Tự động",
+            )
+            val cur = info?.optString("cur").orEmpty()
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Chất lượng")
+                .setSingleChoiceItems(list.map { names[it] ?: it }.toTypedArray(), list.indexOf(cur)) { dialog, which ->
+                    page("window.__tbQuality&&window.__tbQuality('${list[which]}')")
+                    fullPlayer.flash(names[list[which]] ?: list[which])
+                    dialog.dismiss()
+                }
+                .show()
         }
     }
 
@@ -1111,6 +1217,9 @@ class BrowserActivity : AppCompatActivity() {
         }
         if (tab.videoW == 0 || tab.videoW >= tab.videoH) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         tab.web.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(true)", null)
+        fullPlayer.show(tab.title)
+        main.removeCallbacks(playerTick)
+        main.post(playerTick)
         updateVideoBar()
     }
 
@@ -1123,6 +1232,9 @@ class BrowserActivity : AppCompatActivity() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         ViewCompat.requestApplyInsets(root)
         current?.web?.evaluateJavascript("window.__tbVideoOnly&&window.__tbVideoOnly(false)", null)
+        current?.web?.evaluateJavascript("window.__tbFit&&window.__tbFit('')", null)
+        fullPlayer.hide()
+        main.removeCallbacks(playerTick)
         updateVideoBar()
     }
 

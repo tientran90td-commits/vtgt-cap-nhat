@@ -221,6 +221,52 @@
     else { var r = v.play(); if (r && r.catch) r.catch(function () {}); }
   };
 
+  // ---- TBrowser's own full screen player
+  window.__tbInfo = function () {
+    var v = mainVideo();
+    if (!v) return '';
+    return JSON.stringify({ t: v.currentTime, d: isFinite(v.duration) ? v.duration : 0, p: v.paused || v.ended, r: v.playbackRate });
+  };
+  window.__tbSeek = function (s, relative) {
+    var v = mainVideo();
+    if (!v) return;
+    var to = relative ? v.currentTime + s : s;
+    if (isFinite(v.duration)) to = Math.min(to, v.duration - 0.2);
+    v.currentTime = Math.max(0, to);
+  };
+  window.__tbRate = function (r) { var v = mainVideo(); if (v) v.playbackRate = r; };
+  window.__tbFit = function (mode) {
+    var v = mainVideo();
+    if (v) v.style.setProperty('object-fit', mode, 'important');
+  };
+  function clickFirst(list) {
+    for (var i = 0; i < list.length; i++) {
+      var b = document.querySelector(list[i]);
+      if (b && !b.disabled && (b.offsetParent !== null || list[i].indexOf('ytp') >= 0)) { b.click(); return true; }
+    }
+    return false;
+  }
+  /** Previous / next video: the site's own buttons, else back to the start. */
+  window.__tbSkip = function (dir) {
+    if (dir > 0) return clickFirst(['.ytp-next-button', 'button[aria-label*="Next" i]', 'button[aria-label*="Tiếp" i]',
+      '.vjs-next-button', '.jw-icon-next', '.next-episode', 'a[rel=next]']) ? 'ok' : 'none';
+    if (clickFirst(['.ytp-prev-button', 'button[aria-label*="Previous" i]', '.vjs-previous-button', '.jw-icon-prev'])) return 'ok';
+    window.__tbSeek(0);
+    return 'start';
+  };
+  /** YouTube's quality levels {list, cur}, or '' elsewhere. */
+  window.__tbQualities = function () {
+    var p = document.getElementById('movie_player');
+    if (!p || !p.getAvailableQualityLevels) return '';
+    return JSON.stringify({ list: p.getAvailableQualityLevels(), cur: p.getPlaybackQuality ? p.getPlaybackQuality() : '' });
+  };
+  window.__tbQuality = function (q) {
+    var p = document.getElementById('movie_player');
+    if (!p) return;
+    try { p.setPlaybackQualityRange(q, q); } catch (e) {}
+    try { p.setPlaybackQuality(q); } catch (e) {}
+  };
+
   // Video-only page for the small window: everything but the video is hidden.
   window.__tbVideoOnly = function (on) {
     var root = document.documentElement, old = document.querySelector('video.__tbv');
