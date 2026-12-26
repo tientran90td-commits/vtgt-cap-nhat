@@ -217,6 +217,12 @@ class BrowserActivity : AppCompatActivity() {
         }
         dubber.onState = { updateVideoBar() }
         dubber.onScreenMode = { on -> readScreen(on) }
+        dubber.mediaUrls = { current?.media?.let { synchronized(it) { it.toList() } }.orEmpty() }
+        dubber.onCover = { box, lines ->
+            coverBox = box
+            coverLines = lines
+            applyCover()
+        }
         if (multiProfile) runCatching { ProfileStore.getInstance().deleteProfile(INCOGNITO) }
         setupViews()
         Crashes.takeLast(this)?.let { report ->
@@ -1052,6 +1058,7 @@ class BrowserActivity : AppCompatActivity() {
         // In TBrowser's own full screen its player has these buttons.
         val buttons = tab != null && !pip && !pseudoFull && !address.hasFocus() && (rect != null || whole) && !isHome(tab.url)
         videoBar.place(rect, whole, buttons)
+        applyCover()
         if (tab != null) {
             dubButton.isVisible = Captions.youtubeId(tab.url) != null || dubber.hasVideo
             updateMedia(tab)
@@ -1078,6 +1085,45 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     // ---- subtitles drawn in the picture
+
+    /** The original line under the Vietnamese one (fractions of the picture), when read ahead. */
+    private var coverBox: android.graphics.RectF? = null
+    private var coverLines = 1
+
+    private fun applyCover() {
+        if (!::videoBar.isInitialized || screenReading) return
+        val tab = current
+        val box = coverBox
+        if (tab == null || box == null) {
+            videoBar.cover(null, 1)
+            return
+        }
+        val video = if (customView != null) Rect(0, 0, window.decorView.width, window.decorView.height) else videoInWindow(tab)
+        if (video == null) {
+            videoBar.cover(null, 1)
+            return
+        }
+        // Where the picture is inside the video element (it keeps its proportions).
+        var left = video.left.toFloat()
+        var top = video.top.toFloat()
+        var w = video.width().toFloat()
+        var h = video.height().toFloat()
+        if (tab.videoW > 0 && tab.videoH > 0) {
+            val s = minOf(w / tab.videoW, h / tab.videoH)
+            val pw = tab.videoW * s
+            val ph = tab.videoH * s
+            left += (w - pw) / 2
+            top += (h - ph) / 2
+            w = pw
+            h = ph
+        }
+        val origin = rootOrigin()
+        val r = Rect(
+            (left + box.left * w).toInt() - origin[0], (top + box.top * h).toInt() - origin[1],
+            (left + box.right * w).toInt() - origin[0], (top + box.bottom * h).toInt() - origin[1],
+        )
+        videoBar.cover(r, coverLines)
+    }
 
     private val screenText by lazy { ScreenText(this) }
     private var screenReading = false

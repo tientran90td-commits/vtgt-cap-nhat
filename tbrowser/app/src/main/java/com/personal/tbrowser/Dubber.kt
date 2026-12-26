@@ -10,6 +10,8 @@ import android.util.Log
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import android.graphics.RectF
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +32,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
+import kotlin.math.abs
 
 object DubSettings {
     private var prefs: SharedPreferences? = null
@@ -123,6 +126,25 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
     private var speaking = false
     private var ducked = false
 
+    // Subtitles burned into the picture, read ahead of playback from the video itself (FrameReader).
+    private class VideoSource(val url: String, val hls: Boolean, val headers: Map<String, String>)
+    private val frameExecutor = Executors.newSingleThreadExecutor()
+    private val frameThread = frameExecutor.asCoroutineDispatcher()
+    private var aheadJob: Job? = null
+    private var aheadSource: VideoSource? = null
+    private var aheadFrom = 0L
+    @Volatile private var aheadReader: FrameReader? = null
+    @Volatile private var translatedUntil = -1L
+    @Volatile private var scanEnded = false
+    @Volatile private var scanFailed = false
+    /** Where each sentence's original line is in the picture (by start time), to cover it. */
+    private val cueBoxes = HashMap<Long, Pair<RectF, Int>>()
+    private var coverStart: Long? = null
+    /** Links the page loaded (an HLS playlist for blob: players). */
+    var mediaUrls: () -> List<String> = { emptyList() }
+    /** Cover this part of the picture (fractions) with the Vietnamese line; null: no cover. */
+    var onCover: (RectF?, Int) -> Unit = { _, _ -> }
+
     // Subtitles burned into the picture (read from the screen, see ScreenText).
     /** Reading the video's picture instead of subtitle tracks. */
     @Volatile var screenMode = false
@@ -177,7 +199,7 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
     var wantDub = false
         private set
     /** Getting the video's speech ready (with a percentage on the status pill). */
-    var preparing = false
+    @Volatile var preparing = false
         private set
     /** A video is on screen (the buttons can be used). */
     val hasVideo: Boolean get() = key != null
@@ -224,6 +246,7 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
             lastPos = pos
             return
         }
+        if (aheadSource != null) aheadCheck(pos, paused)
         if (wantSubs) updateSubtitle(pos)
         if (!wantDub) {
             lastPos = pos
@@ -350,7 +373,12 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
     // ---------------------------------------------------------------- preparing
 
     /** Vietnamese sentences of the video, or why there are none. */
-    private class Speech(val cues: List<Cue>, val message: String? = null, val screen: Boolean = false)
+    private class Speech(
+        val cues: List<Cue>,
+        val message: String? = null,
+        val screen: Boolean = false,
+        val ahead: VideoSource? = null,
+    )
 
     /** Sentences in the spoken language (or already Vietnamese); [listen]: none exist, the AI may listen. */
     private class Original(
@@ -398,6 +426,10 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
                     Speech(emptyList(), "Không tạo được: ${e.javaClass.simpleName}")
                 }
                 if (key != forKey) return@launch
+                if (speech.ahead != null) {
+                    if (!startAhead(forKey, speech.ahead)) startScreen(forKey)
+                    return@launch
+                }
                 if (speech.screen) {
                     startScreen(forKey)
                     return@launch
@@ -452,7 +484,8 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
             if (!original.listen) return Speech(emptyList(), original.message)
             // No subtitle track: read the subtitles drawn in the picture, as the video plays.
             if (!allowListen) return Speech(emptyList(), "Video không có phụ đề rời · bấm nút CC trên video để dịch chữ trên hình")
-            return Speech(emptyList(), screen = true)
+            val source = runCatching { findVideoSource(youtubeId) }.getOrNull()
+            return if (source != null) Speech(emptyList(), ahead = source) else Speech(emptyList(), screen = true)
         }
         val vi = if (original.vietnamese) original.cues else {
             // Only a whole subtitle file to translate holds the video up (with a percentage);
@@ -484,6 +517,177 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
     }
 
     // ---------------------------------------------------------------- subtitles in the picture
+
+    /** Where the video can be decoded from by TBrowser itself, or null. */
+    private suspend fun findVideoSource(youtubeId: String?): VideoSource? {
+        if (youtubeId != null) {
+            val video = withContext(Dispatchers.IO) { Captions.youtubeStreams(youtubeId) }.firstOrNull { !it.audioOnly } ?: return null
+            return VideoSource(video.url, false, mapOf("User-Agent" to video.userAgent))
+        }
+        val view = web ?: return null
+        val page = view.url.orEmpty()
+        val agent = view.settings.userAgentString
+        fun headers(url: String): Map<String, String> = buildMap {
+            put("User-Agent", agent)
+            if (page.startsWith("http")) put("Referer", page)
+            CookieManager.getInstance().getCookie(url)?.let { put("Cookie", it) }
+        }
+        val src = evaluate("window.__tbSrc?window.__tbSrc():''").orEmpty()
+        if (src.startsWith("http")) return VideoSource(src, src.contains(".m3u8", true), headers(src))
+        // blob: players (hls.js and the like) load an HLS playlist the page asked for.
+        val hls = mediaUrls().lastOrNull { it.contains(".m3u8", true) } ?: return null
+        return VideoSource(hls, true, headers(hls))
+    }
+
+    /**
+     * Subtitles in the picture, read ahead: the first [PREP_MS] are read and translated before
+     * the video goes on (with a percentage), the rest while it plays. False: the video could
+     * not be read (then the screen is read instead).
+     */
+    private suspend fun startAhead(forKey: String, source: VideoSource): Boolean {
+        if (wantDub) {
+            show("Đang chuẩn bị giọng đọc…", sticky = true)
+            ensureVoice()
+            if (key != forKey) return true
+            if (ttsReady != true && offlineVoice == null) {
+                wantDub = false
+                show(noVoiceMessage(), durationMs = 9_000)
+            }
+        }
+        if (!wantSubs && !wantDub) return true
+        synchronized(cues) { cues.clear() }
+        val from = playhead
+        pauseVideo()
+        scan(forKey, source, from)
+        gate(forKey, from)
+        if (key != forKey) return true
+        if (scanFailed && synchronized(cues) { cues.isEmpty() }) {
+            aheadSource = null
+            finishPrep()
+            return false
+        }
+        js("window.__tbListen&&window.__tbListen(${followsGender && wantDub})")
+        nextIndex = indexAt(playhead)
+        lastPos = playhead
+        ready = true
+        show(activeLabel() + " · đã dịch trước")
+        return true
+    }
+
+    /** Wait until [PREP_MS] from [from] are translated (or the video ends), with a percentage. */
+    private suspend fun gate(forKey: String, from: Long) {
+        val target = from + PREP_MS
+        val started = SystemClock.uptimeMillis()
+        while (key == forKey) {
+            val done = translatedUntil
+            if (scanEnded || scanFailed || done >= target) break
+            if (SystemClock.uptimeMillis() - started > 60_000) break
+            progress("Đang dịch trước phụ đề trên video…", (done - from).toFloat() / PREP_MS)
+            delay(300)
+        }
+    }
+
+    /** The playhead left what is read: start over there, or wait for the reading to catch up. */
+    private fun aheadCheck(pos: Long, paused: Boolean) {
+        val source = aheadSource ?: return
+        val k = key ?: return
+        if (preparing) return
+        val readUntil = aheadReader?.readUntil ?: -1L
+        val restart = pos < aheadFrom - 500 || (!scanEnded && pos > readUntil + 10_000)
+        val starving = !restart && !paused && !scanEnded && !scanFailed && pos > translatedUntil + 500
+        if (!restart && !starving) return
+        preparing = true
+        onState()
+        stopVoice()
+        clearPending()
+        prepareJob = scope.launch {
+            try {
+                pauseVideo()
+                if (restart) scan(k, source, pos)
+                gate(k, pos)
+                nextIndex = indexAt(playhead)
+            } finally {
+                if (key == k) {
+                    preparing = false
+                    finishPrep()
+                    onState()
+                    if (wantSubs || wantDub) show(activeLabel())
+                }
+            }
+        }
+    }
+
+    /** Read and translate the video's lines from [from] on, in the background. */
+    private fun scan(forKey: String, source: VideoSource, from: Long) {
+        aheadJob?.cancel()
+        aheadSource = source
+        aheadFrom = from
+        translatedUntil = from
+        scanEnded = false
+        scanFailed = false
+        val waiting = ArrayList<FrameReader.Line>()
+        val reader = FrameReader { line -> synchronized(waiting) { waiting += line } }
+        aheadReader = reader
+        aheadJob = scope.launch(frameThread) {
+            val job = coroutineContext[Job]
+            fun alive() = job?.isActive == true && key == forKey
+            fun flush(force: Boolean) {
+                val batch = synchronized(waiting) {
+                    val first = waiting.firstOrNull()
+                    val urgent = first != null && (preparing || first.startMs < playhead + 20_000)
+                    if (waiting.isEmpty() || (!force && !urgent && waiting.size < 8)) null
+                    else ArrayList(waiting).also { waiting.clear() }
+                }
+                if (batch != null) {
+                    var vi: List<String>? = null
+                    for (attempt in 0 until 3) {
+                        vi = Translate.toVietnamese(batch.map { it.text })
+                        if (vi != null || !alive()) break
+                        Thread.sleep(1_000L * (attempt + 1))
+                    }
+                    val done = vi
+                    if (done != null) scope.launch {
+                        if (key != forKey) return@launch
+                        synchronized(cues) {
+                            batch.zip(done).forEach { (line, text) ->
+                                if (text.isBlank() || cues.any { abs(it.startMs - line.startMs) < 600 }) return@forEach
+                                val at = cues.indexOfFirst { it.startMs > line.startMs }.let { if (it < 0) cues.size else it }
+                                cues.add(at, Cue(line.startMs, line.endMs, text.trim()))
+                                cueBoxes[line.startMs] = line.box to line.lines
+                                if (at < nextIndex) nextIndex++
+                            }
+                        }
+                    }
+                }
+                val firstWaiting = synchronized(waiting) { waiting.firstOrNull()?.startMs }
+                translatedUntil = minOf(reader.readUntil, reader.openSince ?: Long.MAX_VALUE, firstWaiting ?: Long.MAX_VALUE)
+            }
+            try {
+                reader.scan(source.url, source.hls, source.headers, from) { at ->
+                    flush(false)
+                    // Stay a couple of minutes ahead, no more.
+                    while (alive() && at > playhead + AHEAD_MS) {
+                        flush(true)
+                        Thread.sleep(300)
+                    }
+                    alive()
+                }
+                if (alive()) {
+                    flush(true)
+                    translatedUntil = Long.MAX_VALUE
+                    scanEnded = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("TBrowserFrames", "reading the video failed", e)
+                if (alive()) flush(true)
+                scanFailed = true
+            } finally {
+                reader.release()
+            }
+        }
+    }
 
     private suspend fun startScreen(forKey: String) {
         if (wantDub) {
@@ -638,6 +842,12 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
             found?.takeIf { pos <= it.endMs + 400 }
         }
         setSubtitle(cue?.text)
+        val start = cue?.startMs
+        if (start != coverStart) {
+            coverStart = start
+            val box = start?.let { cueBoxes[it] }
+            onCover(box?.first, box?.second ?: 1)
+        }
     }
 
     private fun setSubtitle(text: String?) {
@@ -1037,6 +1247,16 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
         js("window.__tbListen&&window.__tbListen(false)")
         setSubtitle(null)
         val hadVideo = key != null || preparing
+        aheadJob?.cancel()
+        aheadJob = null
+        aheadSource = null
+        scanEnded = false
+        scanFailed = false
+        cueBoxes.clear()
+        if (coverStart != null) {
+            coverStart = null
+            onCover(null, 1)
+        }
         if (screenMode) {
             screenMode = false
             onScreenMode(false)
@@ -1075,11 +1295,16 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
         Thread {
             OfflineVoices.unload()
             synth.close()
+            frameExecutor.shutdown()
         }.start()
     }
 
     companion object {
         private const val TRANSLATE_BATCH = 40
+        /** Read and translated before the video goes on. */
+        private const val PREP_MS = 12_000L
+        /** How far ahead of the playhead the video is read. */
+        private const val AHEAD_MS = 120_000L
         private const val VIDEO_GONE_MS = 2_000L
         private const val PREFETCH = 6
         private const val GOOGLE_TTS = "com.google.android.tts"

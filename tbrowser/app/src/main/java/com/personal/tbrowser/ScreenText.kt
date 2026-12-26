@@ -22,7 +22,7 @@ import kotlin.math.abs
  * the window goes to Google's on-device text recognition (ML Kit), and the lines that look
  * like subtitles (centred, of subtitle size, the lowest group) come back as one line.
  */
-class ScreenText(private val activity: Activity) {
+class ScreenText(private val activity: Activity?) {
     /** A subtitle line and where it is, in window coordinates. */
     class Line(val text: String, val box: Rect, val lines: Int)
 
@@ -61,7 +61,7 @@ class ScreenText(private val activity: Activity) {
             Bitmap.Config.ARGB_8888,
         )
         try {
-            PixelCopy.request(activity.window, area, bitmap, { result ->
+            PixelCopy.request(activity!!.window, area, bitmap, { result ->
                 if (result != PixelCopy.SUCCESS) {
                     busy = false
                     done(null)
@@ -84,6 +84,16 @@ class ScreenText(private val activity: Activity) {
         } catch (e: Throwable) {
             failed(e, done)
         }
+    }
+
+    /**
+     * Read a decoded video frame (the lower part of it, NV21 of [width]×[height], lying at
+     * [area] of the whole [frame]); blocking, off the main thread. The box is in frame pixels.
+     */
+    fun readFrame(nv21: ByteArray, width: Int, height: Int, area: Rect, frame: Rect): Line? {
+        val image = InputImage.fromByteArray(nv21, width, height, 0, InputImage.IMAGE_FORMAT_NV21)
+        val text = com.google.android.gms.tasks.Tasks.await(client().process(image), 20, java.util.concurrent.TimeUnit.SECONDS)
+        return pick(text, area, frame, 1f, emptyList())
     }
 
     private fun failed(e: Throwable, done: (Line?) -> Unit) {
