@@ -588,7 +588,7 @@ class Match {
     const name = user.name || user.uniqueId || 'Bạn';
     let text;
     if (i < 0) {
-      text = `📊 ${name}: bạn chưa có điểm. Bình luận, thả tim hoặc tặng quà để lên top!`;
+      text = `📊 ${name}: bạn chưa có điểm. Bình luận, thả tim hoặc chia sẻ để lên top!`;
     } else {
       const need = this.chooseCandidates().need;
       const me = list[i];

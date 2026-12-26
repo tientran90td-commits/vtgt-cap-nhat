@@ -367,7 +367,7 @@ class Hub {
     // nhắc khán giả khi màn hình đang chờ
     if (!this.current && !this.phase && !s.paused && now >= this.nextInvite) {
       this.nextInvite = now + 60000;
-      this.cue('Bạn nào muốn xem Tarot thì cứ bình luận, thả tim, chia sẻ hoặc tặng quà nhé. Mình sẽ chọn người tương tác tốt nhất.', 1);
+      this.cue('Bạn nào muốn xem Tarot thì cứ bình luận, thả tim hoặc chia sẻ nhé. Mình sẽ chọn người tương tác tốt nhất.', 1);
     }
     if (s.announceText && s.announceEvery > 0 && now - this.lastAnnounce >= s.announceEvery * 60000) this.announceNow(now);
     if (this.announceShow && now > this.announceShow.until) this.announceShow = null;

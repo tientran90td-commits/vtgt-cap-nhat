@@ -297,7 +297,7 @@ function renderRank(s) {
   if (!s.top.length) {
     const li = document.createElement('li');
     li.className = 'hint';
-    li.textContent = 'Bình luận / thả tim / tặng quà để lên top!';
+    li.textContent = 'Bình luận / thả tim / chia sẻ để lên top!';
     ol.appendChild(li);
     return;
   }

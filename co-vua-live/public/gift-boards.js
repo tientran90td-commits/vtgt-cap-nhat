@@ -64,6 +64,6 @@ export function renderGiftBoards(s, avatarSrc) {
   const fresh = new Set();
   for (const e of g.round || []) if ((lastRound.get(e.id) || 0) < e.diamonds) fresh.add(e.id);
   lastRound = new Map((g.round || []).map((e) => [e.id, e.diamonds]));
-  fill(document.getElementById('giftTopList'), g.top || [], avatarSrc, 'Chưa có ai tặng quà', null);
-  fill(document.getElementById('giftRoundList'), g.round || [], avatarSrc, 'Tặng quà trong ván để được cộng điểm lên bàn ván sau', fresh);
+  fill(document.getElementById('giftTopList'), g.top || [], avatarSrc, 'Cảm ơn mọi người đã ghé xem', null);
+  fill(document.getElementById('giftRoundList'), g.round || [], avatarSrc, 'Cảm ơn mọi người đã cùng xem ván này', fresh);
 }
