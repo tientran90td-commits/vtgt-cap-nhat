@@ -30,6 +30,7 @@ namespace TBrowser
             public int Blocked;
             public DateTime HiddenAt = DateTime.MaxValue;
             public Task<bool> Ready;
+            public string YouTubeScript;
             public readonly TabStrip.Item Item = new TabStrip.Item();
             public CoreWebView2 Core => Web?.CoreWebView2;
         }
@@ -38,7 +39,7 @@ namespace TBrowser
         private Tab current;
         private CoreWebView2Environment env;
         private readonly string startUrl;
-        private string translateScript;
+        private string translateScript, youtubeScript;
         private int blockedPending, blockedPosted;
 
         private readonly ToolTip tips = new ToolTip();
@@ -247,6 +248,7 @@ namespace TBrowser
                 return;
             }
             translateScript = File.ReadAllText(Path.Combine(Program.AssetsDir, "translate.js"));
+            youtubeScript = File.ReadAllText(Path.Combine(Program.AssetsDir, "youtube-ads.js"));
 
             var saved = Settings.Tabs;
             foreach (var url in saved) NewTab(url, false, select: false);
@@ -330,6 +332,7 @@ namespace TBrowser
             core.Settings.AreDefaultContextMenusEnabled = true;
             core.Profile.PreferredColorScheme = Theme.Dark ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
             core.SetVirtualHostNameToFolderMapping("tbrowser.home", Program.AssetsDir, CoreWebView2HostResourceAccessKind.Allow);
+            if (Settings.AdBlock) tab.YouTubeScript = await core.AddScriptToExecuteOnDocumentCreatedAsync(youtubeScript);
             core.NavigationStarting += (s, e) =>
             {
                 tab.Url = e.Uri;
@@ -346,11 +349,9 @@ namespace TBrowser
             {
                 if (tab == current) progress.Set(0.85f);
                 if (!Settings.AdBlock || IsHome(tab.Url)) return;
-                try
-                {
-                    await core.ExecuteScriptAsync("(function(){if(document.getElementById('__tbcss'))return;var s=document.createElement('style');" +
-                        "s.id='__tbcss';s.textContent=" + Json.Write(AdBlock.HideCss) + ";(document.head||document.documentElement).appendChild(s)})()");
-                }
+                var host = tab.Host;
+                var script = await Task.Run(() => AdBlock.CosmeticScript(host));
+                try { if (script != null) await core.ExecuteScriptAsync(script); }
                 catch { }
             };
             core.SourceChanged += (s, e) =>
@@ -495,6 +496,27 @@ namespace TBrowser
             tab.Core.Navigate(url);
         }
 
+        /// <summary>YouTube serves ads from its own servers: a page script removes them (assets/youtube-ads.js).</summary>
+        private async void SyncYouTubeScripts()
+        {
+            foreach (var t in tabs.ToList())
+            {
+                var core = t.Core;
+                if (core == null) continue;
+                try
+                {
+                    if (Settings.AdBlock && t.YouTubeScript == null)
+                        t.YouTubeScript = await core.AddScriptToExecuteOnDocumentCreatedAsync(youtubeScript);
+                    else if (!Settings.AdBlock && t.YouTubeScript != null)
+                    {
+                        core.RemoveScriptToExecuteOnDocumentCreated(t.YouTubeScript);
+                        t.YouTubeScript = null;
+                    }
+                }
+                catch { }
+            }
+        }
+
         /// <summary>Count hosts the proxy blocked; shown on the current tab, batched to one UI update.</summary>
         private void OnBlocked(string host)
         {
@@ -596,6 +618,7 @@ namespace TBrowser
             m.Items.Add(Item("Chặn quảng cáo" + (AdBlock.Count > 0 ? $"  ({AdBlock.Count / 1000}k tên miền)" : ""), "", () =>
             {
                 Settings.AdBlock = !Settings.AdBlock;
+                SyncYouTubeScripts();
                 if (Settings.AdBlock && !LocalProxy.Running) AskRestart("Chặn quảng cáo");
                 else current?.Core?.Reload();
             }, Settings.AdBlock));

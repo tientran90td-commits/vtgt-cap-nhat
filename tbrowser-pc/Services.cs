@@ -92,11 +92,6 @@ namespace TBrowser
         private static HashSet<string> hosts = new HashSet<string>();
         public static int Count => hosts.Count;
 
-        public const string HideCss =
-            "ins.adsbygoogle,.adsbygoogle,[id^='google_ads_'],[id^='div-gpt-ad'],iframe[src*='doubleclick.net']," +
-            "iframe[src*='googlesyndication'],[data-ad-slot],[data-google-query-id],.ad-banner,.ad-container," +
-            "amp-ad,amp-embed{display:none!important}";
-
         public static void Load()
         {
             Task.Run(() =>
@@ -118,7 +113,86 @@ namespace TBrowser
                 }
                 catch { }
                 hosts = set;
+                LoadCosmetic();
             });
+        }
+
+        // ---- element hiding (EasyList + ABPVN rules, see tbrowser/filters/build_filters.py)
+
+        private static List<string> generic = new List<string>();
+        private static string genericJson = "[]";
+        private static Dictionary<string, List<string>> siteHide = new Dictionary<string, List<string>>();
+        private static Dictionary<string, HashSet<string>> siteKeep = new Dictionary<string, HashSet<string>>();
+        private static readonly Dictionary<string, string> Scripts = new Dictionary<string, string>();
+
+        private const string Template =
+            "(function(g,s){if(window.__tbcos)return;window.__tbcos=1;var e=document.createElement('style');e.id='__tbcos';" +
+            "(document.head||document.documentElement).appendChild(e);var sh=e.sheet;" +
+            "function add(l){try{sh.insertRule(l.join(',')+'{display:none!important}',sh.cssRules.length);return 1}catch(x){return 0}}" +
+            "function all(a){for(var i=0;i<a.length;i+=300){var c=a.slice(i,i+300);if(!add(c))for(var j=0;j<c.length;j++)add([c[j]])}}" +
+            "all(s);all(g)})(";
+
+        private static void LoadCosmetic()
+        {
+            var gen = new List<string>();
+            var hide = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            var keep = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (var line in File.ReadLines(Path.Combine(Program.AssetsDir, "cosmetic.txt")))
+                {
+                    if (line.StartsWith("##")) { gen.Add(line.Substring(2)); continue; }
+                    var exc = line.IndexOf("#@#", StringComparison.Ordinal);
+                    var at = exc >= 0 ? exc : line.IndexOf("##", StringComparison.Ordinal);
+                    if (at <= 0) continue;
+                    var selector = line.Substring(at + (exc >= 0 ? 3 : 2));
+                    foreach (var domain in line.Substring(0, at).Split(','))
+                    {
+                        if (exc >= 0)
+                        {
+                            if (!keep.TryGetValue(domain, out var set)) keep[domain] = set = new HashSet<string>();
+                            set.Add(selector);
+                        }
+                        else
+                        {
+                            if (!hide.TryGetValue(domain, out var list)) hide[domain] = list = new List<string>();
+                            list.Add(selector);
+                        }
+                    }
+                }
+            }
+            catch { }
+            generic = gen;
+            genericJson = Json.Write(gen);
+            siteHide = hide;
+            siteKeep = keep;
+            lock (Scripts) Scripts.Clear();
+        }
+
+        /// <summary>Script that hides ad elements on a page of this host.</summary>
+        public static string CosmeticScript(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return null;
+            lock (Scripts) if (Scripts.TryGetValue(host, out var cached)) return cached;
+            var add = new List<string>();
+            var skip = new HashSet<string>();
+            var h = host.ToLowerInvariant();
+            while (true)
+            {
+                if (siteHide.TryGetValue(h, out var list)) add.AddRange(list);
+                if (siteKeep.TryGetValue(h, out var set)) skip.UnionWith(set);
+                var dot = h.IndexOf('.');
+                if (dot < 0 || dot == h.LastIndexOf('.')) break;
+                h = h.Substring(dot + 1);
+            }
+            string gen = skip.Contains("*") ? "[]" : skip.Count == 0 ? genericJson : Json.Write(generic.Where(x => !skip.Contains(x)).ToList());
+            var script = Template + gen + "," + Json.Write(add.Where(x => !skip.Contains(x)).ToList()) + ")";
+            lock (Scripts)
+            {
+                if (Scripts.Count > 64) Scripts.Clear();
+                Scripts[host] = script;
+            }
+            return script;
         }
 
         public static bool IsBlocked(string host)

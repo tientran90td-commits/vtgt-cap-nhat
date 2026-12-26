@@ -35,10 +35,10 @@ jobs:
       - name: Fetch ad-block list and voice engine
         run: |
           mkdir -p app/src/main/assets app/libs
-          # StevenBlack unified hosts (MIT): ads, trackers, malware.
-          curl -fsSL --retry 3 -o app/src/main/assets/hosts.txt \
-            https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
-          test "$(wc -l < app/src/main/assets/hosts.txt)" -gt 10000
+          # StevenBlack + hostsVN hosts, EasyList + ABPVN filters -> hosts.txt and cosmetic.txt
+          python3 filters/build_filters.py app/src/main/assets
+          test "$(wc -l < app/src/main/assets/hosts.txt)" -gt 50000
+          test "$(wc -l < app/src/main/assets/cosmetic.txt)" -gt 5000
           # sherpa-onnx (Apache-2.0): offline Vietnamese voices for the dubbing.
           curl -fsSL --retry 3 -o app/libs/sherpa-onnx.aar \
             https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar

@@ -4,3 +4,4 @@ app/build/
 local.properties
 app/src/main/assets/hosts.txt
 app/libs/
+app/src/main/assets/cosmetic.txt

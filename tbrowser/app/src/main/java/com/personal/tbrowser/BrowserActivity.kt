@@ -75,6 +75,12 @@ import java.util.concurrent.atomic.AtomicInteger
 class BrowserActivity : AppCompatActivity() {
 
     /** One browser tab. Fields read from WebView threads are volatile. */
+    /** Lets assets/youtube-ads.js know whether ads are blocked on this site. */
+    inner class AdsBridge {
+        @JavascriptInterface
+        fun on(host: String?): Boolean = adBlockOn && (host == null || host !in adBlockOff)
+    }
+
     inner class Tab(val incognito: Boolean, var parent: Tab?) {
         lateinit var web: WebView
         var desktop = false
@@ -136,7 +142,8 @@ class BrowserActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        pageScript = assets.open("tbrowser.js").bufferedReader().use { it.readText() }
+        pageScript = assets.open("tbrowser.js").bufferedReader().use { it.readText() } + "\n" +
+            assets.open("youtube-ads.js").bufferedReader().use { it.readText() }
         adBlockOn = Prefs.adBlock
         adBlockOff = Prefs.adBlockOff
         lastNight = isNight()
@@ -536,6 +543,7 @@ class BrowserActivity : AppCompatActivity() {
         web.addJavascriptInterface(dubber.Bridge(web), "TBDub")
         web.addJavascriptInterface(TranslateBridge(web), "TBTranslate")
         web.addJavascriptInterface(MediaBridge(tab), "TBMedia")
+        web.addJavascriptInterface(AdsBridge(), "TBAds")
         if (docStartScript) {
             runCatching { WebViewCompat.addDocumentStartJavaScript(web, pageScript, setOf("*")) }
         }
@@ -604,16 +612,21 @@ class BrowserActivity : AppCompatActivity() {
             if (tab === current) updateChrome()
         }
 
+        /** Hide ad elements as soon as the new page is drawn (EasyList + ABPVN rules). */
+        private fun hideAds(view: WebView, url: String) {
+            val host = Uri.parse(url).host ?: return
+            if (!adBlockOn || host in adBlockOff || isHome(url)) return
+            val script = AdBlock.cosmeticScript(host) ?: return
+            view.evaluateJavascript(script, null)
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            hideAds(view, url)
+        }
+
         override fun onPageFinished(view: WebView, url: String) {
             tab.loading = false
-            if (adBlockOn && tab.host !in adBlockOff && !isHome(url)) {
-                view.evaluateJavascript(
-                    "(function(){if(document.getElementById('__tbcss'))return;var s=document.createElement('style');" +
-                        "s.id='__tbcss';s.textContent=" + JSONArray(listOf(AdBlock.HIDE_CSS)).toString().removeSurrounding("[", "]") +
-                        ";(document.head||document.documentElement).appendChild(s)})()",
-                    null,
-                )
-            }
+            hideAds(view, url)
             if (!docStartScript) injectPage(view)
             if (!tab.incognito && !isHome(url)) History.add(url, view.title)
             if (tab === current) {

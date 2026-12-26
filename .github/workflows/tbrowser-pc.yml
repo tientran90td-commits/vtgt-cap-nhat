@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'tbrowser-pc/**'
+      - 'tbrowser/filters/**'
       - '.github/workflows/tbrowser-pc.yml'
   workflow_dispatch:
 
@@ -24,11 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch ad-block list
+      - name: Build ad-block lists
         run: |
-          # StevenBlack unified hosts (MIT): ads, trackers, malware.
-          Invoke-WebRequest -Uri https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts -OutFile Assets/hosts.txt
-          if ((Get-Content Assets/hosts.txt).Count -lt 10000) { throw "hosts list too small" }
+          # StevenBlack + hostsVN hosts, EasyList + ABPVN filters -> hosts.txt and cosmetic.txt
+          python ../tbrowser/filters/build_filters.py Assets
+          if ((Get-Content Assets/hosts.txt).Count -lt 50000) { throw "hosts list too small" }
+          if ((Get-Content Assets/cosmetic.txt).Count -lt 5000) { throw "cosmetic list too small" }
 
       - name: Build TBrowser.exe
         run: |

@@ -35,7 +35,9 @@
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
     <EmbeddedResource Include="Assets\home.html" LogicalName="assets/home.html" />
     <EmbeddedResource Include="Assets\translate.js" LogicalName="assets/translate.js" />
+    <EmbeddedResource Include="Assets\youtube-ads.js" LogicalName="assets/youtube-ads.js" />
     <EmbeddedResource Include="Assets\hosts.txt" LogicalName="assets/hosts.txt" Condition="Exists('Assets\hosts.txt')" />
+    <EmbeddedResource Include="Assets\cosmetic.txt" LogicalName="assets/cosmetic.txt" Condition="Exists('Assets\cosmetic.txt')" />
   </ItemGroup>
 
   <!-- Embed the WebView2 libraries so the program is a single exe. -->
