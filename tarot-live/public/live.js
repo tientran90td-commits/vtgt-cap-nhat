@@ -297,6 +297,14 @@ function unlockAll() {
 }
 window.addEventListener('pointerdown', unlockAll);
 $('unlock').addEventListener('click', unlockAll);
+// TỰ BẬT TIẾNG (không cần bấm chuột): trình duyệt cho phép phát tiếng sẵn (nguồn "Link" của TikTok LIVE Studio,
+// cửa sổ Edge mở bằng Kho Game LIVE) -> tự mở khóa luôn. Trình duyệt chặn thì nút "bấm để bật giọng" vẫn hiện như cũ.
+unlockAll();
+setInterval(() => {
+  const u = $('unlock');
+  if (u && !u.classList.contains('hidden')) unlockAll();
+}, 2000);
+
 window.addEventListener('keydown', (e) => {
   unlockAll();
   const k = e.key.toLowerCase();
