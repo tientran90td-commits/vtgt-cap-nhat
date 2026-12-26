@@ -6,8 +6,8 @@
  */
 import { sqXY } from './chessmodel.js';
 
-const DUR = 0.34;
-const GAP = 0.026;
+const DUR = 0.55;
+const GAP = 0.13; // 16 lượt x GAP + DUR ≈ 2,5 giây cho cả bàn
 const FROM = 2.6;
 const RING = 0.28; // thời gian vòng sáng khi quân chạm ô
 
