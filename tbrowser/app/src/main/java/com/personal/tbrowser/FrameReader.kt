@@ -9,7 +9,9 @@ import android.media.MediaFormat
 import android.util.Log
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import okhttp3.Response
 import java.io.File
+import java.io.InputStream
 
 /**
  * Reads the subtitles drawn into a video ahead of playback: the video is decoded on its own
@@ -27,55 +29,72 @@ class FrameReader(private val onLine: (Line) -> Unit) {
         private set
 
     /** Start of the line still on screen at [readUntil] (not handed over yet), or null. */
-    val openSince: Long? get() = if (text != null) start - STEP_MS / 2 else null
+    val openSince: Long? get() = if (open) start - STEP_MS / 2 else null
 
-    // The line being followed across frames.
-    @Volatile private var text: String? = null
-    private var norm = ""
+    /** One way the followed line was read, and how often. */
+    private class Reading(val text: String, val norm: String, var count: Int, val box: RectF, val lines: Int)
+
+    // The line being followed across frames: every reading of it, the best is kept at the end.
+    @Volatile private var open = false
+    private val readings = ArrayList<Reading>()
     private var start = 0L
     private var last = 0L
     private var seen = 0
-    private var box = RectF()
-    private var lines = 1
+    private var misses = 0
 
     private fun sample(at: Long, line: ScreenText.Line?, frame: Rect) {
         readUntil = at
         val read = line?.text?.let(::clean)
         val n = read?.let(::normalized).orEmpty()
-        if (text != null && read != null && similar(n, norm)) {
+        if (read == null || n.length < 2) {
+            // One frame without text (a fade, a blur) does not end the line.
+            if (open && ++misses >= 2) close()
+            return
+        }
+        if (open && readings.any { related(n, it.norm) }) {
+            misses = 0
             last = at
             seen++
-            if (n.length > norm.length) {
-                text = read
-                norm = n
-                setBox(line!!, frame)
-            }
+            val same = readings.firstOrNull { it.norm == n }
+            if (same != null) same.count++ else readings += Reading(read, n, 1, boxOf(line!!, frame), line.lines)
             return
         }
         close()
-        if (read == null || n.length < 2) return
-        text = read
-        norm = n
+        open = true
+        readings += Reading(read, n, 1, boxOf(line!!, frame), line.lines)
         start = at
         last = at
         seen = 1
-        setBox(line!!, frame)
+        misses = 0
     }
 
-    private fun setBox(line: ScreenText.Line, frame: Rect) {
+    private fun boxOf(line: ScreenText.Line, frame: Rect): RectF {
         val w = frame.width().toFloat().coerceAtLeast(1f)
         val h = frame.height().toFloat().coerceAtLeast(1f)
-        box = RectF((line.box.left - frame.left) / w, (line.box.top - frame.top) / h, (line.box.right - frame.left) / w, (line.box.bottom - frame.top) / h)
-        lines = line.lines
+        return RectF((line.box.left - frame.left) / w, (line.box.top - frame.top) / h, (line.box.right - frame.left) / w, (line.box.bottom - frame.top) / h)
     }
 
-    /** The followed line ended: hand it over if it was read more than once (not a blur). */
+    /**
+     * The followed line ended: hand it over if it was read more than once (not a blur). Of its
+     * readings, the most complete one read more than once wins (a missed second line or a
+     * misread letter only shows in a few frames).
+     */
     fun close() {
-        val t = text ?: return
-        if (seen >= 2) onLine(Line(start - STEP_MS / 2, last + STEP_MS / 2, t, box, lines))
-        text = null
-        norm = ""
+        if (!open) return
+        open = false
+        if (seen >= 2 && readings.isNotEmpty()) {
+            val top = readings.maxOf { it.count }
+            val trusted = readings.filter { it.count >= maxOf(2, top / 3) }.ifEmpty { readings }
+            val longest = trusted.maxOf { it.norm.length }
+            val best = trusted.filter { it.norm.length >= longest * 0.9 }.maxWith(compareBy<Reading>({ it.count }, { it.norm.length }))
+            // Cover every way the line showed (one line or two).
+            val box = RectF(best.box)
+            trusted.forEach { box.union(it.box) }
+            onLine(Line(start - STEP_MS / 2, last + STEP_MS / 2, best.text, box, trusted.maxOf { it.lines }))
+        }
+        readings.clear()
         seen = 0
+        misses = 0
     }
 
     fun release() = reader.close()
@@ -90,11 +109,13 @@ class FrameReader(private val onLine: (Line) -> Unit) {
         nextSample = fromMs
         if (hls) scanHls(url, headers, fromMs, keepGoing) else {
             val extractor = MediaExtractor()
+            val source = HttpSource(url, headers)
             try {
-                extractor.setDataSource(url, headers)
+                extractor.setDataSource(source)
                 decode(extractor, fromMs, null, keepGoing)
             } finally {
                 extractor.release()
+                source.close()
             }
         }
         close()
@@ -190,6 +211,78 @@ class FrameReader(private val onLine: (Line) -> Unit) {
         }
     }
 
+    /**
+     * The video file over TBrowser's own connection (secure DNS, "Chống chặn web", the page's
+     * cookies), read in ranges as the decoder asks.
+     */
+    private class HttpSource(private val url: String, private val headers: Map<String, String>) : android.media.MediaDataSource() {
+        private var response: Response? = null
+        private var stream: InputStream? = null
+        private var at = -1L
+        private var size = -1L
+
+        private fun open(position: Long) {
+            closeStream()
+            val request = Request.Builder().url(url)
+                .apply { headers.forEach { (k, v) -> header(k, v) } }
+                .header("Range", "bytes=$position-")
+                .build()
+            val r = Net.client.newCall(request).execute()
+            if (r.code != 206 && !(r.code == 200 && position == 0L)) {
+                r.close()
+                throw java.io.IOException("HTTP ${r.code}")
+            }
+            if (size < 0) {
+                size = r.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
+                    ?: r.body?.contentLength()?.takeIf { it >= 0 && r.code == 200 } ?: -1L
+            }
+            response = r
+            stream = r.body!!.byteStream()
+            at = position
+        }
+
+        @Synchronized
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+            if (size == 0) return 0
+            if (this.size in 0..position) return -1
+            // Close ahead: read on rather than ask again.
+            if (stream == null || position < at || position > at + 512 * 1024) open(position)
+            while (at < position) {
+                val skipped = stream!!.skip(position - at)
+                if (skipped <= 0) {
+                    open(position)
+                    break
+                }
+                at += skipped
+            }
+            var n = stream!!.read(buffer, offset, size)
+            if (n < 0) {
+                if (this.size < 0 || position < this.size) {
+                    open(position)
+                    n = stream!!.read(buffer, offset, size)
+                }
+                if (n < 0) return -1
+            }
+            at += n
+            return n
+        }
+
+        @Synchronized
+        override fun getSize(): Long {
+            if (size < 0 && stream == null) runCatching { open(0) }
+            return size
+        }
+
+        private fun closeStream() {
+            runCatching { response?.close() }
+            response = null
+            stream = null
+        }
+
+        @Synchronized
+        override fun close() = closeStream()
+    }
+
     // ------------------------------------------------------------------ HLS
 
     private class Segment(val url: String, val startMs: Long)
@@ -282,6 +375,13 @@ class FrameReader(private val onLine: (Line) -> Unit) {
         const val STEP_MS = 250L
 
         fun normalized(text: String) = text.lowercase(java.util.Locale.ROOT).filter { it.isLetterOrDigit() }
+
+        /** Readings of one subtitle: alike, or one holds the other (a line of two was missed). */
+        fun related(a: String, b: String): Boolean {
+            if (similar(a, b)) return true
+            val (short, long) = if (a.length <= b.length) a to b else b to a
+            return short.length >= 6 && long.contains(short)
+        }
 
         /** The same line read twice can differ by a few letters. */
         fun similar(a: String, b: String): Boolean {

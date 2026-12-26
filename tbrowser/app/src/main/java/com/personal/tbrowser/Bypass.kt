@@ -109,9 +109,23 @@ object Bypass {
         }
     }
 
+    /**
+     * Google first: it passes on the network's area (EDNS client subnet), so video servers
+     * answer from near Vietnam; Cloudflare's answers often point abroad and make videos start
+     * slowly. Cloudflare is asked as well when Google is slow.
+     */
     private fun resolveNow(hostname: String): List<InetAddress> {
         val race = ExecutorCompletionService<List<InetAddress>?>(pool)
-        val jobs = resolvers.map { r -> race.submit { runCatching { r.lookup(hostname) }.getOrNull() } }
+        val jobs = ArrayList<Future<List<InetAddress>?>>()
+        jobs += race.submit { runCatching { resolvers[1].lookup(hostname) }.getOrNull() }
+        race.poll(600, TimeUnit.MILLISECONDS)?.let { first ->
+            val found = runCatching { first.get() }.getOrNull()
+            if (!found.isNullOrEmpty()) {
+                cache[hostname] = Cached(System.currentTimeMillis(), found)
+                return found
+            }
+        }
+        jobs += race.submit { runCatching { resolvers[0].lookup(hostname) }.getOrNull() }
         val deadline = System.currentTimeMillis() + 2_500
         try {
             repeat(jobs.size) {
@@ -225,21 +239,56 @@ object Bypass {
         return null
     }
 
+    /**
+     * Connect to the first address that answers: another address is tried as well when one
+     * is slow (250 ms), so a dead server does not hold the page up.
+     */
     private fun connect(host: String, port: Int): Socket {
-        var last: Exception? = null
         // IPv4 first: a missing IPv6 route can otherwise stall each connection.
-        for (address in dns.lookup(host).sortedBy { if (it is java.net.Inet4Address) 0 else 1 }.take(4)) {
-            val s = Socket()
-            try {
-                s.tcpNoDelay = true
-                s.connect(InetSocketAddress(address, port), 8_000)
-                return s
-            } catch (e: Exception) {
-                last = e
-                runCatching { s.close() }
+        val addresses = dns.lookup(host).sortedBy { if (it is java.net.Inet4Address) 0 else 1 }.take(4)
+        if (addresses.isEmpty()) throw java.io.IOException("no address for $host")
+        val race = ExecutorCompletionService<Socket>(pool)
+        val sockets = java.util.Collections.synchronizedList(ArrayList<Socket>())
+        val jobs = ArrayList<Future<Socket>>()
+        val over = java.util.concurrent.atomic.AtomicBoolean(false)
+        var last: Exception? = null
+        var started = 0
+        var finished = 0
+        val deadline = System.currentTimeMillis() + 10_000
+        try {
+            while (System.currentTimeMillis() < deadline) {
+                if (started < addresses.size) {
+                    val address = addresses[started++]
+                    jobs += race.submit {
+                        val s = Socket()
+                        sockets += s
+                        if (over.get()) {
+                            s.close()
+                            throw java.io.IOException("not needed")
+                        }
+                        s.tcpNoDelay = true
+                        s.connect(InetSocketAddress(address, port), 8_000)
+                        s
+                    }
+                }
+                val wait = if (started < addresses.size) 250L else deadline - System.currentTimeMillis()
+                val done = race.poll(wait.coerceAtLeast(1), TimeUnit.MILLISECONDS) ?: continue
+                finished++
+                try {
+                    val s = done.get()
+                    sockets.remove(s)
+                    return s
+                } catch (e: Exception) {
+                    last = (e.cause as? Exception) ?: e
+                    if (finished >= addresses.size) break
+                }
             }
+        } finally {
+            over.set(true)
+            jobs.forEach { it.cancel(true) }
+            synchronized(sockets) { sockets.forEach { runCatching { it.close() } } }
         }
-        throw last ?: java.io.IOException("no address for $host")
+        throw last ?: java.io.IOException("could not connect to $host")
     }
 
     /**

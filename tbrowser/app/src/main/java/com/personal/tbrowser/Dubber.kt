@@ -632,16 +632,28 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
             val job = coroutineContext[Job]
             fun alive() = job?.isActive == true && key == forKey
             fun flush(force: Boolean) {
-                val batch = synchronized(waiting) {
-                    val first = waiting.firstOrNull()
+                // Lines that make one sentence are translated together (a sentence cut over
+                // two subtitles reads badly when each half is translated alone).
+                val groups = synchronized(waiting) {
+                    val all = ArrayList<ArrayList<FrameReader.Line>>()
+                    for (line in waiting) {
+                        val g = all.lastOrNull()
+                        if (g != null && g.size < 3 && continues(g.last(), line)) g += line else all += arrayListOf(line)
+                    }
+                    // The last group may go on in lines not read yet.
+                    val lastOpen = all.lastOrNull()?.let { g ->
+                        !force && !endsSentence(g.last().text) && g.size < 3 && reader.readUntil - g.last().endMs < 1_500
+                    } == true
+                    val done = if (lastOpen) all.dropLast(1) else all
+                    val first = done.firstOrNull()?.first()
                     val urgent = first != null && (preparing || first.startMs < playhead + 20_000)
-                    if (waiting.isEmpty() || (!force && !urgent && waiting.size < 8)) null
-                    else ArrayList(waiting).also { waiting.clear() }
+                    if (done.isEmpty() || (!force && !urgent && done.size < 8)) null
+                    else done.also { taken -> taken.forEach { g -> waiting.removeAll(g.toSet()) } }
                 }
-                if (batch != null) {
+                if (groups != null) {
                     var vi: List<String>? = null
                     for (attempt in 0 until 3) {
-                        vi = Translate.toVietnamese(batch.map { it.text })
+                        vi = Translate.toVietnamese(groups.map { g -> g.joinToString(" ") { it.text } })
                         if (vi != null || !alive()) break
                         Thread.sleep(1_000L * (attempt + 1))
                     }
@@ -649,11 +661,14 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
                     if (done != null) scope.launch {
                         if (key != forKey) return@launch
                         synchronized(cues) {
-                            batch.zip(done).forEach { (line, text) ->
-                                if (text.isBlank() || cues.any { abs(it.startMs - line.startMs) < 600 }) return@forEach
-                                val at = cues.indexOfFirst { it.startMs > line.startMs }.let { if (it < 0) cues.size else it }
-                                cues.add(at, Cue(line.startMs, line.endMs, text.trim()))
-                                cueBoxes[line.startMs] = line.box to line.lines
+                            groups.zip(done).forEach { (g, text) ->
+                                val start = g.first().startMs
+                                if (text.isBlank() || cues.any { abs(it.startMs - start) < 600 }) return@forEach
+                                val at = cues.indexOfFirst { it.startMs > start }.let { if (it < 0) cues.size else it }
+                                cues.add(at, Cue(start, g.last().endMs, text.trim()))
+                                val box = RectF(g.first().box)
+                                g.forEach { box.union(it.box) }
+                                cueBoxes[start] = box to g.maxOf { it.lines }
                                 if (at < nextIndex) nextIndex++
                             }
                         }
@@ -687,6 +702,17 @@ class Dubber(private val context: Context, private val onStatus: (String?) -> Un
                 reader.release()
             }
         }
+    }
+
+    private fun endsSentence(text: String) = text.trimEnd('"', '\'', '”', '’', ')', '」', '』').lastOrNull()?.let { it in ".?!…。？！♪" } ?: true
+
+    /** [next] goes on with the sentence [prev] started (no full stop, right after it). */
+    private fun continues(prev: FrameReader.Line, next: FrameReader.Line): Boolean {
+        // Chinese, Japanese and Korean subtitles seldom carry full stops: each line on its own.
+        if (DubSettings.screenScript != "latin") return false
+        if (endsSentence(prev.text) || next.startMs - prev.endMs > 1_500) return false
+        val first = next.text.firstOrNull { it.isLetter() } ?: return false
+        return prev.text.endsWith(",") || prev.text.endsWith("-") || first.isLowerCase()
     }
 
     private suspend fun startScreen(forKey: String) {

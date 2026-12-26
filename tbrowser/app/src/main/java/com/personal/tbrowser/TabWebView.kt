@@ -11,6 +11,14 @@ import android.webkit.WebView
 class TabWebView(context: Context) : WebView(context) {
     var keepVisible = false
 
+    /** The page scrolled (to keep TBrowser's views over the video in step). */
+    var onScroll: (() -> Unit)? = null
+
+    override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
+        super.onScrollChanged(l, t, oldl, oldt)
+        onScroll?.invoke()
+    }
+
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(if (keepVisible) View.VISIBLE else visibility)
     }

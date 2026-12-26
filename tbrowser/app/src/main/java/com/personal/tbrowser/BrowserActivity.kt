@@ -110,13 +110,19 @@ class BrowserActivity : AppCompatActivity() {
             }
         }
 
-        /** "left,top,width,height" of the main video on screen, or "" when there is none. */
+        /**
+         * "left,top,width,height,scrollX,scrollY,fixed" of the main video on screen (CSS
+         * pixels, with the page's scroll then), or "" when there is none.
+         */
         @JavascriptInterface
         fun rect(value: String?) {
             val n = value.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
-            val r = if (n.size == 4) Rect(n[0], n[1], n[0] + n[2], n[1] + n[3]) else null
+            val r = if (n.size >= 4) Rect(n[0], n[1], n[0] + n[2], n[1] + n[3]) else null
             main.post {
                 tab.videoRect = r
+                tab.videoScrollX = n.getOrElse(4) { 0 }
+                tab.videoScrollY = n.getOrElse(5) { 0 }
+                tab.videoFixed = n.size < 7 || n[6] == 1
                 if (tab === current) updateVideoBar()
             }
         }
@@ -146,6 +152,10 @@ class BrowserActivity : AppCompatActivity() {
         var videoH = 0
         /** Where the page's main video is, in CSS pixels of the page (null: none on screen). */
         var videoRect: Rect? = null
+        /** The page's scroll when [videoRect] was measured, and whether the video stays put on scrolling. */
+        var videoScrollX = 0
+        var videoScrollY = 0
+        var videoFixed = true
         val media: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
     }
 
@@ -444,6 +454,10 @@ class BrowserActivity : AppCompatActivity() {
         (keep?.parent as? ViewGroup)?.removeView(keep)
         setContentView(R.layout.activity_browser)
         root = findViewById(R.id.root)
+        // The address field would otherwise take the focus when the app opens (it is the
+        // first field), as if the person were typing an address.
+        root.isFocusableInTouchMode = true
+        root.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
         topBar = findViewById(R.id.topBar)
         field = findViewById(R.id.field)
         siteIcon = findViewById(R.id.siteIcon)
@@ -473,6 +487,7 @@ class BrowserActivity : AppCompatActivity() {
                 val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
                 v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
             }
+            main.post { updateVideoBar() }
             insets
         }
 
@@ -551,6 +566,7 @@ class BrowserActivity : AppCompatActivity() {
 
         if (keep != null) webContainer.addView(keep, 0, FrameLayout.LayoutParams(-1, -1))
         updateChrome()
+        root.requestFocus()
     }
 
     private fun hideKeyboard() {
@@ -769,6 +785,9 @@ class BrowserActivity : AppCompatActivity() {
     private fun createWebView(tab: Tab): WebView {
         val themed = ContextThemeWrapper(this, if (isNight()) R.style.Web_Dark else R.style.Web_Light)
         val web = TabWebView(themed)
+        // The page's scrolling moves the video at once: the buttons and the subtitle follow
+        // without waiting for the page to say where the video went.
+        web.onScroll = { if (tab === current && tab.videoRect != null && !tab.videoFixed) updateVideoBar() }
         if (tab.incognito && multiProfile) {
             runCatching {
                 ProfileStore.getInstance().getOrCreateProfile(INCOGNITO)
@@ -1056,7 +1075,13 @@ class BrowserActivity : AppCompatActivity() {
         videoBar.setState(dubber.wantSubs, dubber.wantDub, dubber.preparing, customView != null || pseudoFull)
         val rect = tab?.let { videoInWindow(it) }?.apply { offset(-rootOrigin()[0], -rootOrigin()[1]) }
         // In TBrowser's own full screen its player has these buttons.
-        val buttons = tab != null && !pip && !pseudoFull && !address.hasFocus() && (rect != null || whole) && !isHome(tab.url)
+        val buttons = tab != null && !pip && !pseudoFull && !typing() && (rect != null || whole) && !isHome(tab.url)
+        val web = tab?.web?.takeIf { it.isAttachedToWindow }
+        videoBar.clip = if (whole || web == null) null else {
+            val at = IntArray(2).also { web.getLocationInWindow(it) }
+            val o = rootOrigin()
+            Rect(at[0] - o[0], at[1] - o[1], at[0] - o[0] + web.width, at[1] - o[1] + web.height)
+        }
         videoBar.place(rect, whole, buttons)
         applyCover()
         if (tab != null) {
@@ -1066,16 +1091,37 @@ class BrowserActivity : AppCompatActivity() {
         if (!dubber.hasVideo && rect == null && !whole) videoBar.subtitle(null) else videoBar.subtitle(subtitleText)
     }
 
+    /** The keyboard is up for the address (the buttons would be in the way). */
+    private fun typing(): Boolean =
+        address.hasFocus() && ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+
     /** The page's main video in window coordinates, or null. */
     private fun videoInWindow(tab: Tab): Rect? {
         val css = tab.videoRect ?: return null
         @Suppress("DEPRECATION")
         val scale = tab.web.scale
         val web = IntArray(2).also { tab.web.getLocationInWindow(it) }
-        return Rect(
-            web[0] + (css.left * scale).toInt(), web[1] + (css.top * scale).toInt(),
-            web[0] + (css.right * scale).toInt(), web[1] + (css.bottom * scale).toInt(),
+        // Scrolled since the page measured it: moved by as much (the view's scroll is the
+        // page's, in screen pixels).
+        var dx = 0f
+        var dy = 0f
+        if (!tab.videoFixed && scale > 0f) {
+            dx = tab.web.scrollX - tab.videoScrollX * scale
+            dy = tab.web.scrollY - tab.videoScrollY * scale
+            if (kotlin.math.abs(dy) > tab.web.height * 3 || kotlin.math.abs(dx) > tab.web.width * 3) {
+                dx = 0f
+                dy = 0f
+            }
+        }
+        val r = Rect(
+            web[0] + (css.left * scale - dx).toInt(), web[1] + (css.top * scale - dy).toInt(),
+            web[0] + (css.right * scale - dx).toInt(), web[1] + (css.bottom * scale - dy).toInt(),
         )
+        // Scrolled out of the page's view (under the address bar): none on screen.
+        val view = Rect(web[0], web[1], web[0] + tab.web.width, web[1] + tab.web.height)
+        val seen = Rect(r)
+        if (!seen.intersect(view) || seen.height() < 40) return null
+        return r
     }
 
     /** Window position of the root's content corner (where the video buttons are placed from). */

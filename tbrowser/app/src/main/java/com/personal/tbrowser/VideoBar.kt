@@ -124,6 +124,9 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
     private var video: Rect? = null
     private var whole = false
 
+    /** The page's part of the screen (root content coordinates): nothing is drawn outside it. */
+    var clip: Rect? = null
+
     /**
      * [video]: where the video is, from the root's content corner (null: unknown); [whole]: the video fills the
      * screen (full screen, small window); [buttons]: show the buttons.
@@ -142,7 +145,8 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
             wanted = true
             wake()
         }
-        root.post { layout() }
+        // Right away (scrolling): a frame late, the line would trail behind the video.
+        if (root.isLaidOut) layout() else root.post { layout() }
     }
 
     /** The buttons may show (a video is on screen). */
@@ -211,7 +215,8 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
         val w = root.width - root.paddingLeft - root.paddingRight
         val h = root.height - root.paddingTop - root.paddingBottom
         if (w <= 0 || h <= 0) return
-        val area = if (whole || video == null) Rect(0, 0, w, h) else Rect(video).apply { intersect(0, 0, w, h) }
+        val bounds = clip?.let { Rect(it).apply { intersect(0, 0, w, h) } } ?: Rect(0, 0, w, h)
+        val area = if (whole || video == null) Rect(0, 0, w, h) else Rect(video).apply { if (!intersect(bounds)) setEmpty() }
         if (bar.isVisible) {
             bar.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
             val margin = dp(8f)
@@ -221,13 +226,14 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
             val right = if (whole || v == null) area.right else v.right
             val x = (right - bw - margin).coerceIn(margin, maxOf(margin, w - bw - margin))
             // Out of the picture's way: just under the video, else just above it; only when
-            // the video fills the screen, in its top right corner.
+            // the video fills the screen, in its top right corner. Always on the page's part
+            // of the screen.
             val y = when {
                 whole || v == null -> margin + dp(16f)
-                v.bottom + dp(6f) + bh <= h - margin -> v.bottom + dp(6f)
-                v.top - dp(6f) - bh >= margin -> v.top - dp(6f) - bh
-                else -> maxOf(v.top, 0) + margin
-            }
+                v.bottom + dp(6f) + bh <= bounds.bottom - margin -> v.bottom + dp(6f)
+                v.top - dp(6f) - bh >= bounds.top + margin -> v.top - dp(6f) - bh
+                else -> maxOf(v.top, bounds.top) + margin
+            }.coerceIn(bounds.top, maxOf(bounds.top, bounds.bottom - bh))
             bar.translationX = x.toFloat()
             bar.translationY = y.toFloat()
         }
@@ -236,7 +242,7 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
 
     private fun layoutSubtitle(area: Rect) {
         val text = subtitleText
-        if (text.isNullOrBlank() || hidden || (video == null && !whole) || root.windowToken == null || !root.isAttachedToWindow) {
+        if (text.isNullOrBlank() || hidden || (video == null && !whole) || area.isEmpty || root.windowToken == null || !root.isAttachedToWindow) {
             if (popup.isShowing) runCatching { popup.dismiss() }
             return
         }
@@ -265,11 +271,17 @@ class VideoBar(private val root: FrameLayout, private val actions: Actions) {
         val y: Int
         if (box != null) {
             x = (box.centerX() - w / 2).coerceIn(area.left, maxOf(area.left, area.right - w))
-            y = (box.bottom + dp(2f) - h).coerceAtLeast(area.top)
+            y = box.bottom + dp(2f) - h
         } else {
             val bottomGap = if (whole) (area.height() * 0.1f).toInt() else (area.height() * 0.12f).toInt()
             x = area.left + (area.width() - w) / 2
             y = (area.bottom - bottomGap - h).coerceAtLeast(area.top)
+        }
+        // The line goes with the video: scrolled out of the page's view, it is not drawn
+        // over the address bar or the buttons below.
+        if (y < area.top - h / 3 || y + h > area.bottom + h / 3) {
+            if (popup.isShowing) runCatching { popup.dismiss() }
+            return
         }
         // The popup is placed in window coordinates.
         val at = IntArray(2).also { root.getLocationInWindow(it) }

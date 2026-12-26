@@ -298,17 +298,79 @@
     return v ? (v.currentSrc || v.src || '') : '';
   };
 
-  // ---- where the main video is on screen (for the floating media buttons)
-  if (window.top === window) {
-    var lastRect = '';
-    setInterval(function () {
-      if (!window.TBPlayer) return;
+  // ---- where the main video is on screen (for the floating buttons and the subtitle)
+  // Every frame finds its own video; iframes pass theirs up to the page, which tells the app.
+  (function () {
+    var kids = [], last = '', queued = false, top = window.top === window;
+    function fixedOf(el) {
+      if (el.__tbFixT && Date.now() - el.__tbFixT < 2000) return el.__tbFix;
+      var f = 0;
+      for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+        var p = getComputedStyle(e).position;
+        if (p === 'fixed' || p === 'sticky') { f = 1; break; }
+      }
+      el.__tbFix = f; el.__tbFixT = Date.now();
+      return f;
+    }
+    function own() {
       var v = mainVideo(), r = v && v.getBoundingClientRect();
-      var key = r && r.width > 120 && r.height > 60 && r.bottom > 0 && r.top < innerHeight
-        ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(',') : '';
-      if (key === lastRect) return;
-      lastRect = key;
-      try { TBPlayer.rect(key); } catch (e) {}
-    }, 300);
-  }
+      if (!r || r.width <= 120 || r.height <= 60 || r.bottom <= 0 || r.top >= innerHeight) return null;
+      return { r: [r.left, r.top, r.width, r.height], a: r.width * r.height, f: fixedOf(v) };
+    }
+    function best() {
+      var b = own(), now = Date.now();
+      for (var i = kids.length - 1; i >= 0; i--) {
+        var k = kids[i];
+        if (now - k.at > 1500 || !k.el.isConnected) { kids.splice(i, 1); continue; }
+        if (!k.v) continue;
+        var ir = k.el.getBoundingClientRect();
+        var c = { r: [ir.left + k.el.clientLeft + k.v.r[0], ir.top + k.el.clientTop + k.v.r[1], k.v.r[2], k.v.r[3]],
+          a: k.v.a, f: k.v.f || fixedOf(k.el) };
+        if (c.r[1] + c.r[3] <= 0 || c.r[1] >= innerHeight) continue;
+        if (!b || c.a > b.a) b = c;
+      }
+      return b;
+    }
+    function report() {
+      queued = false;
+      var b = best();
+      if (!top) {
+        var k = b ? b.r.map(Math.round).join(',') + ',' + b.f : '';
+        if (k === last) return;
+        last = k;
+        try { parent.postMessage({ __tbRect: b }, '*'); } catch (e) {}
+        return;
+      }
+      if (!window.TBPlayer) return;
+      var sx = window.scrollX || 0, sy = window.scrollY || 0, key = '', out = '';
+      if (b) {
+        var r = b.r.map(Math.round);
+        // Unchanged on the page itself: the app follows plain scrolling on its own.
+        key = (b.f ? [r[0], r[1]] : [r[0] + Math.round(sx), r[1] + Math.round(sy)]).concat([r[2], r[3], b.f]).join(',');
+        out = r.concat([Math.round(sx), Math.round(sy), b.f]).join(',');
+      }
+      if (key === last) return;
+      last = key;
+      try { TBPlayer.rect(out); } catch (e) {}
+    }
+    function soon() {
+      if (queued) return;
+      queued = true;
+      (window.requestAnimationFrame || setTimeout)(report);
+    }
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (!d || typeof d !== 'object' || !('__tbRect' in d) || !e.source) return;
+      var frames = document.getElementsByTagName('iframe'), el = null;
+      for (var i = 0; i < frames.length; i++) if (frames[i].contentWindow === e.source) { el = frames[i]; break; }
+      if (!el) return;
+      for (i = 0; i < kids.length; i++) if (kids[i].el === el) break;
+      kids[i] = { el: el, v: d.__tbRect, at: Date.now() };
+      soon();
+    });
+    // Children say again now and then that their video is still there.
+    setInterval(function () { if (!top) last = ''; report(); }, top ? 300 : 1000);
+    window.addEventListener('scroll', soon, { capture: true, passive: true });
+    window.addEventListener('resize', soon, { passive: true });
+  })();
 })();
