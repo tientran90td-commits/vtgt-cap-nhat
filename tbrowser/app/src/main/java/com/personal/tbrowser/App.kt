@@ -83,6 +83,11 @@ object Prefs {
         get() = prefs.getBoolean("auto_pip", true)
         set(v) = prefs.edit().putBoolean("auto_pip", v).apply()
 
+    /** Videos do not start by themselves: only after a tap on the page. */
+    var noAutoplay: Boolean
+        get() = prefs.getBoolean("no_autoplay", false)
+        set(v) = prefs.edit().putBoolean("no_autoplay", v).apply()
+
     var adBlock: Boolean
         get() = prefs.getBoolean("adblock", true)
         set(v) = prefs.edit().putBoolean("adblock", v).apply()

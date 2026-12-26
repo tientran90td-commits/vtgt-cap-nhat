@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.Message
 import android.util.Patterns
 import android.view.ContextThemeWrapper
@@ -97,6 +98,15 @@ class BrowserActivity : AppCompatActivity() {
     inner class PlayerBridge(private val tab: Tab) {
         @JavascriptInterface
         fun background(): Boolean = Prefs.bgPlay
+
+        @JavascriptInterface
+        fun noAutoplay(): Boolean = Prefs.noAutoplay
+
+        /** The sleep timer's video ended: it was stopped there. */
+        @JavascriptInterface
+        fun sleepDone() {
+            main.post { if (sleepAtEnd) sleepFinished() }
+        }
 
         @JavascriptInterface
         fun state(playing: Boolean, width: Int, height: Int) {
@@ -317,6 +327,78 @@ class BrowserActivity : AppCompatActivity() {
         override fun onReceive(context: Context, intent: Intent) = mediaCommand("toggle")
     }
 
+    // ------------------------------------------------------------------ sleep timer
+
+    /** When the sleep timer stops playback (elapsed realtime), 0: off. */
+    private var sleepAt = 0L
+    /** The sleep timer waits for the end of the video playing. */
+    private var sleepAtEnd = false
+
+    private val sleepRunnable = Runnable { sleepFinished() }
+
+    private fun sleepFinished() {
+        sleepAt = 0L
+        sleepAtEnd = false
+        main.removeCallbacks(sleepRunnable)
+        // Every tab, every frame of it: nothing keeps playing.
+        for (t in tabs) {
+            t.web.evaluateJavascript(
+                "(function(){window.__tbStopAtEnd&&window.__tbStopAtEnd(false);" +
+                    "var m=document.querySelectorAll('video,audio');for(var i=0;i<m.length;i++)try{m[i].pause()}catch(e){}" +
+                    "var f=document.querySelectorAll('iframe');for(i=0;i<f.length;i++)try{f[i].contentWindow.postMessage({__tbPauseAll:1},'*')}catch(e){}})()",
+                null,
+            )
+        }
+        Downloads.toast(this, "Hẹn giờ: đã dừng phát")
+    }
+
+    private fun sleepLabel(): String? = when {
+        sleepAtEnd -> "Dừng khi hết video này"
+        sleepAt > 0 -> {
+            val left = ((sleepAt - SystemClock.elapsedRealtime()) / 60_000L).coerceAtLeast(0) + 1
+            "Còn khoảng $left phút"
+        }
+        else -> null
+    }
+
+    private fun cancelSleep() {
+        main.removeCallbacks(sleepRunnable)
+        if (sleepAtEnd) for (t in tabs) t.web.evaluateJavascript("window.__tbStopAtEnd&&window.__tbStopAtEnd(false)", null)
+        sleepAt = 0L
+        sleepAtEnd = false
+    }
+
+    /** Choose when playback stops by itself; [done] after the choice. */
+    private fun sleepMenu(done: () -> Unit = {}) {
+        val minutes = listOf(15, 30, 45, 60, 90, 120)
+        val items = ArrayList<String>()
+        items += "Khi hết video này"
+        minutes.forEach { items += "Sau $it phút" }
+        if (sleepAt > 0 || sleepAtEnd) items += "Tắt hẹn giờ"
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Hẹn giờ dừng phát" + (sleepLabel()?.let { " · $it" } ?: ""))
+            .setItems(items.toTypedArray()) { _, which ->
+                cancelSleep()
+                when {
+                    which == 0 -> {
+                        sleepAtEnd = true
+                        current?.web?.evaluateJavascript("window.__tbStopAtEnd&&window.__tbStopAtEnd(true)", null)
+                        Downloads.toast(this, "Sẽ dừng khi hết video này")
+                    }
+                    which <= minutes.size -> {
+                        val m = minutes[which - 1]
+                        sleepAt = SystemClock.elapsedRealtime() + m * 60_000L
+                        main.postDelayed(sleepRunnable, m * 60_000L)
+                        Downloads.toast(this, "Sẽ dừng phát sau $m phút")
+                    }
+                    else -> Downloads.toast(this, "Đã tắt hẹn giờ")
+                }
+                done()
+            }
+            .setOnCancelListener { done() }
+            .show()
+    }
+
     private fun mediaCommand(command: String) {
         val tab = current ?: return
         when (command) {
@@ -421,6 +503,7 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(sleepRunnable)
         readScreen(false)
         if (::videoBar.isInitialized) videoBar.release()
         screenText.close()
@@ -1288,6 +1371,7 @@ class BrowserActivity : AppCompatActivity() {
             "Tải video",
             "Nghe dưới nền",
             "Cài đặt phụ đề & lồng tiếng",
+            "Hẹn giờ dừng phát" + (sleepLabel()?.let { " · $it" } ?: ""),
         )
         MaterialAlertDialogBuilder(this)
             .setTitle(tab.title.take(60))
@@ -1299,6 +1383,7 @@ class BrowserActivity : AppCompatActivity() {
                     3 -> downloadVideo()
                     4 -> listenInBackground()
                     5 -> DubSheet(this, dubber).show()
+                    6 -> sleepMenu()
                 }
             }
             .show()
@@ -1697,6 +1782,17 @@ class BrowserActivity : AppCompatActivity() {
         })
         card.addView(switchRow(R.drawable.ic_headphones, "Phát dưới nền", "Thoát app hoặc tắt màn hình vẫn nghe tiếp", Prefs.bgPlay) {
             Prefs.bgPlay = it
+        })
+        card.addView(switchRow(R.drawable.ic_pause, "Chặn video tự phát", "Video chỉ phát khi bạn bấm phát", Prefs.noAutoplay) { on ->
+            Prefs.noAutoplay = on
+            for (t in tabs) t.web.evaluateJavascript("window.__tbNoAutoplay&&window.__tbNoAutoplay($on)", null)
+        })
+        card.addView(switchRow(R.drawable.ic_timer, "Hẹn giờ dừng phát", sleepLabel() ?: "Tự dừng video sau một khoảng thời gian", sleepAt > 0 || sleepAtEnd) { on ->
+            sheet.dismiss()
+            if (on) sleepMenu() else {
+                cancelSleep()
+                Downloads.toast(this, "Đã tắt hẹn giờ")
+            }
         })
         card.addView(switchRow(R.drawable.ic_pip, "Tự thu nhỏ video khi thoát app", "Chụm/kéo 2 ngón để phóng to, thu nhỏ cửa sổ", Prefs.autoPip) {
             Prefs.autoPip = it

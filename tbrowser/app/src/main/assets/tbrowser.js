@@ -95,6 +95,7 @@
     if (v.__tbGain) v.__tbGain.gain.value = x; else v.volume = x;
   };
   window.__tbPause = function (p) {
+    if (!p) lastGesture = Date.now();
     var v = mainVideo();
     if (!v) return;
     if (p) v.pause(); else { var r = v.play(); if (r && r.catch) r.catch(function () {}); }
@@ -214,7 +215,53 @@
     document.addEventListener(t, reportMedia, true);
   });
 
+  // ---- videos that start by themselves, and the sleep timer's "at the end of this video"
+  // A play counts as wanted shortly after a tap or a key in this frame, or when TBrowser
+  // itself plays (its own buttons).
+  var lastGesture = 0, stopAtEnd = false, stoppedAtEnd = false;
+  function gesture() { lastGesture = Date.now(); stoppedAtEnd = false; }
+  ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function (t) {
+    window.addEventListener(t, function (e) { if (e.isTrusted) gesture(); }, true);
+  });
+  var noAutoplay = false;
+  try { noAutoplay = !!(window.TBPlayer && TBPlayer.noAutoplay && TBPlayer.noAutoplay()); } catch (e) {}
+  function toFrames(msg) {
+    var f = document.querySelectorAll('iframe');
+    for (var i = 0; i < f.length; i++) { try { f[i].contentWindow.postMessage(msg, '*'); } catch (e) {} }
+  }
+  window.__tbStopAtEnd = function (on) { stopAtEnd = !!on; stoppedAtEnd = false; toFrames({ __tbStopAtEnd: !!on }); };
+  window.__tbNoAutoplay = function (on) { noAutoplay = !!on; toFrames({ __tbNoAutoplay: !!on }); };
+  // The same from the page to its iframes (players are often in one).
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if ('__tbStopAtEnd' in d) window.__tbStopAtEnd(d.__tbStopAtEnd);
+    if ('__tbNoAutoplay' in d) window.__tbNoAutoplay(d.__tbNoAutoplay);
+    if (d.__tbPauseAll) {
+      var m = document.querySelectorAll('video,audio');
+      for (var i = 0; i < m.length; i++) { try { m[i].pause(); } catch (x) {} }
+      toFrames({ __tbPauseAll: 1 });
+    }
+  });
+  document.addEventListener('ended', function (e) {
+    if (stopAtEnd && e.target instanceof HTMLMediaElement) { stoppedAtEnd = true; stopAtEnd = false; try { TBPlayer.sleepDone(); } catch (x) {} }
+  }, true);
+  document.addEventListener('play', function (e) {
+    var v = e.target;
+    if (!(v instanceof HTMLMediaElement)) return;
+    var wanted = Date.now() - lastGesture < 4000;
+    if ((noAutoplay || stoppedAtEnd) && !wanted) { try { v.pause(); } catch (x) {} }
+  }, true);
+  if (noAutoplay) {
+    // Videos marked "autoplay" in the page do not even begin to load and play.
+    document.addEventListener('DOMContentLoaded', function () {
+      var vs = document.querySelectorAll('video[autoplay],audio[autoplay]');
+      for (var i = 0; i < vs.length; i++) { vs[i].autoplay = false; try { vs[i].pause(); } catch (x) {} }
+    });
+  }
+
   window.__tbMedia = function (cmd) {
+    if (cmd !== 'pause') gesture();
     var v = mainVideo() || document.querySelector('video,audio');
     if (!v) return;
     if (cmd === 'pause' || (cmd === 'toggle' && !v.paused)) v.pause();
