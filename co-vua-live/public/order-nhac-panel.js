@@ -24,7 +24,7 @@ function render(s) {
   const n = s && s.nhac;
   if (!n) return;
   cur = n;
-  for (const [id, k] of [['nhVi', 'viOnly'], ['nhLoc', 'locOn'], ['nhAutoVideo', 'autoVideo'], ['nhAutoLyric', 'autoLyric'], ['nhAutoLen', 'autoLen'], ['nhLyricOn', 'lyricOn'], ['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
+  for (const [id, k] of [['nhNhe', 'nheOnly'], ['nhVi', 'viOnly'], ['nhLoc', 'locOn'], ['nhAutoVideo', 'autoVideo'], ['nhAutoLyric', 'autoLyric'], ['nhAutoLen', 'autoLen'], ['nhLyricOn', 'lyricOn'], ['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
   for (const [id, k] of [['nhDuckVol', 'duckVol'], ['nhLyricDelay', 'lyricDelay'], ['nhLyricSec', 'lyricSec'], ['nhPer', 'perUser'], ['nhMax', 'max'], ['nhAutoNext', 'autoNext']]) if (idle($(id))) $(id).value = n[k];
   if (idle($('nhUrl'))) $('nhUrl').value = n.urlTpl || '';
   if (idle($('nhAppName')) && !$('nhAppName').value) $('nhAppName').value = n.appName || 'tbrowser';
@@ -134,6 +134,7 @@ $('nhClear').onclick = () => {
   if (cur && cur.queue.length && confirm('Xóa hết ' + cur.queue.length + ' bài đang chờ?')) cmd('clear');
 };
 $('nhChanSave').onclick = () => set({ chan: $('nhChan').value });
+$('nhNhe').onchange = (e) => set({ nheOnly: e.target.checked });
 $('nhVi').onchange = (e) => set({ viOnly: e.target.checked });
 $('nhLoc').onchange = (e) => set({ locOn: e.target.checked });
 $('nhDuckVol').onchange = (e) => set({ duckVol: e.target.value });

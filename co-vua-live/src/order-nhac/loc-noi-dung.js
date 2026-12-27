@@ -94,4 +94,11 @@ function laNhacViet({ title = '', song = '', lyrics = '' }) {
   return tiLeViet(title) > 0 || tiLeViet(song) > 0.05;
 }
 
-module.exports = { cham, chuBiChan, CHAN_MAC_DINH, laNhacViet };
+// ----- CHỈ MỞ NHẠC NHẸ: chữ trong tên bài / tên video cho thấy bản nhạc mạnh, sôi động -----
+const NHAC_MANH = [
+  'remix', 'edm', 'vinahouse', 'vina house', 'house', 'nonstop', 'non stop', 'dj', 'bass', 'bass boost', 'bay phòng', 'quẩy',
+  'rock', 'metal', 'dubstep', 'hardstyle', 'hardcore', 'techno', 'trance', 'dance', 'speed up', 'sped up', 'nightcore',
+  'cực mạnh', 'căng cực', 'cực căng', 'tiktok remix', 'mixset', 'mashup',
+].join(', ');
+
+module.exports = { cham, chuBiChan, CHAN_MAC_DINH, laNhacViet, NHAC_MANH };

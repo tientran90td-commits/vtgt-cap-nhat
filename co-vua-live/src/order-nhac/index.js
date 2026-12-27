@@ -37,6 +37,7 @@ const MAC_DINH = {
   // TikTok tự hiện ô "quà -> order nhạc" cho người xem, game chỉ nhận biết quà đó, KHÔNG tự ghi chữ xin quà lên màn hình.
   locOn: true, // lọc bài 18+: nặng thì không mở (nhắc chọn bài khác), hơi hơi vẫn mở bình thường
   viOnly: true, // chỉ mở nhạc Việt
+  nheOnly: true, // chỉ mở nhạc nhẹ (chặn remix, EDM, vinahouse, nonstop, DJ, rock...)
   chan: loc.CHAN_MAC_DINH, // thể loại / ca sĩ không mở (mặc định: nhạc rap), cách nhau bằng dấu phẩy
   duckVol: 25, // MC đang nói: nhạc nhỏ lại còn bao nhiêu % (trang phát nhạc)
   playerMode: 'trang', // 'trang': phát trong 1 trang nhạc riêng của game (1 tab, tự chuyển bài, lời khớp giây) | 'app': mở từng video trong app
@@ -133,7 +134,7 @@ class OrderNhac {
       feed('🎵 Hàng chờ order nhạc đã đầy, lát nữa order lại nhé');
       return true;
     }
-    const cam = paid ? '' : loc.chuBiChan(song, this.s.chan); // có quà order nhạc: không xét danh sách chặn / nhạc Việt
+    const cam = paid ? '' : loc.chuBiChan(song, this.s.chan) || (this.s.nheOnly !== false ? loc.chuBiChan(song, loc.NHAC_MANH) : ''); // có quà order nhạc: không xét danh sách chặn / nhạc Việt / nhạc nhẹ
     if (cam) {
       // vd nhạc rap: không nhận, nhắc chọn bài khác (quà order nếu có vẫn giữ lại cho bài khác)
       this.tuChoi({ song, name: who }, `có chữ bị chặn: ${cam}`, now);
@@ -276,7 +277,8 @@ class OrderNhac {
     const gifted = item.gifts > 0;
     let r = loc.cham({ song: item.song, title: (item.video && item.video.title) || '', lyrics });
     // người có tặng quà order nhạc: chỉ chặn bài 18+ nặng, không xét danh sách chặn (rap...) và "chỉ nhạc Việt"
-    const cam = gifted ? '' : loc.chuBiChan(`${item.song} ${(item.video && item.video.title) || ''}`, this.s.chan);
+    const ten = `${item.song} ${(item.video && item.video.title) || ''}`;
+    const cam = gifted ? '' : loc.chuBiChan(ten, this.s.chan) || (this.s.nheOnly !== false ? loc.chuBiChan(ten, loc.NHAC_MANH) : '');
     if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
     else if (!gifted && this.s.viOnly !== false && item.video) {
       const khoLoi = a && a.name !== 'Phụ đề YouTube' ? [a.plain || '', (a.synced || []).map((x) => x[1]).join('\n')].join('\n') : this.lyrics[item.k] || '';
@@ -433,6 +435,7 @@ class OrderNhac {
         if (p.lyricDelay !== undefined) s.lyricDelay = clampInt(p.lyricDelay, 0, 20, 4);
         if (p.locOn !== undefined) s.locOn = !!p.locOn;
         if (p.viOnly !== undefined) s.viOnly = !!p.viOnly;
+        if (p.nheOnly !== undefined) s.nheOnly = !!p.nheOnly;
         if (p.chan !== undefined) s.chan = String(p.chan).slice(0, 2000);
         if (p.duckVol !== undefined) s.duckVol = clampInt(p.duckVol, 0, 100, 25);
         if (p.playerMode !== undefined && ['trang', 'app'].includes(p.playerMode)) s.playerMode = p.playerMode;
@@ -491,7 +494,7 @@ class OrderNhac {
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
       playerMode: s.playerMode || 'trang', playerOn: this.playerOn(),
-      locOn: s.locOn !== false, viOnly: s.viOnly !== false, rejected: this.rejected || [], chan: s.chan == null ? loc.CHAN_MAC_DINH : s.chan,
+      locOn: s.locOn !== false, viOnly: s.viOnly !== false, nheOnly: s.nheOnly !== false, rejected: this.rejected || [], chan: s.chan == null ? loc.CHAN_MAC_DINH : s.chan,
       duck: !!this.duck && Date.now() - (this.duckAt || 0) < 60000, duckVol: s.duckVol == null ? 25 : s.duckVol,
       giftMode: s.giftMode, giftName: s.giftName, giftId: s.giftId, recentGifts: this.recentGifts,
       credits: [...this.credits.values()].filter((c) => c.n > 0).length,
