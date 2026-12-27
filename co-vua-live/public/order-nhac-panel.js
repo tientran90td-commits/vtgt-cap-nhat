@@ -24,8 +24,8 @@ function render(s) {
   const n = s && s.nhac;
   if (!n) return;
   cur = n;
-  for (const [id, k] of [['nhLyricOn', 'lyricOn'], ['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
-  for (const [id, k] of [['nhLyricSec', 'lyricSec'], ['nhPer', 'perUser'], ['nhMax', 'max'], ['nhAutoNext', 'autoNext']]) if (idle($(id))) $(id).value = n[k];
+  for (const [id, k] of [['nhAutoVideo', 'autoVideo'], ['nhAutoLyric', 'autoLyric'], ['nhAutoLen', 'autoLen'], ['nhLyricOn', 'lyricOn'], ['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
+  for (const [id, k] of [['nhLyricDelay', 'lyricDelay'], ['nhLyricSec', 'lyricSec'], ['nhPer', 'perUser'], ['nhMax', 'max'], ['nhAutoNext', 'autoNext']]) if (idle($(id))) $(id).value = n[k];
   if (idle($('nhUrl'))) $('nhUrl').value = n.urlTpl || '';
   if (idle($('nhAppName')) && !$('nhAppName').value) $('nhAppName').value = n.appName || 'tbrowser';
   $('nhAppNow').innerHTML = n.appPath ? 'Đang dùng: <b></b>' : 'Đang dùng: <b>trình duyệt mặc định</b> (chưa chọn app)';
@@ -43,6 +43,11 @@ function render(s) {
     $('nhLyric').value = n.playing ? n.playing.lyrics || '' : '';
   }
   $('nhLyric').disabled = !n.playing;
+  const p = n.playing;
+  $('nhLyricInfo').textContent = !p
+    ? ''
+    : (p.video ? '🎬 Video: ' + p.video.title + (p.video.sec ? ' (' + Math.floor(p.video.sec / 60) + ':' + String(p.video.sec % 60).padStart(2, '0') + ')' : '') + ' · ' : '') +
+      (p.finding ? '🔎 Đang tìm lời…' : p.lyricSrc === 'tay' ? '📝 Lời bạn dán' : p.synced ? '📝 Lời tự tìm, chạy theo giây' : p.lyricSrc === 'tu-dong' ? '📝 Lời tự tìm (không có mốc giây, tự đổi dòng)' : '📝 Không tìm thấy lời');
   $('nhLyric').placeholder = n.playing ? 'Dán lời bài "' + n.playing.song + '" vào đây...' : 'Chưa có bài đang phát';
   const key = JSON.stringify(n.queue.map((q) => q.id));
   const ol = $('nhQueue');
@@ -93,6 +98,13 @@ $('nhStop').onclick = () => cmd('stop');
 $('nhClear').onclick = () => {
   if (cur && cur.queue.length && confirm('Xóa hết ' + cur.queue.length + ' bài đang chờ?')) cmd('clear');
 };
+$('nhAutoVideo').onchange = (e) => set({ autoVideo: e.target.checked });
+$('nhAutoLyric').onchange = (e) => set({ autoLyric: e.target.checked });
+$('nhAutoLen').onchange = (e) => set({ autoLen: e.target.checked });
+$('nhLyricDelay').onchange = (e) => set({ lyricDelay: e.target.value });
+$('nhLyricSlow').onclick = () => cmd('lyricShift', { ms: 1000 });
+$('nhLyricFast').onclick = () => cmd('lyricShift', { ms: -1000 });
+$('nhLyricRestart').onclick = () => cmd('lyricRestart');
 $('nhLyricOn').onchange = (e) => set({ lyricOn: e.target.checked });
 $('nhLyricSec').onchange = (e) => set({ lyricSec: e.target.value });
 $('nhLyricSave').onclick = () => cmd('lyrics', { text: $('nhLyric').value });

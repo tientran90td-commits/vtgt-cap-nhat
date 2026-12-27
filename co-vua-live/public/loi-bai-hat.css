@@ -34,3 +34,7 @@
 #lyricBox .ly-body.swap > div { animation: lyIn 0.45s ease-out both; }
 #lyricBox .ly-body.swap > .ly-l2 { animation-delay: 0.08s; }
 @keyframes lyIn { from { opacity: 0; transform: translateY(0.4rem); } to { opacity: 1; transform: none; } }
+
+/* lời chạy theo giây: câu đang hát sáng, câu kế tiếp mờ */
+#lyricBox.sync .ly-l1 { color: #ffe27a; }
+#lyricBox.sync .ly-l2 { color: #cdd8f5; opacity: 0.7; font-size: 0.9rem; }

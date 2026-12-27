@@ -533,3 +533,7 @@ LOGO TEN KENH (MOI)
      va loi bai hat ban dan vao bang dieu khien (muc Order nhac -> o "Loi bai dang phat" -> "Hien loi len LIVE").
      Loi chay 2 dong mot, doi sau moi vai giay (chinh duoc). Loi duoc nho theo ten bai (data/loi-bai-hat.json).
      Code: public/loi-bai-hat.js + .css.
+   - Ban 78: TU TIM NHAC + LOI. Toi luot bai nao, game tu tim bai tren YouTube va mo thang video (khong can bam chon),
+     tu tim loi tren kho loi LRCLIB (co loi chay theo giay thi chu chay dung cau dang hat), het bai tu chuyen bai tiep.
+     Loi chay lech tieng hat: bam "Loi cham lai 1 giay" / "Loi nhanh len 1 giay" trong muc Order nhac.
+     Code: src/order-nhac/tim-nhac.js.

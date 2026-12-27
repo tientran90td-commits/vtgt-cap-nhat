@@ -10,6 +10,8 @@ let songKey = '';
 let lines = [];
 let startAt = 0;
 let shownIdx = -1;
+let lastState = null;
+let offset = 0; // giờ máy chủ - giờ máy này
 
 function ensureBox() {
   if (box) return box;
@@ -29,15 +31,20 @@ export function renderLyrics(s) {
   const on = !!(n && n.on && n.lyricOn);
   document.getElementById('top').classList.toggle('lyricMode', on);
   if (!on) return;
+  if (s !== lastState) {
+    lastState = s;
+    if (s.serverNow) offset = s.serverNow - Date.now();
+  }
   const p = n.playing;
-  const key = p ? p.id + '|' + p.lyricAt + '|' + p.lyrics.length : 'none';
+  const key = p ? p.id + '|' + p.lyricAt + '|' + p.lyrics.length + '|' + (p.synced ? p.synced.length : 0) : 'none';
   if (key !== songKey) {
     songKey = key;
     lines = p && p.lyrics ? p.lyrics.split('\n') : [];
     startAt = performance.now();
     shownIdx = -1;
     b.classList.toggle('idle', !p);
-    b.classList.toggle('nolyric', !!p && !lines.length);
+    b.classList.toggle('sync', !!(p && p.synced));
+    b.classList.toggle('nolyric', !!p && !lines.length && !p.synced);
     b.querySelector('.ly-song').textContent = p ? p.song : '🎵 ORDER NHẠC';
     b.querySelector('.ly-by').textContent = p ? 'theo yêu cầu của ' + p.name : '';
   }
@@ -51,10 +58,12 @@ export function renderLyrics(s) {
     }
     return;
   }
+  if (p.synced && p.synced.length) return syncedLine(b, p, l1, l2);
   if (!lines.length) {
-    if (shownIdx !== -3) {
-      shownIdx = -3;
-      l1.textContent = '♪ ♫ ♪';
+    const t = p.finding ? '🔎 Đang tìm lời bài hát…' : '♪ ♫ ♪';
+    if (shownIdx !== t) {
+      shownIdx = t;
+      l1.textContent = t;
       l2.textContent = '';
     }
     return;
@@ -70,4 +79,36 @@ export function renderLyrics(s) {
   body.classList.add('swap');
   l1.textContent = lines[idx * 2] || '';
   l2.textContent = lines[idx * 2 + 1] || '';
+}
+
+/** Lời có mốc thời gian: hiện câu đang hát + câu kế tiếp, chạy theo giây từ lúc mở bài. */
+function syncedLine(b, p, l1, l2) {
+  const L = p.synced;
+  if (!p.syncStart) {
+    if (shownIdx !== 'wait') {
+      shownIdx = 'wait';
+      l1.textContent = '⏳ Đang mở bài…';
+      l2.textContent = '';
+    }
+    return;
+  }
+  const t = Date.now() + offset - p.syncStart;
+  let i = -1;
+  for (let k = 0; k < L.length; k++) {
+    if (L[k][0] <= t) i = k;
+    else break;
+  }
+  const mark = i + '|' + p.syncStart;
+  if (mark === shownIdx) return;
+  shownIdx = mark;
+  const body = b.querySelector('.ly-body');
+  body.classList.remove('swap');
+  void body.offsetWidth;
+  body.classList.add('swap');
+  // câu trống trong lời (đoạn nhạc dạo) -> hiện nốt nhạc
+  const cur = i < 0 ? '♪ ♫ ♪' : L[i][1] || '♪ ♫ ♪';
+  let nx = '';
+  for (let k = i + 1; k < L.length && !nx; k++) nx = L[k][1];
+  l1.textContent = cur;
+  l2.textContent = nx;
 }

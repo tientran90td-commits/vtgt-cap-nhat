@@ -55,8 +55,12 @@ function checkApp(p) {
 }
 
 function openSong(song, s) {
-  const url = songUrl(song, s.urlTpl);
-  if (!/^https:\/\//i.test(url)) return { ok: false, msg: 'Trang tìm bài không hợp lệ' };
+  return openUrl(songUrl(song, s.urlTpl), s);
+}
+
+/** Mở 1 địa chỉ https bằng app đã chọn (không chọn thì trình duyệt mặc định). */
+function openUrl(url, s) {
+  if (!/^https:\/\/[^\s"]+$/i.test(url)) return { ok: false, msg: 'Địa chỉ bài không hợp lệ' };
   if (!IS_WIN) return { ok: true, msg: 'Chế độ thử (không phải Windows): không mở app', url };
   try {
     const app = s.appPath && checkApp(s.appPath);
@@ -127,4 +131,4 @@ async function findApp(name) {
   return { ok: true, path: exes[0], found: exes.slice(0, 5) };
 }
 
-module.exports = { openSong, checkApp, findApp, songUrl };
+module.exports = { openSong, openUrl, checkApp, findApp, songUrl };

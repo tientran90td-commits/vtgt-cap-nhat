@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { norm } = require('../safety');
 const mo = require('./mo-nhac');
+const tim = require('./tim-nhac'); // tự tìm video + lời
 
 const LENH = /^\s*(?:ms|nhac|nhạc|music)\s*[:：]\s*(.+)$/iu;
 const BAD = /(?<![\p{L}\d])(địt|đụ|đéo|cặc|lồn|buồi|cứt|đĩ|đm+|dmm+|dcm|dkm|vcl|vkl|đcm|đkm|fuck\w*|shit\w*|bitch\w*|porn\w*|sex|xxx)(?![\p{L}\d])/iu;
@@ -26,7 +27,11 @@ const MAC_DINH = {
   hushBgm: true, // tắt nhạc nền game khi đang phát bài order
   showLive: true, // hiện bảng order trên màn hình LIVE
   lyricOn: true, // ô lời bài hát trên cùng màn hình LIVE (thay chữ "CỜ VUA LIVE")
-  lyricSec: 4, // mấy giây đổi dòng lời
+  lyricSec: 4, // mấy giây đổi dòng lời (lời không có mốc thời gian)
+  autoVideo: true, // tự tìm video trên YouTube và mở thẳng vào bài
+  autoLyric: true, // tự tìm lời bài hát
+  autoLen: true, // hết bài (theo độ dài video) thì tự chuyển bài tiếp
+  lyricDelay: 4, // mở bài xong chờ mấy giây thì lời bắt đầu chạy (thời gian app tải video)
   appName: 'tbrowser', // tên app để tự tìm
   appPath: '', // đường dẫn app mở nhạc (trống = trình duyệt mặc định)
   urlTpl: 'https://www.youtube.com/results?search_query={q}', // trang tìm bài ({q} = tên bài)
@@ -117,13 +122,44 @@ class OrderNhac {
     return true;
   }
 
-  /** Mở bài trong app (gọi mo-nhac.js). */
+  /** Tìm trước video + lời cho 1 bài (chạy nền, lỗi thì thôi). */
+  prepare(item) {
+    if (item.prep) return item.prep;
+    const jobs = [];
+    if (this.s.autoVideo && item.video === undefined) {
+      jobs.push(tim.timVideo(item.song).then((v) => (item.video = v || null)).catch((e) => {
+        item.video = null;
+        this.log('Order nhạc: không tìm được video: ' + e.message);
+      }));
+    }
+    if (this.s.autoLyric && !this.lyrics[item.k] && item.auto === undefined) {
+      item.finding = true;
+      jobs.push(tim.timLoi(item.song).then((l) => (item.auto = l || null)).catch((e) => {
+        item.auto = null;
+        this.log('Order nhạc: không tìm được lời: ' + e.message);
+      }).finally(() => (item.finding = false)));
+    }
+    item.prep = Promise.all(jobs).finally(() => (item.prep = null));
+    return item.prep;
+  }
+
+  /** Mở bài trong app (gọi mo-nhac.js): có video thì mở thẳng video, không thì mở trang tìm bài. */
   open(item, now = Date.now()) {
     if (!item) return { ok: false, error: 'Chưa có bài nào' };
-    const r = mo.openSong(item.song, this.s);
+    const r = item.video ? mo.openUrl('https://www.youtube.com/watch?v=' + item.video.id, this.s) : mo.openSong(item.song, this.s);
     this.last = { ...r, at: now };
+    item.syncStart = now + (Number(this.s.lyricDelay) || 0) * 1000; // lời chạy từ lúc này
     if (!r.ok) this.hub.notice = { id: now, text: 'Order nhạc: ' + r.msg, kind: 'warn' };
     return r.ok ? { ok: true } : { ok: false, error: r.msg };
+  }
+
+  /** Tìm video + lời rồi mở bài. */
+  play(item) {
+    if (!item) return { ok: false, error: 'Chưa có bài nào' };
+    this.prepare(item).then(() => {
+      if (this.playing === item) this.open(item, Date.now());
+    });
+    return { ok: true };
   }
 
   next(now = Date.now()) {
@@ -138,12 +174,23 @@ class OrderNhac {
         /* bỏ qua */
       }
     }
-    return this.s.auto ? this.open(this.playing, now) : { ok: true };
+    if (this.s.auto) return this.play(this.playing);
+    this.prepare(this.playing);
+    return { ok: true };
   }
 
   tick(now = Date.now()) {
+    const p = this.playing;
     const mins = Number(this.s.autoNext) || 0;
-    if (mins > 0 && this.playing && now - this.playing.startedAt > mins * 60000) this.next(now);
+    if (mins > 0 && p && now - p.startedAt > mins * 60000) return this.next(now);
+    // hết bài theo độ dài video -> bài tiếp
+    if (this.s.autoLen && p && p.video && p.video.sec > 20 && p.syncStart && now > p.syncStart + (p.video.sec + 3) * 1000) return this.next(now);
+    // tìm trước bài kế tiếp cho nhanh
+    const q = this.queue[0];
+    if (q && !q.prefetched) {
+      q.prefetched = true;
+      this.prepare(q);
+    }
   }
 
   /** Lệnh từ bảng điều khiển: { act: 'next'|'open'|'stop'|'remove'|'up'|'clear'|'set', id, patch } */
@@ -152,7 +199,13 @@ class OrderNhac {
       case 'next':
         return this.next(now);
       case 'open':
-        return this.open(this.playing, now);
+        return this.play(this.playing);
+      case 'lyricShift': // lời chạy lệch: + là chờ lâu hơn (lời chậm lại), - là cho lời chạy nhanh lên
+        if (this.playing && this.playing.syncStart) this.playing.syncStart += Math.max(-10000, Math.min(10000, Number(msg.ms) || 0));
+        return { ok: true };
+      case 'lyricRestart':
+        if (this.playing) this.playing.syncStart = now;
+        return { ok: true };
       case 'stop':
         this.playing = null;
         return { ok: true };
@@ -180,7 +233,8 @@ class OrderNhac {
       case 'set': {
         const p = (msg && msg.patch) || {};
         const s = this.s;
-        for (const k of ['on', 'auto', 'readOut', 'hushBgm', 'showLive', 'lyricOn']) if (p[k] !== undefined) s[k] = !!p[k];
+        for (const k of ['on', 'auto', 'readOut', 'hushBgm', 'showLive', 'lyricOn', 'autoVideo', 'autoLyric', 'autoLen']) if (p[k] !== undefined) s[k] = !!p[k];
+        if (p.lyricDelay !== undefined) s.lyricDelay = clampInt(p.lyricDelay, 0, 20, 4);
         if (p.lyricSec !== undefined) s.lyricSec = clampInt(p.lyricSec, 2, 15, 4);
         if (p.perUser !== undefined) s.perUser = clampInt(p.perUser, 1, 5, 1);
         if (p.max !== undefined) s.max = clampInt(p.max, 1, 50, 15);
@@ -208,14 +262,31 @@ class OrderNhac {
     return { ok: true, path: r.path };
   }
 
+  playingView(base) {
+    const p = this.playing;
+    const hand = this.lyrics[p.k] || ''; // lời chủ phòng tự dán: ưu tiên
+    const auto = !hand && p.auto ? p.auto : null;
+    return {
+      ...base,
+      startedAt: p.startedAt,
+      lyricAt: p.lyricAt || p.startedAt,
+      lyrics: hand || (auto && !auto.synced ? auto.plain : ''),
+      synced: auto && auto.synced ? auto.synced : null,
+      lyricSrc: hand ? 'tay' : auto ? 'tu-dong' : '',
+      finding: !!p.finding,
+      syncStart: p.syncStart || 0,
+      video: p.video ? { title: p.video.title, sec: p.video.sec } : null,
+    };
+  }
+
   view() {
     const s = this.s;
     const it = (q) => ({ id: q.id, name: q.name, avatar: q.avatar, song: q.song });
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
-      lyricOn: s.lyricOn !== false, lyricSec: s.lyricSec || 4,
+      lyricOn: s.lyricOn !== false, lyricSec: s.lyricSec || 4, autoVideo: s.autoVideo !== false, autoLyric: s.autoLyric !== false, autoLen: s.autoLen !== false, lyricDelay: s.lyricDelay,
       appName: s.appName, appPath: s.appPath, urlTpl: s.urlTpl,
-      playing: this.playing ? { ...it(this.playing), startedAt: this.playing.startedAt, lyricAt: this.playing.lyricAt || this.playing.startedAt, lyrics: this.lyrics[this.playing.k] || '' } : null,
+      playing: this.playing ? this.playingView(it(this.playing)) : null,
       queue: this.queue.map(it),
       last: this.last,
     };

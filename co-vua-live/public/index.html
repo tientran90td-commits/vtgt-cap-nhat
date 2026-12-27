@@ -110,9 +110,15 @@
         <ol id="nhQueue" class="nh-queue"></ol>
         <div id="nhLyricBox">
           <label class="chk"><input type="checkbox" id="nhLyricOn"> Hiện ô lời bài hát trên cùng màn hình LIVE (thay dòng chữ "CỜ VUA LIVE")</label>
-          <label class="tiny">Lời bài đang phát (dán vào, mỗi câu 1 dòng; lần sau có người order lại bài này thì tự hiện)
+          <label class="tiny">Lời bài đang phát (game tự tìm; muốn dùng lời của bạn thì dán vào đây, mỗi câu 1 dòng, rồi bấm "Hiện lời lên LIVE")
             <textarea id="nhLyric" rows="5" maxlength="5000" placeholder="Dán lời bài hát vào đây..."></textarea>
           </label>
+          <div id="nhLyricInfo" class="hint tiny"></div>
+          <div class="row">
+            <button id="nhLyricSlow" title="Lời chạy nhanh hơn tiếng hát">⏪ Lời chậm lại 1 giây</button>
+            <button id="nhLyricFast" title="Lời chạy chậm hơn tiếng hát">⏩ Lời nhanh lên 1 giây</button>
+            <button id="nhLyricRestart">↺ Chạy lời từ đầu</button>
+          </div>
           <div class="row">
             <button id="nhLyricSave">💾 Hiện lời lên LIVE</button>
             <button id="nhLyricClear" class="danger">Xóa lời</button>
@@ -122,6 +128,13 @@
         <details>
           <summary>Cài đặt + chọn app mở nhạc (TBrowser...)</summary>
           <label class="chk"><input type="checkbox" id="nhAuto"> Tới lượt thì tự mở bài trong app</label>
+          <label class="chk"><input type="checkbox" id="nhAutoVideo"> Tự tìm bài trên YouTube và mở thẳng vào video (tắt: chỉ mở trang tìm kiếm)</label>
+          <label class="chk"><input type="checkbox" id="nhAutoLyric"> Tự tìm lời bài hát (lời chạy theo giây nếu kho lời có)</label>
+          <label class="chk"><input type="checkbox" id="nhAutoLen"> Hết bài (theo độ dài video) tự chuyển bài tiếp</label>
+          <div class="row">
+            <label>Mở bài xong chờ <input id="nhLyricDelay" type="number" min="0" max="20" style="width:56px"> giây thì lời bắt đầu chạy</label>
+            <span class="hint tiny">(thời gian app tải video)</span>
+          </div>
           <label class="chk"><input type="checkbox" id="nhRead"> MC đọc tên bài + người order</label>
           <label class="chk"><input type="checkbox" id="nhHush"> Tắt nhạc nền game khi đang phát bài order</label>
           <label class="chk"><input type="checkbox" id="nhShow"> Hiện bảng order trên màn hình LIVE</label>
