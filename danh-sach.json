@@ -1,0 +1,380 @@
+[
+ {
+  "ma": "lu-bo",
+  "file": "lu-bo-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Nhân trung Lữ Bố, mã trung Xích Thố! Kẻ nào dám ra đây tiếp chiêu?",
+  "giay": 4.48
+ },
+ {
+  "ma": "lu-bo",
+  "file": "lu-bo-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Nhân trung Lữ Bố, mã trung Xích Thố! Kẻ nào dám ra đây tiếp chiêu?",
+  "giay": 4.56
+ },
+ {
+  "ma": "quan-vu",
+  "file": "quan-vu-0.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Quan Vân Trường ở đây! Thanh Long Đao đã ra khỏi vỏ!",
+  "giay": 3.44
+ },
+ {
+  "ma": "quan-vu",
+  "file": "quan-vu-1.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Quan Vân Trường ở đây! Thanh Long Đao đã ra khỏi vỏ!",
+  "giay": 3.28
+ },
+ {
+  "ma": "truong-phi",
+  "file": "truong-phi-0.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Ta là Trương Dực Đức! Kẻ nào dám cùng ta quyết một trận tử chiến!",
+  "giay": 3.44
+ },
+ {
+  "ma": "truong-phi",
+  "file": "truong-phi-1.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Ta là Trương Dực Đức! Kẻ nào dám cùng ta quyết một trận tử chiến!",
+  "giay": 3.44
+ },
+ {
+  "ma": "trieu-van",
+  "file": "trieu-van-0.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Thường Sơn Triệu Tử Long đây! Xông pha trăm trận, chưa từng lùi bước!",
+  "giay": 3.36
+ },
+ {
+  "ma": "trieu-van",
+  "file": "trieu-van-1.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Thường Sơn Triệu Tử Long đây! Xông pha trăm trận, chưa từng lùi bước!",
+  "giay": 3.52
+ },
+ {
+  "ma": "gia-cat-luong",
+  "file": "gia-cat-luong-0.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Gió Đông đã nổi. Hỏa công, chuẩn bị!",
+  "giay": 2.08
+ },
+ {
+  "ma": "gia-cat-luong",
+  "file": "gia-cat-luong-1.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Gió Đông đã nổi. Hỏa công, chuẩn bị!",
+  "giay": 2.0
+ },
+ {
+  "ma": "luu-bi",
+  "file": "luu-bi-0.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Vì nhà Hán, vì muôn dân! Các tướng sĩ, theo ta!",
+  "giay": 3.52
+ },
+ {
+  "ma": "luu-bi",
+  "file": "luu-bi-1.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Vì nhà Hán, vì muôn dân! Các tướng sĩ, theo ta!",
+  "giay": 3.92
+ },
+ {
+  "ma": "tao-thao",
+  "file": "tao-thao-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Ta là Tào Mạnh Đức! Thiên hạ này, rồi sẽ về tay ta!",
+  "giay": 4.16
+ },
+ {
+  "ma": "tao-thao",
+  "file": "tao-thao-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Ta là Tào Mạnh Đức! Thiên hạ này, rồi sẽ về tay ta!",
+  "giay": 3.92
+ },
+ {
+  "ma": "ha-hau-don",
+  "file": "ha-hau-don-0.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Tinh cha huyết mẹ, há lại vứt đi! Hạ Hầu Đôn đến đây!",
+  "giay": 3.04
+ },
+ {
+  "ma": "ha-hau-don",
+  "file": "ha-hau-don-1.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Tinh cha huyết mẹ, há lại vứt đi! Hạ Hầu Đôn đến đây!",
+  "giay": 2.88
+ },
+ {
+  "ma": "truong-lieu",
+  "file": "truong-lieu-0.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Trương Văn Viễn tới đây! Tám trăm kỵ binh, phá tan mười vạn quân!",
+  "giay": 4.24
+ },
+ {
+  "ma": "truong-lieu",
+  "file": "truong-lieu-1.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Trương Văn Viễn tới đây! Tám trăm kỵ binh, phá tan mười vạn quân!",
+  "giay": 4.56
+ },
+ {
+  "ma": "tu-ma-y",
+  "file": "tu-ma-y-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Thiên thời đã đến. Lôi đình, giáng xuống!",
+  "giay": 2.88
+ },
+ {
+  "ma": "tu-ma-y",
+  "file": "tu-ma-y-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Thiên thời đã đến. Lôi đình, giáng xuống!",
+  "giay": 2.8
+ },
+ {
+  "ma": "hua-chu",
+  "file": "hua-chu-0.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Hổ Si Hứa Chử ở đây! Kẻ nào dám đến gần chúa công!",
+  "giay": 2.88
+ },
+ {
+  "ma": "hua-chu",
+  "file": "hua-chu-1.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Hổ Si Hứa Chử ở đây! Kẻ nào dám đến gần chúa công!",
+  "giay": 2.72
+ },
+ {
+  "ma": "ton-quyen",
+  "file": "ton-quyen-0.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Giang Đông còn đó! Quân Ngô bất khả chiến bại!",
+  "giay": 3.2
+ },
+ {
+  "ma": "ton-quyen",
+  "file": "ton-quyen-1.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Giang Đông còn đó! Quân Ngô bất khả chiến bại!",
+  "giay": 3.04
+ },
+ {
+  "ma": "chu-du",
+  "file": "chu-du-0.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Chu Công Cẩn ở đây! Gió Đông vừa thổi, lửa đốt Xích Bích!",
+  "giay": 3.2
+ },
+ {
+  "ma": "chu-du",
+  "file": "chu-du-1.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Chu Công Cẩn ở đây! Gió Đông vừa thổi, lửa đốt Xích Bích!",
+  "giay": 3.28
+ },
+ {
+  "ma": "cam-ninh",
+  "file": "cam-ninh-0.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Cẩm Phàm Tặc Cam Hưng Bá tới đây! Nghe tiếng chuông là biết ta!",
+  "giay": 3.2
+ },
+ {
+  "ma": "cam-ninh",
+  "file": "cam-ninh-1.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Cẩm Phàm Tặc Cam Hưng Bá tới đây! Nghe tiếng chuông là biết ta!",
+  "giay": 3.28
+ },
+ {
+  "ma": "luc-ton",
+  "file": "luc-ton-0.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Hỏa thiêu liên doanh bảy trăm dặm! Lục Bá Ngôn đây!",
+  "giay": 2.8
+ },
+ {
+  "ma": "luc-ton",
+  "file": "luc-ton-1.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Hỏa thiêu liên doanh bảy trăm dặm! Lục Bá Ngôn đây!",
+  "giay": 2.88
+ },
+ {
+  "ma": "thai-su-tu",
+  "file": "thai-su-tu-0.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Đại trượng phu sinh ra trên đời, phải cầm kiếm ba thước lập công!",
+  "giay": 3.84
+ },
+ {
+  "ma": "thai-su-tu",
+  "file": "thai-su-tu-1.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Đại trượng phu sinh ra trên đời, phải cầm kiếm ba thước lập công!",
+  "giay": 4.08
+ },
+ {
+  "ma": "lenh",
+  "file": "lenh-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Tướng quân lệnh đã ban! Toàn quân, xung phong!",
+  "giay": 2.8
+ },
+ {
+  "ma": "lenh",
+  "file": "lenh-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Tướng quân lệnh đã ban! Toàn quân, xung phong!",
+  "giay": 2.96
+ },
+ {
+  "ma": "vo-thap",
+  "file": "vo-thap-0.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Tháp canh đã vỡ! Tiến lên!",
+  "giay": 2.08
+ },
+ {
+  "ma": "vo-thap",
+  "file": "vo-thap-1.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Tháp canh đã vỡ! Tiến lên!",
+  "giay": 2.16
+ },
+ {
+  "ma": "vo-thanh",
+  "file": "vo-thanh-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Thành đã thất thủ!",
+  "giay": 1.04
+ },
+ {
+  "ma": "vo-thanh",
+  "file": "vo-thanh-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Thành đã thất thủ!",
+  "giay": 1.12
+ },
+ {
+  "ma": "thang-nguy",
+  "file": "thang-nguy-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Quân Ngụy toàn thắng! Thống nhất thiên hạ!",
+  "giay": 2.64
+ },
+ {
+  "ma": "thang-nguy",
+  "file": "thang-nguy-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Quân Ngụy toàn thắng! Thống nhất thiên hạ!",
+  "giay": 2.4
+ },
+ {
+  "ma": "thang-thuc",
+  "file": "thang-thuc-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Quân Thục toàn thắng! Thống nhất thiên hạ!",
+  "giay": 2.64
+ },
+ {
+  "ma": "thang-thuc",
+  "file": "thang-thuc-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Quân Thục toàn thắng! Thống nhất thiên hạ!",
+  "giay": 2.64
+ },
+ {
+  "ma": "thang-ngo",
+  "file": "thang-ngo-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Quân Ngô toàn thắng! Thống nhất thiên hạ!",
+  "giay": 2.48
+ },
+ {
+  "ma": "thang-ngo",
+  "file": "thang-ngo-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Quân Ngô toàn thắng! Thống nhất thiên hạ!",
+  "giay": 2.64
+ },
+ {
+  "ma": "chieu-1",
+  "file": "chieu-1-0.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Xem chiêu!",
+  "giay": 0.88
+ },
+ {
+  "ma": "chieu-1",
+  "file": "chieu-1-1.wav",
+  "giong": "⭐ Hải Đăng — Nam · Bắc · Phong cách tự nhiên",
+  "cau": "Xem chiêu!",
+  "giay": 0.88
+ },
+ {
+  "ma": "chieu-2",
+  "file": "chieu-2-0.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Giết!",
+  "giay": 0.64
+ },
+ {
+  "ma": "chieu-2",
+  "file": "chieu-2-1.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Giết!",
+  "giay": 0.72
+ },
+ {
+  "ma": "chieu-3",
+  "file": "chieu-3-0.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Phá!",
+  "giay": 0.64
+ },
+ {
+  "ma": "chieu-3",
+  "file": "chieu-3-1.wav",
+  "giong": "Minh Đức — Nam · Bắc · Phong cách tin tức",
+  "cau": "Phá!",
+  "giay": 0.56
+ },
+ {
+  "ma": "chieu-4",
+  "file": "chieu-4-0.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Đỡ lấy!",
+  "giay": 0.64
+ },
+ {
+  "ma": "chieu-4",
+  "file": "chieu-4-1.wav",
+  "giong": "⭐ Thiện Minh — Nam · Bắc · Phong cách kể chuyện",
+  "cau": "Đỡ lấy!",
+  "giay": 0.8
+ },
+ {
+  "ma": "mua-ten",
+  "file": "mua-ten-0.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Cung thủ, bắn!",
+  "giay": 1.28
+ },
+ {
+  "ma": "mua-ten",
+  "file": "mua-ten-1.wav",
+  "giong": "⭐ Quang Sơn — Nam · Trung · Phong cách tự nhiên",
+  "cau": "Cung thủ, bắn!",
+  "giay": 1.28
+ }
+]
