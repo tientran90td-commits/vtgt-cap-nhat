@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "vieneu==3.8.7" scipy soundfile numpy
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "vieneu==3.8.7" "transformers==4.46.3" scipy soundfile numpy
       - run: python .github/scripts/gen-giong-tuong.py out
       - run: |
           cd out
