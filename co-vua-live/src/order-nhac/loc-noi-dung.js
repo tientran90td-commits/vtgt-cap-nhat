@@ -44,8 +44,9 @@ function cham({ song = '', title = '', lyrics = '' }) {
 // ----- THỂ LOẠI / CA SĨ KHÔNG MỞ (chủ phòng tự sửa danh sách trong bảng điều khiển) -----
 const CHAN_MAC_DINH = [
   'rap', 'trap', 'hip hop', 'hiphop', 'drill', 'diss', 'rapper', 'phonk', 'beef',
-  'trữ tình', 'nhạc trữ tình',
-  'đám cưới', 'nhạc cưới', 'nhạc đám cưới', 'lễ cưới', 'wedding',
+  // dòng nhạc xưa / dân gian (nhạc đám cưới trẻ như "Đúng người đúng thời điểm", "Cưới đi" vẫn mở)
+  'trữ tình', 'nhạc trữ tình', 'bolero', 'nhạc vàng', 'nhạc sến', 'nhạc xưa', 'nhạc quê', 'dân ca', 'quan họ',
+  'cải lương', 'ca cổ', 'vọng cổ', 'tân cổ', 'chèo', 'đờn ca tài tử', 'nhạc tiền chiến',
 ].join(', ');
 
 function bo(t) {
