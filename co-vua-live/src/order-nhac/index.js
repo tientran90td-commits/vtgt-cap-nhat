@@ -41,7 +41,7 @@ const MAC_DINH = {
   duckVol: 25, // MC đang nói: nhạc nhỏ lại còn bao nhiêu % (trang phát nhạc)
   playerMode: 'trang', // 'trang': phát trong 1 trang nhạc riêng của game (1 tab, tự chuyển bài, lời khớp giây) | 'app': mở từng video trong app
   giftMode: 'uu-tien', // 'uu-tien': ai cũng order bằng bình luận, người tặng quà này được phát trước | 'chi-qua': chỉ người tặng quà này mới order được | 'tat'
-  giftName: 'Nhạc tự do', // tên quà (khớp không phân biệt hoa thường)
+  giftName: 'Nhạc tự do, Freestyle', // tên quà, nhiều tên cách nhau dấu phẩy (TikTok gửi về tên tiếng Anh: "Nhạc tự do" = "Freestyle")
   giftId: '', // mã quà (chính xác nhất, lấy từ danh sách "quà vừa nhận" trong bảng điều khiển)
   appName: 'tbrowser', // tên app để tự tìm
   appPath: '', // đường dẫn app mở nhạc (trống = trình duyệt mặc định)
@@ -133,7 +133,7 @@ class OrderNhac {
       feed('🎵 Hàng chờ order nhạc đã đầy, lát nữa order lại nhé');
       return true;
     }
-    const cam = loc.chuBiChan(song, this.s.chan);
+    const cam = paid ? '' : loc.chuBiChan(song, this.s.chan); // có quà order nhạc: không xét danh sách chặn / nhạc Việt
     if (cam) {
       // vd nhạc rap: không nhận, nhắc chọn bài khác (quà order nếu có vẫn giữ lại cho bài khác)
       this.tuChoi({ song, name: who }, `có chữ bị chặn: ${cam}`, now);
@@ -174,7 +174,7 @@ class OrderNhac {
     const s = this.s;
     if (s.giftId && gift.id && String(gift.id) === String(s.giftId)) return true;
     const a = key(gift.name || '');
-    return !!a && !!s.giftName && a === key(s.giftName);
+    return !!a && String(s.giftName || '').split(',').some((n) => key(n) === a);
   }
 
   onGift(user, gift, now = Date.now()) {
@@ -273,15 +273,16 @@ class OrderNhac {
     if (item.verdict !== undefined) return item.verdict; // đã chấm rồi (tránh nhắc 2 lần)
     const a = item.auto;
     const lyrics = [this.lyrics[item.k] || '', a ? a.plain || '' : '', a ? (a.synced || []).map((x) => x[1]).join('\n') : ''].join('\n');
+    const gifted = item.gifts > 0;
     let r = loc.cham({ song: item.song, title: (item.video && item.video.title) || '', lyrics });
-    const cam = loc.chuBiChan(`${item.song} ${(item.video && item.video.title) || ''}`, this.s.chan);
+    // người có tặng quà order nhạc: chỉ chặn bài 18+ nặng, không xét danh sách chặn (rap...) và "chỉ nhạc Việt"
+    const cam = gifted ? '' : loc.chuBiChan(`${item.song} ${(item.video && item.video.title) || ''}`, this.s.chan);
     if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
-    else if (this.s.viOnly !== false && item.video) {
+    else if (!gifted && this.s.viOnly !== false && item.video) {
       const khoLoi = a && a.name !== 'Phụ đề YouTube' ? [a.plain || '', (a.synced || []).map((x) => x[1]).join('\n')].join('\n') : this.lyrics[item.k] || '';
       if (!loc.laNhacViet({ title: item.video.title || '', song: item.song, lyrics: khoLoi })) r = { muc: 'nang', ly_do: 'không phải nhạc Việt' };
     }
     item.rating = r;
-    const gifted = item.gifts > 0;
     if (r.muc !== 'nang') return (item.verdict = true); // bình thường + hơi hơi: mở bình thường
     item.verdict = false;
     // từ chối

@@ -43,9 +43,7 @@ function cham({ song = '', title = '', lyrics = '' }) {
 
 // ----- THỂ LOẠI / CA SĨ KHÔNG MỞ (chủ phòng tự sửa danh sách trong bảng điều khiển) -----
 const CHAN_MAC_DINH = [
-  'rap', 'trap', 'hip hop', 'hiphop', 'drill', 'diss', 'rapper', 'freestyle', 'beef', 'underground',
-  'Đen Vâu', 'Binz', 'MCK', 'RPT MCK', 'tlinh', 'Wxrdie', 'Low G', 'LowG', 'Andree', 'Rhymastic', 'Karik', 'Suboi',
-  'B Ray', '16 Typh', 'Obito', 'Seachains', 'Lil Wuyn', 'Dangrangto', 'Gonzo', 'Coldzy', 'ICD', 'Tez', 'Kimmese', 'Rap Việt',
+  'rap', 'trap', 'hip hop', 'hiphop', 'drill', 'diss', 'rapper', 'phonk', 'beef',
 ].join(', ');
 
 function bo(t) {

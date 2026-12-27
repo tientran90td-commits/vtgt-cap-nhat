@@ -593,3 +593,6 @@ LOGO TEN KENH (MOI)
    - Ban 96: CHI MO NHAC VIET (bat/tat trong Cai dat): xet loi trong kho loi (du chu co dau tieng Viet) hoac ten video co dau
      tieng Viet, bo ban "Vietsub" (bai nuoc ngoai dich loi). Khong phai nhac Viet -> khong mo, MC nhac chon bai khac.
      Bai khong co loi: KHONG doi sang video khac nua, chi thu phu de loi cua chinh video dang mo.
+   - Ban 97: Qua "Nhac tu do" TikTok gui ve ten "Freestyle" (ma 19441) -> game nhan ca 2 ten.
+     Nguoi CO TANG QUA order nhac: chi chan bai 18+ nang, KHONG xet danh sach chan (rap...) va "chi nhac Viet".
+     Danh sach chan mac dinh chi con chu the loai (rap, trap, hip hop, drill, diss, rapper, phonk, beef), bo ten ca si.
