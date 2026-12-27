@@ -108,6 +108,10 @@
           <button id="nhClear" class="danger">🗑 Xóa hàng chờ</button>
         </div>
         <ol id="nhQueue" class="nh-queue"></ol>
+        <div class="row">
+          <span id="nhPlayerSt" class="hint tiny"></span>
+          <button id="nhPlayerOpen">🎵 Mở trang phát nhạc</button>
+        </div>
         <div id="nhLyricBox">
           <label class="chk"><input type="checkbox" id="nhLyricOn"> Hiện ô lời bài hát ở góc dưới bên phải màn hình LIVE (chỗ nhân vật MC, chỉ hiện khi đang phát bài)</label>
           <label class="tiny">Lời bài đang phát (game tự tìm; muốn dùng lời của bạn thì dán vào đây, mỗi câu 1 dòng, rồi bấm "Hiện lời lên LIVE")
@@ -148,6 +152,14 @@
         <details>
           <summary>Cài đặt + chọn app mở nhạc (TBrowser...)</summary>
           <label class="chk"><input type="checkbox" id="nhAuto"> Tới lượt thì tự mở bài trong app</label>
+          <div class="row">
+            <label>Cách phát
+              <select id="nhPlayerMode">
+                <option value="trang">Trang phát nhạc riêng (1 tab, tự chuyển bài, lời khớp giây)</option>
+                <option value="app">Mở từng video trong app (mỗi bài 1 tab)</option>
+              </select>
+            </label>
+          </div>
           <label class="chk"><input type="checkbox" id="nhAutoVideo"> Tự tìm bài trên YouTube và mở thẳng vào video (tắt: chỉ mở trang tìm kiếm)</label>
           <label class="chk"><input type="checkbox" id="nhAutoLyric"> Tự tìm lời bài hát (lời chạy theo giây nếu kho lời có)</label>
           <label class="chk"><input type="checkbox" id="nhAutoLen"> Hết bài (theo độ dài video) tự chuyển bài tiếp</label>

@@ -34,6 +34,7 @@ const MAC_DINH = {
   lyricDelay: 4, // mở bài xong chờ mấy giây thì lời bắt đầu chạy (thời gian app tải video)
   // Quà đã ghim trong mục "Ý muốn của người xem" (TikTok LIVE Studio) để order nhạc.
   // TikTok tự hiện ô "quà -> order nhạc" cho người xem, game chỉ nhận biết quà đó, KHÔNG tự ghi chữ xin quà lên màn hình.
+  playerMode: 'trang', // 'trang': phát trong 1 trang nhạc riêng của game (1 tab, tự chuyển bài, lời khớp giây) | 'app': mở từng video trong app
   giftMode: 'uu-tien', // 'uu-tien': ai cũng order bằng bình luận, người tặng quà này được phát trước | 'chi-qua': chỉ người tặng quà này mới order được | 'tat'
   giftName: 'Nhạc tự do', // tên quà (khớp không phân biệt hoa thường)
   giftId: '', // mã quà (chính xác nhất, lấy từ danh sách "quà vừa nhận" trong bảng điều khiển)
@@ -66,6 +67,7 @@ class OrderNhac {
     this.playing = null;
     this.seq = 0;
     this.last = null; // lần mở app gần nhất { ok, msg, at }
+    this.playerAt = 0; // lần cuối trang phát nhạc (nhac.html) báo còn mở
     this.credits = new Map(); // người đã tặng quà order nhưng chưa gõ tên bài: uid -> { n, until }
     this.recentGifts = []; // quà vừa nhận (để chọn quà order trong bảng điều khiển)
     // lời bài hát chủ phòng tự dán vào (nhớ theo tên bài, lần sau có người order lại bài đó thì tự hiện)
@@ -199,11 +201,24 @@ class OrderNhac {
   /** Mở bài trong app (gọi mo-nhac.js): có video thì mở thẳng video, không thì mở trang tìm bài. */
   open(item, now = Date.now()) {
     if (!item) return { ok: false, error: 'Chưa có bài nào' };
+    if (this.s.playerMode !== 'app' && item.video) {
+      // trang phát nhạc riêng: đang mở thì tự nạp bài theo trạng thái, chưa mở thì mở nó trong app
+      item.syncStart = now + (Number(this.s.lyricDelay) || 0) * 1000; // tạm, trang phát sẽ báo giây chính xác
+      if (this.playerOn(now)) return { ok: true };
+      const r = mo.openUrl(`http://localhost:${(this.hub.cfg && this.hub.cfg.port) || 3000}/nhac.html`, this.s);
+      this.last = { ...r, at: now };
+      if (!r.ok) this.hub.notice = { id: now, text: 'Order nhạc: ' + r.msg, kind: 'warn' };
+      return r.ok ? { ok: true } : { ok: false, error: r.msg };
+    }
     const r = item.video ? mo.openUrl('https://www.youtube.com/watch?v=' + item.video.id, this.s) : mo.openSong(item.song, this.s);
     this.last = { ...r, at: now };
     item.syncStart = now + (Number(this.s.lyricDelay) || 0) * 1000; // lời chạy từ lúc này
     if (!r.ok) this.hub.notice = { id: now, text: 'Order nhạc: ' + r.msg, kind: 'warn' };
     return r.ok ? { ok: true } : { ok: false, error: r.msg };
+  }
+
+  playerOn(now = Date.now()) {
+    return now - this.playerAt < 8000;
   }
 
   /** Tìm video + lời rồi mở bài. */
@@ -237,7 +252,7 @@ class OrderNhac {
     const mins = Number(this.s.autoNext) || 0;
     if (mins > 0 && p && now - p.startedAt > mins * 60000) return this.next(now);
     // hết bài theo độ dài video -> bài tiếp
-    if (this.s.autoLen && p && p.video && p.video.sec > 20 && p.syncStart && now > p.syncStart + (p.video.sec + 3) * 1000) return this.next(now);
+    if (this.s.autoLen && !this.playerOn(now) && p && p.video && p.video.sec > 20 && p.syncStart && now > p.syncStart + (p.video.sec + 3) * 1000) return this.next(now);
     for (const [u, c] of this.credits) if (now > c.until) this.credits.delete(u); // quá 10 phút không gõ tên bài
     // tìm trước bài kế tiếp cho nhanh
     const q = this.queue[0];
@@ -254,8 +269,29 @@ class OrderNhac {
         return this.next(now);
       case 'open':
         return this.play(this.playing);
-      case 'lyricShift': // lời chạy lệch: + là chờ lâu hơn (lời chậm lại), - là cho lời chạy nhanh lên
-        if (this.playing && this.playing.syncStart) this.playing.syncStart += Math.max(-10000, Math.min(10000, Number(msg.ms) || 0));
+      case 'lyricShift': { // lời chạy lệch: + là chờ lâu hơn (lời chậm lại), - là cho lời chạy nhanh lên
+        const d = Math.max(-10000, Math.min(10000, Number(msg.ms) || 0));
+        if (this.playing) this.playing.shift = (this.playing.shift || 0) + d;
+        if (this.playing && this.playing.syncStart) this.playing.syncStart += d;
+        return { ok: true };
+      }
+      // ----- trang phát nhạc (public/nhac.html) báo về -----
+      case 'player':
+        this.playerAt = now;
+        return { ok: true };
+      case 'pos': { // đang phát tới giây t của bài id -> lời khớp đúng tiếng hát
+        this.playerAt = now;
+        const p = this.playing;
+        const t = Number(msg.t);
+        if (p && p.id === Number(msg.id) && Number.isFinite(t) && t >= 0) {
+          const st = now - t * 1000 + (p.shift || 0);
+          if (!p.syncStart || Math.abs(st - p.syncStart) > 350) p.syncStart = st;
+        }
+        return { ok: true };
+      }
+      case 'ended': // hết bài / không phát được -> bài tiếp
+        this.playerAt = now;
+        if (this.playing && this.playing.id === Number(msg.id)) return this.next(now);
         return { ok: true };
       case 'lyricRestart':
         if (this.playing) this.playing.syncStart = now;
@@ -289,6 +325,7 @@ class OrderNhac {
         const s = this.s;
         for (const k of ['on', 'auto', 'readOut', 'hushBgm', 'showLive', 'lyricOn', 'autoVideo', 'autoLyric', 'autoLen']) if (p[k] !== undefined) s[k] = !!p[k];
         if (p.lyricDelay !== undefined) s.lyricDelay = clampInt(p.lyricDelay, 0, 20, 4);
+        if (p.playerMode !== undefined && ['trang', 'app'].includes(p.playerMode)) s.playerMode = p.playerMode;
         if (p.giftMode !== undefined && ['uu-tien', 'chi-qua', 'tat'].includes(p.giftMode)) s.giftMode = p.giftMode;
         if (p.giftName !== undefined) s.giftName = norm(p.giftName).slice(0, 40);
         if (p.giftId !== undefined) s.giftId = String(p.giftId).replace(/[^\w-]/g, '').slice(0, 30);
@@ -332,7 +369,8 @@ class OrderNhac {
       lyricSrc: hand ? 'tay' : auto ? 'tu-dong' : '',
       finding: !!p.finding,
       syncStart: p.syncStart || 0,
-      video: p.video ? { title: p.video.title, sec: p.video.sec } : null,
+      video: p.video ? { id: p.video.id, title: p.video.title, sec: p.video.sec, alts: (p.video.alts || []).map((a) => a.id) } : null,
+      prepared: !p.prep, // đã tìm xong video + lời
     };
   }
 
@@ -341,6 +379,7 @@ class OrderNhac {
     const it = (q) => ({ id: q.id, name: q.name, avatar: q.avatar, song: q.song, prio: !!q.prio });
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
+      playerMode: s.playerMode || 'trang', playerOn: this.playerOn(),
       giftMode: s.giftMode, giftName: s.giftName, giftId: s.giftId, recentGifts: this.recentGifts,
       credits: [...this.credits.values()].filter((c) => c.n > 0).length,
       lyricOn: s.lyricOn !== false, lyricSec: s.lyricSec || 4, autoVideo: s.autoVideo !== false, autoLyric: s.autoLyric !== false, autoLen: s.autoLen !== false, lyricDelay: s.lyricDelay,

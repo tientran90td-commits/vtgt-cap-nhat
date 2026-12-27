@@ -22,7 +22,7 @@ function secs(t) {
   return p.reduce((a, x) => a * 60 + x, 0);
 }
 
-/** { id, title, sec } hoặc null */
+/** Video đầu tiên { id, title, sec, alts:[{id,title,sec}...] } hoặc null. alts = các video dự phòng (video bị chặn nhúng thì phát cái sau). */
 async function timVideo(query) {
   const k = String(query).toLowerCase();
   if (cacheVideo.has(k)) return cacheVideo.get(k);
@@ -30,19 +30,28 @@ async function timVideo(query) {
   const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'vi,en;q=0.8' }, signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error('YouTube trả lỗi ' + r.status);
   const html = await r.text();
-  const i = html.indexOf('"videoRenderer":{"videoId":"');
-  if (i < 0) return null;
-  const part = html.slice(i, i + 6000);
-  const id = (/"videoId":"([\w-]{11})"/.exec(part) || [])[1];
-  if (!id) return null;
-  let title = (/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/.exec(part) || [])[1] || '';
-  try {
-    title = JSON.parse('"' + title + '"');
-  } catch (e) {
-    /* giữ nguyên */
+  const list = [];
+  let from = 0;
+  while (list.length < 6) {
+    const i = html.indexOf('"videoRenderer":{"videoId":"', from);
+    if (i < 0) break;
+    from = i + 30;
+    const part = html.slice(i, i + 6000);
+    const id = (/"videoId":"([\w-]{11})"/.exec(part) || [])[1];
+    if (!id || list.some((v) => v.id === id)) continue;
+    let title = (/"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/.exec(part) || [])[1] || '';
+    try {
+      title = JSON.parse('"' + title + '"');
+    } catch (e) {
+      /* giữ nguyên */
+    }
+    const len = (/"lengthText":\{.{0,400}?"simpleText":"([\d:]+)"/.exec(part) || [])[1];
+    const sec = secs(len);
+    if (sec && sec > 15 * 60) continue; // bỏ video quá dài (tổng hợp nhiều bài)
+    list.push({ id, title: title.slice(0, 120), sec });
   }
-  const len = (/"lengthText":\{.{0,400}?"simpleText":"([\d:]+)"/.exec(part) || [])[1];
-  return remember(cacheVideo, k, { id, title: title.slice(0, 120), sec: secs(len) });
+  if (!list.length) return null;
+  return remember(cacheVideo, k, { ...list[0], alts: list.slice(1) });
 }
 
 /** Bỏ chữ remix / lofi / cover... để tìm đúng lời bài gốc. */

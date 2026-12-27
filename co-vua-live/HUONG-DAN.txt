@@ -550,3 +550,8 @@ LOGO TEN KENH (MOI)
      Bang dieu khien -> Order nhac -> "Qua order nhac": chon che do (uu tien / chi nhan order kem qua / tat),
      ten qua, va bam "Chon" o qua vua nhan de game nhan chinh xac theo ma qua.
      Game KHONG tu ghi chu xin qua len man hinh (TikTok tu hien o "Y muon cua nguoi xem").
+   - Ban 83: TRANG PHAT NHAC RIENG (public/nhac.html + nhac-player.js). Thay vi moi bai mo 1 tab YouTube moi,
+     game mo 1 trang "Trang phat nhac" trong TBrowser (1 lan), roi tu nap bai, het bai tu chuyen bai tiep,
+     video bi chan phat thi tu thu video khac, va bao giay dang phat ve game -> loi bai hat khop dung tieng hat.
+     Lan dau mo trang: bam "Bam vao day 1 lan de bat nhac". De trang do mo suot buoi LIVE.
+     Muon quay lai kieu cu: Order nhac -> Cai dat -> "Cach phat" -> "Mo tung video trong app".

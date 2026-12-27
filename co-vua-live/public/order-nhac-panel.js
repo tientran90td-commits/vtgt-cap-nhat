@@ -49,6 +49,8 @@ function render(s) {
     : (p.video ? '🎬 Video: ' + p.video.title + (p.video.sec ? ' (' + Math.floor(p.video.sec / 60) + ':' + String(p.video.sec % 60).padStart(2, '0') + ')' : '') + ' · ' : '') +
       (p.finding ? '🔎 Đang tìm lời…' : p.lyricSrc === 'tay' ? '📝 Lời bạn dán' : p.synced ? '📝 Lời tự tìm, chạy theo giây' : p.lyricSrc === 'tu-dong' ? '📝 Lời tự tìm (không có mốc giây, tự đổi dòng)' : '📝 Không tìm thấy lời');
   $('nhLyric').placeholder = n.playing ? 'Dán lời bài "' + n.playing.song + '" vào đây...' : 'Chưa có bài đang phát';
+  if (idle($('nhPlayerMode'))) $('nhPlayerMode').value = n.playerMode || 'trang';
+  $('nhPlayerSt').textContent = n.playerMode === 'app' ? 'Đang mở từng video trong app' : n.playerOn ? '🟢 Trang phát nhạc đang mở' : '⚪ Trang phát nhạc chưa mở (có bài là game tự mở)';
   // quà order nhạc
   if (idle($('nhGiftMode'))) $('nhGiftMode').value = n.giftMode || 'uu-tien';
   if (idle($('nhGiftName'))) $('nhGiftName').value = n.giftName || '';
@@ -127,6 +129,11 @@ $('nhOpen').onclick = () => cmd('open');
 $('nhStop').onclick = () => cmd('stop');
 $('nhClear').onclick = () => {
   if (cur && cur.queue.length && confirm('Xóa hết ' + cur.queue.length + ' bài đang chờ?')) cmd('clear');
+};
+$('nhPlayerMode').onchange = (e) => set({ playerMode: e.target.value });
+$('nhPlayerOpen').onclick = async () => {
+  const r = await post('/order-nhac/trang');
+  msg(r.ok ? '✅ ' + r.msg : r.msg, !r.ok);
 };
 $('nhGiftMode').onchange = (e) => set({ giftMode: e.target.value });
 $('nhGiftNameSave').onclick = () => set({ giftName: $('nhGiftName').value, giftId: '' });

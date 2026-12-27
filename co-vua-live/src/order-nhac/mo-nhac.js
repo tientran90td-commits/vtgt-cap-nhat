@@ -60,7 +60,8 @@ function openSong(song, s) {
 
 /** Mở 1 địa chỉ https bằng app đã chọn (không chọn thì trình duyệt mặc định). */
 function openUrl(url, s) {
-  if (!/^https:\/\/[^\s"]+$/i.test(url)) return { ok: false, msg: 'Địa chỉ bài không hợp lệ' };
+  const local = /^http:\/\/localhost:\d{2,5}\/nhac\.html$/.test(url); // trang phát nhạc của game
+  if (!local && !/^https:\/\/[^\s"]+$/i.test(url)) return { ok: false, msg: 'Địa chỉ bài không hợp lệ' };
   if (!IS_WIN) return { ok: true, msg: 'Chế độ thử (không phải Windows): không mở app', url };
   try {
     const app = s.appPath && checkApp(s.appPath);

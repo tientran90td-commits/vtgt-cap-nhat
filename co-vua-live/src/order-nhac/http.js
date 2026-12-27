@@ -5,6 +5,7 @@
  *   POST /order-nhac/app?path=<đường dẫn .exe hoặc .lnk>   -> lưu app mở nhạc (trống = trình duyệt mặc định)
  *   POST /order-nhac/tim?name=<tên app>                    -> tự tìm app trên máy rồi lưu
  *   POST /order-nhac/thu                                   -> mở thử 1 bài
+ *   POST /order-nhac/trang                                 -> mở trang phát nhạc (nhac.html) trong app
  */
 const mo = require('./mo-nhac');
 
@@ -47,6 +48,11 @@ function handle(nhac, req, res, url, isLocal) {
         send(200, r);
       })
       .catch((e) => send(200, { ok: false, msg: e.message }));
+    return true;
+  }
+  if (act === 'trang') { // mở trang phát nhạc của game trong app nghe nhạc
+    const r = mo.openUrl(`http://localhost:${(nhac.hub.cfg && nhac.hub.cfg.port) || 3000}/nhac.html`, nhac.s);
+    send(200, r);
     return true;
   }
   if (act === 'thu') {

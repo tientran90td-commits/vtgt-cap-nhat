@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>🎵 Trang phát nhạc - Cờ Vua LIVE</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0b0f1e; color: #e8eeff; font-family: system-ui, 'Segoe UI', Arial, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: linear-gradient(90deg, #1a2350, #0f1530); border-bottom: 1px solid rgba(255,255,255,.1); }
+    header b { font-size: 17px; }
+    header .who { color: #9fb0d6; font-size: 14px; }
+    header .st { margin-left: auto; font-size: 13px; color: #7fe3ff; }
+    #wrap { position: relative; flex: 1; min-height: 0; background: #000; }
+    #yt, #yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; text-align: center; padding: 20px; font-size: 18px; color: #cdd8f5; background: #0b0f1e; }
+    #msg.hidden, #tap.hidden { display: none; }
+    #tap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,8,20,.75); cursor: pointer; z-index: 5; }
+    #tap span { padding: 18px 28px; border-radius: 14px; background: #ffd54a; color: #1b1b1b; font-weight: 800; font-size: 22px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+    footer { padding: 8px 14px; font-size: 13px; color: #9fb0d6; border-top: 1px solid rgba(255,255,255,.08); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <header><b id="song">🎵 Trang phát nhạc order</b><span class="who" id="who"></span><span class="st" id="st">Đang kết nối game…</span></header>
+  <div id="wrap">
+    <div id="yt"></div>
+    <div id="msg">Chưa có bài nào.<br><small>Người xem bình luận <b>ms: tên bài + ca sĩ</b> để order. Cứ để trang này mở trong lúc LIVE.</small></div>
+    <div id="tap" class="hidden"><span>🔊 Bấm vào đây 1 lần để bật nhạc</span></div>
+  </div>
+  <footer id="next"></footer>
+  <script type="module" src="nhac-player.js"></script>
+</body>
+</html>
