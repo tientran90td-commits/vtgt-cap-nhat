@@ -249,7 +249,8 @@ class OrderNhac {
 
   tick(now = Date.now()) {
     const p = this.playing;
-    const mins = Number(this.s.autoNext) || 0;
+    // trang phát nhạc đang mở: phát HẾT bài mới sang bài khác (trang tự báo khi hết bài), bỏ qua hẹn giờ
+    const mins = this.playerOn(now) ? 0 : Number(this.s.autoNext) || 0;
     if (mins > 0 && p && now - p.startedAt > mins * 60000) return this.next(now);
     // hết bài theo độ dài video -> bài tiếp
     if (this.s.autoLen && !this.playerOn(now) && p && p.video && p.video.sec > 20 && p.syncStart && now > p.syncStart + (p.video.sec + 3) * 1000) return this.next(now);

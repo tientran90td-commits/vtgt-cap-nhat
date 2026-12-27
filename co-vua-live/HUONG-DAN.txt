@@ -557,3 +557,4 @@ LOGO TEN KENH (MOI)
      Muon quay lai kieu cu: Order nhac -> Cai dat -> "Cach phat" -> "Mo tung video trong app".
    - Ban 84: Qua order nhac (vd "Nhac tu do") KHONG cong diem len san (ca qua lien tiep/combo). Qua khac van tinh nhu cu.
      Bo che do "Khong dung qua" trong muc Qua order nhac thi qua do lai tinh diem binh thuong.
+   - Ban 85: Trang phat nhac dang mo thi luon PHAT HET BAI moi sang bai khac (bo qua "Tu chuyen bai sau X phut").
