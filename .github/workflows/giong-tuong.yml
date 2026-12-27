@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/scripts/gen-giong-tuong.py'
+      - '.github/scripts/gen-tieng-ho.py'
       - '.github/workflows/giong-tuong.yml'
   workflow_dispatch:
 
@@ -22,6 +23,7 @@ jobs:
           python-version: '3.11'
       - run: pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install "vieneu==3.8.7" "transformers==4.46.3" scipy soundfile numpy
       - run: python .github/scripts/gen-giong-tuong.py out
+      - run: python .github/scripts/gen-tieng-ho.py out/ho
       - run: |
           cd out
           git init -q -b giong-tuong
