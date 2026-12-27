@@ -60,4 +60,7 @@
 #lyricBox.nolyric .ly-line { color: #cdd8f5; transform: none; }
 
 /* đang có ô lời: bong bóng lời MC đẩy lên trên ô */
-body.lyric-on #stage .mcao-bubble { bottom: calc(5% + 11.6rem) !important; }
+body.lyric-on #stage .mcao-bubble { bottom: calc(5% + 12.8rem) !important; }
+
+/* dòng bài tiếp theo dưới đáy ô lời */
+#lyricBox .ly-next { margin-top: 0.15rem; padding-top: 0.15rem; border-top: 0.05rem solid rgba(255, 255, 255, 0.1); font-size: 0.62rem; font-weight: 700; color: #9fe9ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -38,7 +38,7 @@ export function renderNhac(s) {
   const n = s && s.nhac;
   const b = ensureBox();
   if (!b) return;
-  const show = !!(n && n.on && n.showLive);
+  const show = !!(n && n.on && n.showLive && !n.lyricOn); // đang dùng ô lời (góc dưới phải) thì ô lời hiện luôn bài tiếp theo, bỏ bảng này cho gọn
   b.classList.toggle('hidden', !show);
   if (!show) return;
   const key = JSON.stringify([n.playing && n.playing.id, n.queue.map((q) => q.id)]);

@@ -20,7 +20,7 @@ function ensureBox() {
   if (!wrap) return null;
   box = document.createElement('div');
   box.id = 'lyricBox';
-  box.innerHTML = '<div class="ly-head"><span class="ly-eq"><i></i><i></i><i></i></span><b class="ly-song"></b></div><div class="ly-view"><div class="ly-track"></div></div>';
+  box.innerHTML = '<div class="ly-head"><span class="ly-eq"><i></i><i></i><i></i></span><b class="ly-song"></b></div><div class="ly-view"><div class="ly-track"></div></div><div class="ly-next"></div>';
   wrap.appendChild(box);
   return box;
 }
@@ -99,6 +99,11 @@ export function renderLyrics(s) {
     buildTrack(b, p);
     startAt = performance.now();
   }
+  // bài tiếp theo (thay cho bảng Order nhạc cho gọn)
+  const q = n.queue || [];
+  const nx = q.length ? `⏭ Tiếp: ${q[0].song} · ${q[0].name}${q.length > 1 ? ` (+${q.length - 1})` : ''}` : '🎵 Gõ ms: tên bài + ca sĩ để order';
+  const nxEl = b.querySelector('.ly-next');
+  if (nxEl.textContent !== nx) nxEl.textContent = nx;
   const idx = currentIndex(p, n);
   if (idx !== cur) {
     cur = idx;

@@ -396,6 +396,7 @@ class Hub {
     s.crowd = this.crowd(now);
     s.mcAo = this.mcAo.view(); // MC ảo (public/mc-ao/)
     s.nhac = this.nhac.view(); // order nhạc (public/order-nhac*.js)
+    if (s.sign && s.nhac.on && Array.isArray(s.sign.lines)) s.sign = { ...s.sign, lines: [...s.sign.lines, '🎵 Gõ ms: tên bài + ca sĩ để order nhạc'] }; // ô "Cần biết"
     s.fairplay = this.fair.view(); // chỉ bảng điều khiển hiện (màn hình LIVE bỏ qua)
     s.fairLive = this.cfg.fairShowLive === false ? null : this.fair.liveView(); // dòng 🛡 dưới tên người chơi
     s.gifts = this.cfg.giftBoardsOn === false ? null : this.gifts.view(Number(this.cfg.giftTopN) || 5, Number(this.cfg.giftRoundN) || 5);

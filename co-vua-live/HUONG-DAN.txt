@@ -541,3 +541,5 @@ LOGO TEN KENH (MOI)
      Bong bong loi MC tu day len tren o loi. Dong chu "CO VUA LIVE" van an khi bat o loi.
    - Ban 80: O loi to hon (gan nua man hinh ngang), hien CA BAI loi, hat toi cau nao cau do sang vang + to len,
      danh sach luot len de cau dang hat luon o giua, mep tren/duoi mo dan.
+   - Ban 81: GON HON. Bo bang "ORDER NHAC" rieng o cot giua (khi dung o loi): o loi goc duoi phai hien luon dong
+     "Tiep: bai sau · nguoi order". Huong dan "go ms: ten bai + ca si" dua vao o "Can biet".
