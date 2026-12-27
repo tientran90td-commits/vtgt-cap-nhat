@@ -44,6 +44,8 @@ function cham({ song = '', title = '', lyrics = '' }) {
 // ----- THỂ LOẠI / CA SĨ KHÔNG MỞ (chủ phòng tự sửa danh sách trong bảng điều khiển) -----
 const CHAN_MAC_DINH = [
   'rap', 'trap', 'hip hop', 'hiphop', 'drill', 'diss', 'rapper', 'phonk', 'beef',
+  'trữ tình', 'nhạc trữ tình',
+  'đám cưới', 'nhạc cưới', 'nhạc đám cưới', 'lễ cưới', 'wedding',
 ].join(', ');
 
 function bo(t) {

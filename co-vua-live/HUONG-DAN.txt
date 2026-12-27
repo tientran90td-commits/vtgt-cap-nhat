@@ -608,3 +608,5 @@ LOGO TEN KENH (MOI)
    - Ban 101: KHONG NHAN 2 BAI TRUNG: cung 1 video (hoac cung ten bai) voi bai dang phat / dang cho -> khong nhan
      (qua order neu co duoc don sang bai dang cho). LOC THEM THEO THE + MO TA VIDEO: kenh ghi the "rap", "underground"...
      -> chan (vd "Tag khi"), video YouTube danh dau khong hop gia dinh / gioi han tuoi -> chan ca khi co qua.
+   - Ban 102: Khong mo nhac TRU TINH va nhac DAM CUOI: them "tru tinh, nhac tru tinh, dam cuoi, nhac cuoi, nhac dam cuoi,
+     le cuoi, wedding" vao danh sach chan mac dinh (xet ten bai, ten video, the va mo ta video).
