@@ -74,3 +74,19 @@ export function renderNhac(s) {
   list.replaceChildren(...items);
   if (n.queue.length > 5) list.append(el('li', 'nh-more', `+${n.queue.length - 5} bài nữa`));
 }
+
+// ---------- MC / giọng đọc đang nói -> báo trang phát nhạc vặn nhỏ nhạc (không tắt nhạc) ----------
+let duckOn = false;
+let duckSent = 0;
+/** Gọi mỗi khung hình từ live.js. speaking: đang có giọng nói; muted: màn LIVE này không phải màn phát tiếng. */
+export function nhacDuck(s, speaking, muted, send) {
+  const n = s && s.nhac;
+  if (muted || !n || !n.on || !n.playing) return;
+  const now = Date.now();
+  const want = !!speaking;
+  if (want !== duckOn || (want && now - duckSent > 5000)) {
+    duckOn = want;
+    duckSent = now;
+    send({ type: 'cmd', cmd: 'nhac', act: 'duck', on: want });
+  }
+}

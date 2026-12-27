@@ -201,4 +201,50 @@ async function timLoi(query, sec = 0) {
   });
 }
 
-module.exports = { timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };
+/**
+ * Phụ đề lời bài hát có sẵn trong video YouTube (nhiều MV Việt có). Ưu tiên phụ đề do kênh làm (tiếng Việt),
+ * không có mới dùng phụ đề tự động. Trả về { synced:[[ms, câu]...], plain:'', name, note } hoặc null.
+ * Lấy từ trang video của YouTube: YouTube đổi cách làm thì có thể không lấy được (khi đó coi như không có lời).
+ */
+const cachePhuDe = new Map();
+async function timPhuDe(videoId) {
+  if (!/^[\w-]{11}$/.test(String(videoId || ''))) return null;
+  if (cachePhuDe.has(videoId)) return cachePhuDe.get(videoId);
+  const r = await fetch('https://www.youtube.com/watch?v=' + videoId + '&hl=vi', { headers: { 'User-Agent': UA, 'Accept-Language': 'vi,en;q=0.8' }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error('YouTube trả lỗi ' + r.status);
+  const html = await r.text();
+  const m = /"captionTracks":(\[.*?\])\s*,\s*"audioTracks"/.exec(html) || /"captionTracks":(\[.*?\])/.exec(html);
+  if (!m) return remember(cachePhuDe, videoId, null);
+  let tracks = [];
+  try {
+    tracks = JSON.parse(m[1]);
+  } catch (e) {
+    return remember(cachePhuDe, videoId, null);
+  }
+  const manual = tracks.filter((t) => t.kind !== 'asr');
+  const pick = manual.find((t) => /^vi/.test(t.languageCode)) || manual[0] || tracks.find((t) => /^vi/.test(t.languageCode)) || null;
+  if (!pick || !pick.baseUrl) return remember(cachePhuDe, videoId, null);
+  const url = String(pick.baseUrl).replace(/\\u0026/g, '&') + '&fmt=json3';
+  const r2 = await fetch(url.startsWith('http') ? url : 'https://www.youtube.com' + url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(9000) });
+  if (!r2.ok) throw new Error('Phụ đề trả lỗi ' + r2.status);
+  const txt = await r2.text();
+  if (!txt.trim()) return remember(cachePhuDe, videoId, null);
+  let data;
+  try {
+    data = JSON.parse(txt);
+  } catch (e) {
+    return remember(cachePhuDe, videoId, null);
+  }
+  const synced = [];
+  for (const ev of data.events || []) {
+    if (!ev.segs) continue;
+    const line = cleanLine(ev.segs.map((x) => x.utf8 || '').join('').replace(/\n/g, ' ').replace(/[♪♫]/g, ' '));
+    if (!line) continue;
+    if (synced.length && synced[synced.length - 1][1] === line) continue;
+    synced.push([Math.round(Number(ev.tStartMs) || 0), line]);
+  }
+  if (synced.length < 4) return remember(cachePhuDe, videoId, null);
+  return remember(cachePhuDe, videoId, { synced, plain: '', name: 'Phụ đề YouTube', note: pick.kind === 'asr' ? 'Phụ đề tự động của YouTube (có thể sai chữ)' : '' });
+}
+
+module.exports = { timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };

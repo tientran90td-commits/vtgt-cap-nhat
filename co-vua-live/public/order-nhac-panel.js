@@ -24,8 +24,8 @@ function render(s) {
   const n = s && s.nhac;
   if (!n) return;
   cur = n;
-  for (const [id, k] of [['nhAutoVideo', 'autoVideo'], ['nhAutoLyric', 'autoLyric'], ['nhAutoLen', 'autoLen'], ['nhLyricOn', 'lyricOn'], ['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
-  for (const [id, k] of [['nhLyricDelay', 'lyricDelay'], ['nhLyricSec', 'lyricSec'], ['nhPer', 'perUser'], ['nhMax', 'max'], ['nhAutoNext', 'autoNext']]) if (idle($(id))) $(id).value = n[k];
+  for (const [id, k] of [['nhLoc', 'locOn'], ['nhAutoVideo', 'autoVideo'], ['nhAutoLyric', 'autoLyric'], ['nhAutoLen', 'autoLen'], ['nhLyricOn', 'lyricOn'], ['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
+  for (const [id, k] of [['nhDuckVol', 'duckVol'], ['nhLyricDelay', 'lyricDelay'], ['nhLyricSec', 'lyricSec'], ['nhPer', 'perUser'], ['nhMax', 'max'], ['nhAutoNext', 'autoNext']]) if (idle($(id))) $(id).value = n[k];
   if (idle($('nhUrl'))) $('nhUrl').value = n.urlTpl || '';
   if (idle($('nhAppName')) && !$('nhAppName').value) $('nhAppName').value = n.appName || 'tbrowser';
   $('nhAppNow').innerHTML = n.appPath ? 'Đang dùng: <b></b>' : 'Đang dùng: <b>trình duyệt mặc định</b> (chưa chọn app)';
@@ -51,6 +51,8 @@ function render(s) {
   $('nhLyric').placeholder = n.playing ? 'Dán lời bài "' + n.playing.song + '" vào đây...' : 'Chưa có bài đang phát';
   if (idle($('nhPlayerMode'))) $('nhPlayerMode').value = n.playerMode || 'trang';
   $('nhPlayerSt').textContent = n.playerMode === 'app' ? 'Đang mở từng video trong app' : n.playerOn ? '🟢 Trang phát nhạc đang mở' : '⚪ Trang phát nhạc chưa mở (có bài là game tự mở)';
+  const rj = n.rejected || [];
+  $('nhRejected').textContent = rj.length ? '🚫 Bài bị lọc gần đây: ' + rj.map((r) => `${r.song} (${r.name}: ${r.why})`).join(' · ') : '';
   // quà order nhạc
   if (idle($('nhGiftMode'))) $('nhGiftMode').value = n.giftMode || 'uu-tien';
   if (idle($('nhGiftName'))) $('nhGiftName').value = n.giftName || '';
@@ -130,6 +132,8 @@ $('nhStop').onclick = () => cmd('stop');
 $('nhClear').onclick = () => {
   if (cur && cur.queue.length && confirm('Xóa hết ' + cur.queue.length + ' bài đang chờ?')) cmd('clear');
 };
+$('nhLoc').onchange = (e) => set({ locOn: e.target.checked });
+$('nhDuckVol').onchange = (e) => set({ duckVol: e.target.value });
 $('nhPlayerMode').onchange = (e) => set({ playerMode: e.target.value });
 $('nhPlayerOpen').onclick = async () => {
   const r = await post('/order-nhac/trang');

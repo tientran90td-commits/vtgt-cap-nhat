@@ -573,3 +573,10 @@ LOGO TEN KENH (MOI)
    - Ban 89: O loi bai hat cao het khung ben phai (tu tren xuong duoi). Trong luc phat bai order, hinh nhan vat MC tam an
      (loi MC van hien bong bong). Khung "Nhac nhe: chia se / follow" doi sang ben trai, khong che o loi nua.
    - Ban 91: Sua loi o loi hien "ma karaoke" ({agent:v1}, <Con:53.410:53.873|...>): bo het ma, chi giu chu de hat.
+   - Ban 92:
+     + LOC BAI 18+ (src/order-nhac/loc-noi-dung.js): cham theo ten bai, ten video, loi bai.
+       Nang (nhieu tu tho tuc / tinh duc, video ghi 18+) -> khong mo, MC nhac "chon bai khac" (ai da tang qua order
+       thi qua duoc giu lai 10 phut cho bai khac). Hoi hoi -> chi nhan khi nguoi order co tang qua order nhac.
+       Tat/bat: Order nhac -> Cai dat -> "Loc bai 18+". Bai bi loc hien ly do trong bang dieu khien.
+     + MC / GIONG DOC NOI THI NHAC NHO LAI (mac dinh con 25%), noi xong to lai tu tu. Chinh % trong Cai dat.
+     + LOI TU PHU DE YOUTUBE: kho loi khong co bai (hay gap voi bai Viet) -> lay phu de loi co san trong video (khop giay).

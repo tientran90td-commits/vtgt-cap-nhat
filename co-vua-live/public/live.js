@@ -21,7 +21,7 @@ import { Fx } from './fx.js';
 import { Celebrate } from './celebrate.js';
 import { setFrame, renderRankBoard } from './rank.js';
 import { renderGameClock } from './dong-ho-van.js'; // đồng hồ tổng của ván (giữa 2 thẻ người chơi)
-import { renderNhac, nhacPlaying } from './order-nhac.js'; // bảng order nhạc (cột phải)
+import { renderNhac, nhacPlaying, nhacDuck } from './order-nhac.js'; // bảng order nhạc (cột phải)
 import { renderLyrics } from './loi-bai-hat.js'; // ô lời bài hát trên cùng (thay chữ CỜ VUA LIVE)
 import { renderGiftBoards } from './gift-boards.js'; // bảng top tặng quà + quà ván này
 import { setCardRecord, setCardFair, setCardElo, capturedLine } from './records.js'; // chuỗi thắng + Elo, dòng 🛡 chống gian lận
@@ -699,6 +699,7 @@ function frame(t) {
     processVoice();
     music.duck(!!voice.current || celebrate.active() || mcAo.speaking());
     music.hush(nhacPlaying(state)); // đang phát bài người xem order: tắt nhạc nền game
+    nhacDuck(state, !!voice.current || mcAo.speaking(), voice.forceMute, (m) => net.send(m)); // MC nói: nhạc order nhỏ lại
     celebrate.tick();
     rankup.tick(eff === 'finished' && director.resultReady, celebrate.active());
     if (celebrate.active() && eff !== 'finished') celebrate.stop(); // sang bước khác (ván mới...) thì dừng ăn mừng

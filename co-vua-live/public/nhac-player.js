@@ -83,8 +83,18 @@ function tryNext() {
   if (curId != null) net.command('nhac', { act: 'ended', id: curId });
 }
 
+// âm lượng: MC / giọng đọc đang nói thì nhỏ lại (vặn từ từ cho êm), nói xong to lại
+let vol = 100;
+let volTarget = 100;
+setInterval(() => {
+  if (!ytReady || !yt.setVolume || Math.abs(vol - volTarget) < 1) return;
+  vol += Math.sign(volTarget - vol) * Math.min(Math.abs(volTarget - vol), volTarget < vol ? 12 : 5); // nhỏ xuống nhanh, to lên chậm
+  yt.setVolume(Math.round(vol));
+}, 60);
+
 function apply(s) {
   const n = s.nhac;
+  if (n) volTarget = n.duck ? Number(n.duckVol ?? 25) : 100;
   const p = n && n.on ? n.playing : null;
   const q = (n && n.queue) || [];
   $('next').textContent = q.length ? `⏭ Tiếp: ${q[0].song} · ${q[0].name}${q.length > 1 ? `  (+${q.length - 1} bài)` : ''}` : 'Hàng chờ trống';
