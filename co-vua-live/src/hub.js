@@ -57,6 +57,7 @@ class Hub {
     this.reminder = new Reminder(cfg);
     this.promo = null; // khung nhắc follow/chia sẻ đang hiện trên màn hình live
     this.giftCues = new Map();
+    this.musicGiftKeys = new Set(); // quà order nhạc: không cộng điểm lên sàn
     this.demo = null; // bộ điều khiển chế độ thử (demo.js)
   }
 
@@ -149,7 +150,18 @@ class Hub {
     }
     // giftPoints = false: quà chỉ để cảm ơn, KHÔNG cộng điểm chọn người chơi (an toàn nhất với quy định quà tặng của TikTok)
     const banking = this.interaction.frozen; // đang trong ván: điểm quà được giữ lại, hết ván mới cộng
-    const pts = this.cfg.giftPoints !== false ? this.interaction.addGift(user, Number(gift.diamonds) || 0, Number(gift.count) || 1) : 0;
+    // quà dùng để order nhạc (Ý muốn của người xem) KHÔNG cộng điểm lên sàn
+    let forMusic = false;
+    try {
+      forMusic = this.nhac.s.on && this.nhac.s.giftMode !== 'tat' && this.nhac.isOrderGift(gift);
+    } catch (e) {
+      /* bỏ qua */
+    }
+    if (forMusic && gift.key) {
+      if (this.musicGiftKeys.size > 200) this.musicGiftKeys.clear();
+      this.musicGiftKeys.add(gift.key); // combo của quà này cũng không cộng điểm
+    }
+    const pts = this.cfg.giftPoints !== false && !forMusic ? this.interaction.addGift(user, Number(gift.diamonds) || 0, Number(gift.count) || 1) : 0;
     this.gifts.add(this.interaction.users.get(user.id) || user, (Number(gift.diamonds) || 0) * (Number(gift.count) || 1));
     // khán giả (không phải người chơi) tặng quà -> màn hình live zoom vào nhân vật đứng ngoài của họ
     const gu = this.interaction.users.get(user.id);
@@ -171,7 +183,7 @@ class Hub {
 
   /** Quà liên tiếp (combo): chỉ cộng thêm điểm, không đăng thêm dòng thông báo. */
   onGiftPoints(user, unitDiamonds, delta, key, totalCount) {
-    if (this.cfg.giftPoints !== false) this.interaction.addGift(user, unitDiamonds, delta);
+    if (this.cfg.giftPoints !== false && !this.musicGiftKeys.has(key)) this.interaction.addGift(user, unitDiamonds, delta);
     this.gifts.add(this.interaction.users.get(user.id) || user, (Number(unitDiamonds) || 0) * (Number(delta) || 0));
     if (key && this.giftCues.has(key)) this.commentator.updateGiftThanks(this.giftCues.get(key), totalCount);
   }

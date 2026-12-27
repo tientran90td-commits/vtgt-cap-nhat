@@ -555,3 +555,5 @@ LOGO TEN KENH (MOI)
      video bi chan phat thi tu thu video khac, va bao giay dang phat ve game -> loi bai hat khop dung tieng hat.
      Lan dau mo trang: bam "Bam vao day 1 lan de bat nhac". De trang do mo suot buoi LIVE.
      Muon quay lai kieu cu: Order nhac -> Cai dat -> "Cach phat" -> "Mo tung video trong app".
+   - Ban 84: Qua order nhac (vd "Nhac tu do") KHONG cong diem len san (ca qua lien tiep/combo). Qua khac van tinh nhu cu.
+     Bo che do "Khong dung qua" trong muc Qua order nhac thi qua do lai tinh diem binh thuong.
