@@ -36,6 +36,9 @@ const DEFAULTS = {
   commentOn: true, // bình luận ván cờ (nước hay / nước hớ / lật thế)
   greetOn: true, // chào người xem quen quay lại
   frame: 'nguc', // nguc | nua | toan
+  size: 100, // cỡ nhân vật trên màn LIVE (%): 50..200
+  dx: 0, // dịch ngang (% bề ngang màn): -40..40, âm = sang trái
+  dy: 0, // dịch dọc (% chiều cao màn): -40..40, âm = lên trên
   model: 'Hiyori',
   credits: {}, // ghi công từng nhân vật (vd "Noya - @IamKyoki")
   hideParts: {}, // ẩn chi tiết có sẵn của nhân vật (vd mặt nạ của Noya): { mãNhânVật: true/false }, mặc định ẩn
@@ -198,6 +201,10 @@ class McAo {
     for (const [k, [lo, hi]] of Object.entries(NUM_KEYS))
       if (p[k] !== undefined && Number.isFinite(Number(p[k]))) this.s[k] = Math.min(hi, Math.max(lo, Number(p[k])));
     if (['nguc', 'nua', 'toan'].includes(p.frame)) this.s.frame = p.frame;
+    // cỡ + vị trí nhân vật (bảng điều khiển: thanh kéo) -> dùng được cả khi phát bằng nguồn Link
+    if (Number.isFinite(+p.size) && p.size !== '' && p.size !== null) this.s.size = Math.max(50, Math.min(200, Math.round(+p.size)));
+    if (Number.isFinite(+p.dx) && p.dx !== '' && p.dx !== null) this.s.dx = Math.max(-40, Math.min(40, Math.round(+p.dx)));
+    if (Number.isFinite(+p.dy) && p.dy !== '' && p.dy !== null) this.s.dy = Math.max(-40, Math.min(40, Math.round(+p.dy)));
     if (['tu-dong', 'nu', 'tat'].includes(p.laughDefault)) this.s.laughDefault = p.laughDefault;
     if (typeof p.model === 'string' && p.model.length < 80) {
       if (p.model !== this.s.model) {
@@ -652,6 +659,9 @@ class McAo {
       commentOn: this.s.commentOn,
       greetOn: this.s.greetOn,
       frame: this.s.frame,
+      size: this.s.size || 100,
+      dx: this.s.dx || 0,
+      dy: this.s.dy || 0,
       volume: this.s.volume,
       voiceMc: this.s.voiceMc,
       voiceRef: this.s.voiceRef,

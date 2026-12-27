@@ -55,6 +55,11 @@ function render(s) {
   $('mcHideLabel').textContent = preset || '';
   if (preset && idle($('mcHide'))) $('mcHide').checked = !!v.model.hideOn;
   fillSelect($('mcFrame'), [['nguc', 'Từ ngực trở lên'], ['nua', 'Nửa người'], ['toan', 'Cả người']], v.frame);
+  for (const [id, key, unit, def] of [['mcSize', 'size', '%', 100], ['mcDx', 'dx', '', 0], ['mcDy', 'dy', '', 0]]) {
+    const val = v[key] == null ? def : v[key];
+    if (idle($(id))) $(id).value = val;
+    $(id + 'V').textContent = $(id).value + unit;
+  }
   fillVoices(v);
   renderLaughs(v);
   renderHoc(v);
@@ -99,6 +104,14 @@ $('mcKeyDel').addEventListener('click', () => {
 });
 $('mcModel').addEventListener('change', (e) => set({ model: e.target.value }));
 $('mcFrame').addEventListener('change', (e) => set({ frame: e.target.value }));
+// cỡ + vị trí nhân vật: kéo tới đâu màn LIVE đổi tới đó
+for (const [id, key, unit] of [['mcSize', 'size', '%'], ['mcDx', 'dx', ''], ['mcDy', 'dy', '']]) {
+  $(id).addEventListener('input', (e) => {
+    $(id + 'V').textContent = e.target.value + unit;
+    set({ [key]: +e.target.value });
+  });
+}
+$('mcPosReset').addEventListener('click', () => set({ size: 100, dx: 0, dy: 0 }));
 $('mcCredit').addEventListener('change', (e) => cur && cur.model && set({ credit: { model: cur.model.id, text: e.target.value } }));
 $('mcHide').addEventListener('change', (e) => cur && cur.model && set({ hideParts: { model: cur.model.id, on: e.target.checked } }));
 $('mcFolder').addEventListener('click', () => net.command('mcAo', { act: 'openFolder' }));

@@ -163,6 +163,16 @@ export function setupMcAo({ sceneWrap, voice }) {
       laughs = v.laughs || [];
       voiceMc = v.voiceMc || '';
       m.setFrame(v.frame || 'nguc');
+      // cỡ + vị trí nhân vật chỉnh từ bảng điều khiển (không cần bấm/kéo trên màn LIVE)
+      const box = document.getElementById('mcAo');
+      if (box) {
+        const sc = (v.size || 100) / 100;
+        box.style.transformOrigin = '100% 100%';
+        const st = (box.parentElement || document.body).getBoundingClientRect();
+        const tx = ((v.dx || 0) * st.width) / 100;
+        const ty = ((v.dy || 0) * st.height) / 100;
+        box.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${sc})`;
+      }
       m.setVolume(v.volume == null ? 1 : v.volume);
       if (v.model && v.model.url) m.setModel(v.model.url, v.model.credit || '').catch((e) => console.warn('MC ảo: không tải được nhân vật', e));
       m.setHidden((v.model && v.model.hide) || []);

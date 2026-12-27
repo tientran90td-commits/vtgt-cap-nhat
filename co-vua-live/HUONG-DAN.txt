@@ -522,3 +522,5 @@ LOGO TEN KENH (MOI)
      (kinh mo, vien mau phe, nhip sang khi toi luot), DONG HO RIENG cua tung nguoi nam duoi avatar trong the,
      DONG HO TONG cua van o giua (cho chu VS): van da danh bao lau, het van dung lai va doi mau vang (dong-ho-van.js).
      Cac bang phia duoi (Canh gioi, Cam on) lam lai cung kieu. Muon ve giao dien cu: xoa dong giao-dien-moi.css trong live.html.
+   - Ban 75: CHINH CO + VI TRI NHAN VAT MC (Noya...) ngay trong bang dieu khien (muc MC ao): thanh "Co nhan vat",
+     "Ngang", "Doc", nut "Ve mac dinh". Dung duoc ca khi phat bang nguon Link trong TikTok LIVE Studio.
