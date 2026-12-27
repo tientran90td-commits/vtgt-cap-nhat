@@ -570,3 +570,5 @@ LOGO TEN KENH (MOI)
    - Ban 88: Chon BAN GOC: tranh video live / concert / show / cover / remix / karaoke... (tru khi nguoi xem tu go chu do,
      vd "ms: tim em live"), uu tien Official / MV / Audio / Lyrics, va uu tien video dai dung bang ban loi trong kho loi
      (ban goc) -> loi chay khop tieng hat.
+   - Ban 89: O loi bai hat cao het khung ben phai (tu tren xuong duoi). Trong luc phat bai order, hinh nhan vat MC tam an
+     (loi MC van hien bong bong). Khung "Nhac nhe: chia se / follow" doi sang ben trai, khong che o loi nua.

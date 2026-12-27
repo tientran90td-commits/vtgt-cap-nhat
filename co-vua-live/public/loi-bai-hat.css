@@ -2,17 +2,19 @@
 #top.lyricMode #title { display: none; } /* bật ô lời thì ẩn dòng chữ "CỜ VUA LIVE" */
 #lyricBox { display: none; }
 #lyricBox.show {
-  display: block;
+  display: flex;
   position: absolute;
   right: 0.3rem;
+  top: 0.35rem; /* cao hết khung cảnh bên phải (chỗ nhân vật MC) */
   bottom: 0.35rem;
   width: calc(40% - 0.6rem);
+  flex-direction: column;
   z-index: 7;
   overflow: hidden;
   padding: 0.35rem 0.5rem 0.35rem;
   border-radius: 0.85rem;
   border: 0.06rem solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, rgba(30, 38, 78, 0.86), rgba(10, 14, 32, 0.9));
+  background: linear-gradient(180deg, rgba(26, 33, 70, 0.95), rgba(9, 12, 28, 0.96));
   box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.5), inset 0 0.06rem 0 rgba(255, 255, 255, 0.14);
   text-align: center;
   pointer-events: none;
@@ -32,7 +34,8 @@
 /* khung lời: cả bài là 1 danh sách, lướt lên mượt, mờ dần ở mép trên/dưới */
 #lyricBox .ly-view {
   position: relative;
-  height: 10rem;
+  flex: 1;
+  min-height: 6rem;
   margin-top: 0.2rem;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%);
@@ -59,8 +62,12 @@
 }
 #lyricBox.nolyric .ly-line { color: #cdd8f5; transform: none; }
 
-/* đang có ô lời: bong bóng lời MC đẩy lên trên ô */
-body.lyric-on #stage .mcao-bubble { bottom: calc(5% + 13.4rem) !important; }
+/* đang có ô lời (cao hết khung bên phải): tạm ẩn hình nhân vật MC, bong bóng lời MC vẫn hiện đè lên ô, ngay dưới tên bài */
+body.lyric-on #mcAo { z-index: 8; }
+body.lyric-on #mcAo .mcao-stage { visibility: hidden; }
+body.lyric-on #stage .mcao-bubble { bottom: auto !important; top: 2.4rem; }
+/* khung nhắc follow / chia sẻ: dời sang phần bên trái, không che ô lời */
+body.lyric-on #promo { left: 30%; width: 57%; max-width: 57%; }
 
 /* dòng bài tiếp theo dưới đáy ô lời */
 #lyricBox .ly-next { margin-top: 0.15rem; padding-top: 0.15rem; border-top: 0.05rem solid rgba(255, 255, 255, 0.1); font-size: 0.62rem; font-weight: 700; color: #9fe9ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
