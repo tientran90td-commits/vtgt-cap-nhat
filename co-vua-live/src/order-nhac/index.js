@@ -192,9 +192,10 @@ class OrderNhac {
   /** Tìm trước video + lời cho 1 bài (chạy nền, lỗi thì thôi). */
   prepare(item) {
     if (item.prep) return item.prep;
-    // tìm video trước, rồi mới tìm lời (cần độ dài video để chọn đúng bản lời chạy theo giây)
+    // 1) độ dài bản gốc từ kho lời -> 2) chọn video bản gốc (đúng độ dài) -> 3) lời khớp video đó
+    const durs = tim.loiDurations(item.song).catch(() => []);
     const video = this.s.autoVideo && item.video === undefined
-      ? tim.timVideo(item.song).then((v) => (item.video = v || null)).catch((e) => {
+      ? durs.then((d) => tim.timVideo(item.song, d)).then((v) => (item.video = v || null)).catch((e) => {
           item.video = null;
           this.log('Order nhạc: không tìm được video: ' + e.message);
         })

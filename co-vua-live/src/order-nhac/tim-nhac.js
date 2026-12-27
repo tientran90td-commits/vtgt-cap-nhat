@@ -22,8 +22,8 @@ function secs(t) {
   return p.reduce((a, x) => a * 60 + x, 0);
 }
 
-/** Video đầu tiên { id, title, sec, alts:[{id,title,sec}...] } hoặc null. alts = các video dự phòng (video bị chặn nhúng thì phát cái sau). */
-async function timVideo(query) {
+/** Danh sách video tìm được trên YouTube [{id,title,sec}] (nhớ tạm theo câu tìm). */
+async function videoList(query) {
   const k = String(query).toLowerCase();
   if (cacheVideo.has(k)) return cacheVideo.get(k);
   const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query) + '&sp=EgIQAQ%253D%253D';
@@ -32,7 +32,7 @@ async function timVideo(query) {
   const html = await r.text();
   const list = [];
   let from = 0;
-  while (list.length < 6) {
+  while (list.length < 12) {
     const i = html.indexOf('"videoRenderer":{"videoId":"', from);
     if (i < 0) break;
     from = i + 30;
@@ -50,8 +50,48 @@ async function timVideo(query) {
     if (sec && sec > 15 * 60) continue; // bỏ video quá dài (tổng hợp nhiều bài)
     list.push({ id, title: title.slice(0, 120), sec });
   }
+  return remember(cacheVideo, k, list);
+}
+
+// chữ trong tên video cho thấy KHÔNG phải bản gốc (trừ khi người xem tự gõ chữ đó)
+const NOT_ORIGINAL = ['live', 'concert', 'show', 'liveshow', 'fancam', 'cover', 'karaoke', 'beat', 'instrumental', 'remix', 'lofi', 'speed', 'sped', 'slowed', 'reverb', 'reaction', 'mashup', 'lien khuc', 'tong hop', 'playlist', 'acoustic', 'piano', 'guitar', 'ver', 'version', 'tiktok', '1 hour', '1 gio', 'nightcore', 'remake', 'parody', 'tap', 'hat lai', 'the voice', 'idol', 'got talent', 'sing my song', 'rap viet', 'stage', 'performance', 'tour'];
+const ORIGINAL = ['official', 'mv', 'm v', 'audio', 'lyric', 'lyrics', 'video lyrics', 'official music video'];
+
+function hasPhrase(wordsArr, phrase) {
+  const p = phrase.split(' ');
+  for (let i = 0; i + p.length <= wordsArr.length; i++) if (p.every((w, j) => wordsArr[i + j] === w)) return true;
+  return false;
+}
+
+/**
+ * Chọn video BẢN GỐC: tránh bản live / concert / cover / remix... (trừ khi người xem gõ chữ đó),
+ * ưu tiên "Official / MV / Audio / Lyrics", và nếu biết độ dài bản lời trong kho lời thì ưu tiên video dài đúng bằng đó
+ * (bản gốc dài đúng như bản lời -> lời chạy khớp tiếng hát).
+ * Trả về { id, title, sec, alts:[...] } hoặc null.
+ */
+async function timVideo(query, lyricDurs = []) {
+  const list = await videoList(query);
   if (!list.length) return null;
-  return remember(cacheVideo, k, { ...list[0], alts: list.slice(1) });
+  const qw = words(query);
+  const scored = list.map((v, rank) => {
+    const tw = words(v.title);
+    let score = -rank * 2; // YouTube xếp trên thì nhỉnh hơn chút
+    let bad = false;
+    for (const ph of NOT_ORIGINAL) if (hasPhrase(tw, ph) && !hasPhrase(qw, ph)) {
+      score -= 40;
+      bad = true;
+    }
+    for (const ph of ORIGINAL) if (hasPhrase(tw, ph)) score += 8;
+    if (!bad && lyricDurs.length && v.sec) {
+      const d = Math.min(...lyricDurs.map((x) => Math.abs(x - v.sec)));
+      if (d <= 3) score += 60;
+      else if (d <= 8) score += 25;
+    }
+    return { v, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const best = scored.map((x) => x.v);
+  return { ...best[0], alts: best.slice(1, 6) };
 }
 
 /** Bỏ chữ remix / lofi / cover... để tìm đúng lời bài gốc. */
@@ -93,9 +133,10 @@ function parseLrc(text) {
  *    dài ngắn khác bản gốc -> không chạy theo giây (vì sẽ lệch tiếng hát), chỉ hiện lời thường.
  * sec = độ dài video đang phát (0 nếu chưa biết).
  */
-async function timLoi(query, sec = 0) {
+/** Các bản lời ĐÚNG tên bài trong kho lời (để biết độ dài bản gốc + chọn lời). */
+async function loiList(query) {
   const q = cleanForLyric(query);
-  const k = q.toLowerCase() + '|' + Math.round(sec || 0);
+  const k = 'raw|' + q.toLowerCase();
   if (cacheLoi.has(k)) return cacheLoi.get(k);
   const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q), {
     headers: { 'User-Agent': 'CoVuaLIVE/1.0 (order nhac)' },
@@ -103,7 +144,20 @@ async function timLoi(query, sec = 0) {
   });
   if (!r.ok) throw new Error('Kho lời trả lỗi ' + r.status);
   const list = await r.json();
-  const ok = (Array.isArray(list) ? list : []).filter((x) => !x.instrumental && (x.syncedLyrics || x.plainLyrics) && sameSong(q, x.trackName));
+  return remember(cacheLoi, k, (Array.isArray(list) ? list : []).filter((x) => !x.instrumental && (x.syncedLyrics || x.plainLyrics) && sameSong(q, x.trackName)));
+}
+
+/** Độ dài (giây) các bản lời đúng bài - để chọn video bản gốc. */
+async function loiDurations(query) {
+  const ok = await loiList(query);
+  return [...new Set(ok.filter((x) => x.syncedLyrics && x.duration).map((x) => Math.round(Number(x.duration))))];
+}
+
+async function timLoi(query, sec = 0) {
+  const q = cleanForLyric(query);
+  const k = q.toLowerCase() + '|' + Math.round(sec || 0);
+  if (cacheLoi.has(k)) return cacheLoi.get(k);
+  const ok = await loiList(query);
   if (!ok.length) return remember(cacheLoi, k, null);
   const diff = (x) => (sec && x.duration ? Math.abs(Number(x.duration) - sec) : 999);
   let pick = null;
@@ -126,4 +180,4 @@ async function timLoi(query, sec = 0) {
   });
 }
 
-module.exports = { timVideo, timLoi, cleanForLyric, sameSong };
+module.exports = { timVideo, timLoi, loiDurations, cleanForLyric, sameSong };

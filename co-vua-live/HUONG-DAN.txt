@@ -567,3 +567,6 @@ LOGO TEN KENH (MOI)
        gi ve qua, chi bang dieu khien hien sao + so qua (vd "⭐3") de ban biet.
    - Ban 87: Sua loi trang phat nhac khong mo bai khi bai toi truoc luc trinh phat YouTube tai xong.
      Neu trinh phat YouTube khong tai duoc (trinh duyet chan quang cao) trang se bao de tat chan cho localhost.
+   - Ban 88: Chon BAN GOC: tranh video live / concert / show / cover / remix / karaoke... (tru khi nguoi xem tu go chu do,
+     vd "ms: tim em live"), uu tien Official / MV / Audio / Lyrics, va uu tien video dai dung bang ban loi trong kho loi
+     (ban goc) -> loi chay khop tieng hat.
