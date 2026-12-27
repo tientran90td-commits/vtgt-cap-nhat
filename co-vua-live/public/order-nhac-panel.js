@@ -8,6 +8,7 @@ const idle = (el) => document.activeElement !== el;
 const cmd = (act, extra = {}) => net.command('nhac', { act, ...extra });
 const set = (patch) => cmd('set', { patch });
 let cur = null;
+let lyricFor = null;
 
 function msg(t, bad) {
   $('nhMsg').textContent = t || '';
@@ -23,8 +24,8 @@ function render(s) {
   const n = s && s.nhac;
   if (!n) return;
   cur = n;
-  for (const [id, k] of [['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
-  for (const [id, k] of [['nhPer', 'perUser'], ['nhMax', 'max'], ['nhAutoNext', 'autoNext']]) if (idle($(id))) $(id).value = n[k];
+  for (const [id, k] of [['nhLyricOn', 'lyricOn'], ['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
+  for (const [id, k] of [['nhLyricSec', 'lyricSec'], ['nhPer', 'perUser'], ['nhMax', 'max'], ['nhAutoNext', 'autoNext']]) if (idle($(id))) $(id).value = n[k];
   if (idle($('nhUrl'))) $('nhUrl').value = n.urlTpl || '';
   if (idle($('nhAppName')) && !$('nhAppName').value) $('nhAppName').value = n.appName || 'tbrowser';
   $('nhAppNow').innerHTML = n.appPath ? 'Đang dùng: <b></b>' : 'Đang dùng: <b>trình duyệt mặc định</b> (chưa chọn app)';
@@ -35,6 +36,14 @@ function render(s) {
     : n.on
       ? 'Chưa phát bài nào.'
       : 'Đang TẮT nhận order.';
+  // ô lời: đổi bài thì nạp lời đã lưu của bài đó
+  const lk = n.playing ? n.playing.id + '|' + n.playing.lyricAt : '';
+  if (lk !== lyricFor && idle($('nhLyric'))) {
+    lyricFor = lk;
+    $('nhLyric').value = n.playing ? n.playing.lyrics || '' : '';
+  }
+  $('nhLyric').disabled = !n.playing;
+  $('nhLyric').placeholder = n.playing ? 'Dán lời bài "' + n.playing.song + '" vào đây...' : 'Chưa có bài đang phát';
   const key = JSON.stringify(n.queue.map((q) => q.id));
   const ol = $('nhQueue');
   if (ol.dataset.k === key) return;
@@ -83,6 +92,13 @@ $('nhOpen').onclick = () => cmd('open');
 $('nhStop').onclick = () => cmd('stop');
 $('nhClear').onclick = () => {
   if (cur && cur.queue.length && confirm('Xóa hết ' + cur.queue.length + ' bài đang chờ?')) cmd('clear');
+};
+$('nhLyricOn').onchange = (e) => set({ lyricOn: e.target.checked });
+$('nhLyricSec').onchange = (e) => set({ lyricSec: e.target.value });
+$('nhLyricSave').onclick = () => cmd('lyrics', { text: $('nhLyric').value });
+$('nhLyricClear').onclick = () => {
+  $('nhLyric').value = '';
+  cmd('lyrics', { text: '' });
 };
 $('nhUrlSave').onclick = () => set({ urlTpl: $('nhUrl').value });
 $('nhUrlYt').onclick = () => set({ urlTpl: 'https://www.youtube.com/results?search_query={q}' });

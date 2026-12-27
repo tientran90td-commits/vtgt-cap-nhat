@@ -25,6 +25,8 @@ const MAC_DINH = {
   readOut: true, // MC đọc "bài tiếp theo... theo yêu cầu của..."
   hushBgm: true, // tắt nhạc nền game khi đang phát bài order
   showLive: true, // hiện bảng order trên màn hình LIVE
+  lyricOn: true, // ô lời bài hát trên cùng màn hình LIVE (thay chữ "CỜ VUA LIVE")
+  lyricSec: 4, // mấy giây đổi dòng lời
   appName: 'tbrowser', // tên app để tự tìm
   appPath: '', // đường dẫn app mở nhạc (trống = trình duyệt mặc định)
   urlTpl: 'https://www.youtube.com/results?search_query={q}', // trang tìm bài ({q} = tên bài)
@@ -54,6 +56,22 @@ class OrderNhac {
     this.playing = null;
     this.seq = 0;
     this.last = null; // lần mở app gần nhất { ok, msg, at }
+    // lời bài hát chủ phòng tự dán vào (nhớ theo tên bài, lần sau có người order lại bài đó thì tự hiện)
+    this.lyricFile = path.join(dataDir, 'loi-bai-hat.json');
+    this.lyrics = {};
+    try {
+      this.lyrics = JSON.parse(fs.readFileSync(this.lyricFile, 'utf8')) || {};
+    } catch (e) {
+      /* chưa có */
+    }
+  }
+
+  saveLyrics() {
+    try {
+      fs.writeFileSync(this.lyricFile, JSON.stringify(this.lyrics, null, 1));
+    } catch (e) {
+      this.log('Order nhạc: không lưu được lời bài hát: ' + e.message);
+    }
   }
 
   save() {
@@ -149,10 +167,21 @@ class OrderNhac {
       case 'clear':
         this.queue = [];
         return { ok: true };
+      case 'lyrics': {
+        if (!this.playing) return { ok: false, error: 'Chưa có bài nào đang phát để gắn lời.' };
+        const t = String((msg && msg.text) || '').replace(/\r/g, '').split('\n').map((l) => norm(l)).filter(Boolean).join('\n').slice(0, 5000);
+        if (LINK.test(t) || PHONE.test(t.replace(/[\s.\-]/g, ''))) return { ok: false, error: 'Lời bài hát không được có link / số điện thoại.' };
+        if (t) this.lyrics[this.playing.k] = t;
+        else delete this.lyrics[this.playing.k];
+        this.playing.lyricAt = now;
+        this.saveLyrics();
+        return { ok: true };
+      }
       case 'set': {
         const p = (msg && msg.patch) || {};
         const s = this.s;
-        for (const k of ['on', 'auto', 'readOut', 'hushBgm', 'showLive']) if (p[k] !== undefined) s[k] = !!p[k];
+        for (const k of ['on', 'auto', 'readOut', 'hushBgm', 'showLive', 'lyricOn']) if (p[k] !== undefined) s[k] = !!p[k];
+        if (p.lyricSec !== undefined) s.lyricSec = clampInt(p.lyricSec, 2, 15, 4);
         if (p.perUser !== undefined) s.perUser = clampInt(p.perUser, 1, 5, 1);
         if (p.max !== undefined) s.max = clampInt(p.max, 1, 50, 15);
         if (p.autoNext !== undefined) s.autoNext = clampInt(p.autoNext, 0, 15, 0);
@@ -184,8 +213,9 @@ class OrderNhac {
     const it = (q) => ({ id: q.id, name: q.name, avatar: q.avatar, song: q.song });
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
+      lyricOn: s.lyricOn !== false, lyricSec: s.lyricSec || 4,
       appName: s.appName, appPath: s.appPath, urlTpl: s.urlTpl,
-      playing: this.playing ? { ...it(this.playing), startedAt: this.playing.startedAt } : null,
+      playing: this.playing ? { ...it(this.playing), startedAt: this.playing.startedAt, lyricAt: this.playing.lyricAt || this.playing.startedAt, lyrics: this.lyrics[this.playing.k] || '' } : null,
       queue: this.queue.map(it),
       last: this.last,
     };

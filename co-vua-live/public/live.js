@@ -22,6 +22,7 @@ import { Celebrate } from './celebrate.js';
 import { setFrame, renderRankBoard } from './rank.js';
 import { renderGameClock } from './dong-ho-van.js'; // đồng hồ tổng của ván (giữa 2 thẻ người chơi)
 import { renderNhac, nhacPlaying } from './order-nhac.js'; // bảng order nhạc (cột phải)
+import { renderLyrics } from './loi-bai-hat.js'; // ô lời bài hát trên cùng (thay chữ CỜ VUA LIVE)
 import { renderGiftBoards } from './gift-boards.js'; // bảng top tặng quà + quà ván này
 import { setCardRecord, setCardFair, setCardElo, capturedLine } from './records.js'; // chuỗi thắng + Elo, dòng 🛡 chống gian lận
 import { Announcer } from './announce.js';
@@ -685,6 +686,7 @@ function frame(t) {
     renderRankBoard(state, avatarSrc);
     renderGiftBoards(state, avatarSrc);
     renderNhac(state);
+    renderLyrics(state);
     reloadCheck(state, eff);
     tutorial.tick(S.tutorialOn !== false, state, S.squareNumbers === true);
     boardAnim.tick(S.boardAnim !== false, eff, state.gameNo, state.phaseEndsAt - now);
