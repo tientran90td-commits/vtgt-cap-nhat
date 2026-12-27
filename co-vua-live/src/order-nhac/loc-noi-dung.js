@@ -41,4 +41,37 @@ function cham({ song = '', title = '', lyrics = '' }) {
   return { muc: 'ok', ly_do: '' };
 }
 
-module.exports = { cham };
+// ----- THỂ LOẠI / CA SĨ KHÔNG MỞ (chủ phòng tự sửa danh sách trong bảng điều khiển) -----
+const CHAN_MAC_DINH = [
+  'rap', 'trap', 'hip hop', 'hiphop', 'drill', 'diss', 'rapper', 'freestyle', 'beef', 'underground',
+  'Đen Vâu', 'Binz', 'MCK', 'RPT MCK', 'tlinh', 'Wxrdie', 'Low G', 'LowG', 'Andree', 'Rhymastic', 'Karik', 'Suboi',
+  'B Ray', '16 Typh', 'Obito', 'Seachains', 'Lil Wuyn', 'Dangrangto', 'Gonzo', 'Coldzy', 'ICD', 'Tez', 'Kimmese', 'Rap Việt',
+].join(', ');
+
+function bo(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Chữ thường, giữ dấu, chỉ còn chữ + số. */
+function giuDau(t) {
+  return String(t || '').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/**
+ * Tìm chữ bị chặn trong tên bài / tên video (phải đứng thành từ riêng, không phân biệt hoa thường). Trả về chữ đó hoặc ''.
+ *  - Chữ chặn KHÔNG dấu (vd "trap", "rap"): so đúng chữ không dấu -> "Trập trùng", "rắp" không bị bắt nhầm.
+ *  - Chữ chặn CÓ dấu (vd "Đen Vâu"): người xem gõ có dấu hay không dấu ("den vau") đều bắt được.
+ */
+function chuBiChan(text, list) {
+  const coDau = ' ' + giuDau(text) + ' ';
+  const khongDau = ' ' + bo(text) + ' ';
+  for (const raw of String(list || '').split(/[,\n;]+/)) {
+    const w = giuDau(raw);
+    if (!w) continue;
+    const hasMark = bo(raw) !== w;
+    if (hasMark ? khongDau.includes(' ' + bo(raw) + ' ') : coDau.includes(' ' + w + ' ')) return raw.trim();
+  }
+  return '';
+}
+
+module.exports = { cham, chuBiChan, CHAN_MAC_DINH };

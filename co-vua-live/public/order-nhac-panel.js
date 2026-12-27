@@ -51,6 +51,7 @@ function render(s) {
   $('nhLyric').placeholder = n.playing ? 'Dán lời bài "' + n.playing.song + '" vào đây...' : 'Chưa có bài đang phát';
   if (idle($('nhPlayerMode'))) $('nhPlayerMode').value = n.playerMode || 'trang';
   $('nhPlayerSt').textContent = n.playerMode === 'app' ? 'Đang mở từng video trong app' : n.playerOn ? '🟢 Trang phát nhạc đang mở' : '⚪ Trang phát nhạc chưa mở (có bài là game tự mở)';
+  if (idle($('nhChan'))) $('nhChan').value = n.chan || '';
   const rj = n.rejected || [];
   $('nhRejected').textContent = rj.length ? '🚫 Bài bị lọc gần đây: ' + rj.map((r) => `${r.song} (${r.name}: ${r.why})`).join(' · ') : '';
   // quà order nhạc
@@ -132,6 +133,7 @@ $('nhStop').onclick = () => cmd('stop');
 $('nhClear').onclick = () => {
   if (cur && cur.queue.length && confirm('Xóa hết ' + cur.queue.length + ' bài đang chờ?')) cmd('clear');
 };
+$('nhChanSave').onclick = () => set({ chan: $('nhChan').value });
 $('nhLoc').onchange = (e) => set({ locOn: e.target.checked });
 $('nhDuckVol').onchange = (e) => set({ duckVol: e.target.value });
 $('nhPlayerMode').onchange = (e) => set({ playerMode: e.target.value });

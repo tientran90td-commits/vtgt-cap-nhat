@@ -36,6 +36,7 @@ const MAC_DINH = {
   // Quà đã ghim trong mục "Ý muốn của người xem" (TikTok LIVE Studio) để order nhạc.
   // TikTok tự hiện ô "quà -> order nhạc" cho người xem, game chỉ nhận biết quà đó, KHÔNG tự ghi chữ xin quà lên màn hình.
   locOn: true, // lọc bài 18+: nặng thì không mở (nhắc chọn bài khác), hơi hơi vẫn mở bình thường
+  chan: loc.CHAN_MAC_DINH, // thể loại / ca sĩ không mở (mặc định: nhạc rap), cách nhau bằng dấu phẩy
   duckVol: 25, // MC đang nói: nhạc nhỏ lại còn bao nhiêu % (trang phát nhạc)
   playerMode: 'trang', // 'trang': phát trong 1 trang nhạc riêng của game (1 tab, tự chuyển bài, lời khớp giây) | 'app': mở từng video trong app
   giftMode: 'uu-tien', // 'uu-tien': ai cũng order bằng bình luận, người tặng quà này được phát trước | 'chi-qua': chỉ người tặng quà này mới order được | 'tat'
@@ -129,6 +130,12 @@ class OrderNhac {
     }
     if (this.queue.length >= this.s.max) {
       feed('🎵 Hàng chờ order nhạc đã đầy, lát nữa order lại nhé');
+      return true;
+    }
+    const cam = loc.chuBiChan(song, this.s.chan);
+    if (cam) {
+      // vd nhạc rap: không nhận, nhắc chọn bài khác (quà order nếu có vẫn giữ lại cho bài khác)
+      this.tuChoi({ song, name: who }, `có chữ bị chặn: ${cam}`, now);
       return true;
     }
     const item = { id: ++this.seq, uid, name: who, avatar: (user && user.avatar) || '', song, k, at: now };
@@ -268,7 +275,9 @@ class OrderNhac {
     if (item.verdict !== undefined) return item.verdict; // đã chấm rồi (tránh nhắc 2 lần)
     const a = item.auto;
     const lyrics = [this.lyrics[item.k] || '', a ? a.plain || '' : '', a ? (a.synced || []).map((x) => x[1]).join('\n') : ''].join('\n');
-    const r = loc.cham({ song: item.song, title: (item.video && item.video.title) || '', lyrics });
+    let r = loc.cham({ song: item.song, title: (item.video && item.video.title) || '', lyrics });
+    const cam = loc.chuBiChan(`${item.song} ${(item.video && item.video.title) || ''}`, this.s.chan);
+    if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
     item.rating = r;
     const gifted = item.gifts > 0;
     if (r.muc !== 'nang') return (item.verdict = true); // bình thường + hơi hơi: mở bình thường
@@ -283,8 +292,18 @@ class OrderNhac {
       cr.until = now + 10 * 60000;
       this.credits.set(item.uid, cr);
     }
-    this.rejected = [{ song: item.song, name: item.name, why: r.ly_do, at: now }, ...(this.rejected || [])].slice(0, 6);
-    const say = `Bài ${item.song} không phù hợp để mở trên LIVE, ${item.name} chọn bài khác nhé.`;
+    this.tuChoi(item, r.ly_do, now);
+    if (this.playing === item) {
+      this.playing = null;
+      this.next(now);
+    }
+    return false;
+  }
+
+  /** Báo bài không mở: ghi lý do cho bảng điều khiển, MC nhắc chọn bài khác (không nói lý do trên LIVE). */
+  tuChoi(item, why, now = Date.now()) {
+    this.rejected = [{ song: item.song, name: item.name, why, at: now }, ...(this.rejected || [])].slice(0, 6);
+    const say = `Bài ${item.song} không mở trên LIVE này được, ${item.name} chọn bài khác nhé.`;
     this.hub.match.feed('🎵 ' + say, 'info');
     try {
       const cue = this.hub.match.voice.push('mc', say, { at: now, prio: 1 });
@@ -292,11 +311,6 @@ class OrderNhac {
     } catch (e) {
       /* bỏ qua */
     }
-    if (this.playing === item) {
-      this.playing = null;
-      this.next(now);
-    }
-    return false;
   }
 
   playerOn(now = Date.now()) {
@@ -415,6 +429,7 @@ class OrderNhac {
         for (const k of ['on', 'auto', 'readOut', 'hushBgm', 'showLive', 'lyricOn', 'autoVideo', 'autoLyric', 'autoLen']) if (p[k] !== undefined) s[k] = !!p[k];
         if (p.lyricDelay !== undefined) s.lyricDelay = clampInt(p.lyricDelay, 0, 20, 4);
         if (p.locOn !== undefined) s.locOn = !!p.locOn;
+        if (p.chan !== undefined) s.chan = String(p.chan).slice(0, 2000);
         if (p.duckVol !== undefined) s.duckVol = clampInt(p.duckVol, 0, 100, 25);
         if (p.playerMode !== undefined && ['trang', 'app'].includes(p.playerMode)) s.playerMode = p.playerMode;
         if (p.giftMode !== undefined && ['uu-tien', 'chi-qua', 'tat'].includes(p.giftMode)) s.giftMode = p.giftMode;
@@ -472,7 +487,7 @@ class OrderNhac {
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
       playerMode: s.playerMode || 'trang', playerOn: this.playerOn(),
-      locOn: s.locOn !== false, rejected: this.rejected || [],
+      locOn: s.locOn !== false, rejected: this.rejected || [], chan: s.chan == null ? loc.CHAN_MAC_DINH : s.chan,
       duck: !!this.duck && Date.now() - (this.duckAt || 0) < 60000, duckVol: s.duckVol == null ? 25 : s.duckVol,
       giftMode: s.giftMode, giftName: s.giftName, giftId: s.giftId, recentGifts: this.recentGifts,
       credits: [...this.credits.values()].filter((c) => c.n > 0).length,

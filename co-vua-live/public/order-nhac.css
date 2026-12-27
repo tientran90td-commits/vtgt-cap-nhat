@@ -45,3 +45,20 @@ body.nhac-q #giftTop { display: none !important; }
 #nhacBox .nh-free { opacity: 0.4; }
 #nhacBox .nh-free .nh-q { color: #b9c6ea; }
 #nhacBox .nh-now .nh-by { font-size: 0.55rem; }
+
+/* dòng hướng dẫn "Bình luận ms: tên bài + ca sĩ": to, nổi bật, dễ đọc trên điện thoại */
+#nhacBox .nh-how {
+  display: block;
+  margin-top: 0.15rem;
+  padding: 0.16rem 0.3rem;
+  border-radius: 0.4rem;
+  background: linear-gradient(90deg, rgba(255, 213, 74, 0.25), rgba(255, 150, 40, 0.15));
+  border: 0.05rem solid rgba(255, 213, 74, 0.55);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+#nhacBox .nh-how i { display: block; font-size: 0.86rem; color: #ffe27a; text-shadow: 0 0 0.4rem rgba(255, 214, 90, 0.6); }

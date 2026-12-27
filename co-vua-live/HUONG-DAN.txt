@@ -583,3 +583,7 @@ LOGO TEN KENH (MOI)
    - Ban 93: Bai "hoi hoi" mo binh thuong, chi bai NANG moi bi loc. Bai khong co loi trong kho loi -> game tu tim ban nhac
      khac cua bai do co phu de loi (thu cac ban khac + tim them "<ten bai> lyrics") va doi sang phat ban do de nhac va loi
      di cung nhau. Kho loi cung tim lai bang rieng ten bai neu ten ca si go sai.
+   - Ban 94: KHONG MO NHAC RAP: danh sach chu / ca si bi chan (mac dinh: rap, trap, hip hop, diss, freestyle... va ca si rap
+     Viet). Bai co chu do trong ten bai hoac ten video -> khong mo, MC nhac chon bai khac. Sua danh sach trong
+     Order nhac -> Cai dat -> "Khong mo bai co chu / ca si" (them duoc bolero, remix... tuy ban).
+     Dong huong dan "Binh luan ms: ten bai + ca si" tren man LIVE to va noi bat hon.

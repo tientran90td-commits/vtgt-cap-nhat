@@ -152,6 +152,10 @@
         <details>
           <summary>Cài đặt + chọn app mở nhạc (TBrowser...)</summary>
           <label class="chk"><input type="checkbox" id="nhLoc"> Lọc bài 18+ (bài nặng: không mở, nhắc chọn bài khác · hơi hơi: vẫn mở bình thường)</label>
+          <label class="tiny">Không mở bài có chữ / ca sĩ (cách nhau bằng dấu phẩy; mặc định chặn nhạc rap)
+            <textarea id="nhChan" rows="3" maxlength="2000"></textarea>
+          </label>
+          <div class="btnrow"><button id="nhChanSave">💾 Lưu danh sách chặn</button></div>
           <div id="nhRejected" class="hint tiny"></div>
           <div class="row">
             <label>MC / giọng đọc nói thì nhạc nhỏ lại còn <input id="nhDuckVol" type="number" min="0" max="100" step="5" style="width:60px"> %</label>
