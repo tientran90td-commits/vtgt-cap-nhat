@@ -612,3 +612,6 @@ LOGO TEN KENH (MOI)
      le cuoi, wedding" vao danh sach chan mac dinh (xet ten bai, ten video, the va mo ta video).
    - Ban 103: Nhac dam cuoi tre (Dung nguoi dung thoi diem, Cuoi di...) VAN MO. Chan dong nhac xua / dan gian:
      tru tinh, bolero, nhac vang, nhac sen, nhac xua, nhac que, dan ca, quan ho, cai luong, ca co, vong co, tan co, cheo...
+   - Ban 104: TU CAP NHAT (src/tu-cap-nhat.js): 2 phut kiem tra 1 lan, co ban moi thi tu tai + thay file. Doi phan may chu
+     thi cho het van dang danh (toi da 10 phut) roi tu mo lai game; van dang choi va HANG CHO NHAC duoc giu nguyen
+     (data/hang-cho-nhac.json). Tat tu cap nhat: tao file data/tat-tu-cap-nhat.txt.

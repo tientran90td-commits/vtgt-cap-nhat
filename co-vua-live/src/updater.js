@@ -187,4 +187,27 @@ function handle(req, res, url, opts = {}) {
   return true;
 }
 
-module.exports = { handle, check, apply, unzip, localInfo, rev, needsRestart };
+/** Tự cập nhật (tu-cap-nhat.js gọi): tải + thay file; đổi phần máy chủ thì tự mở lại game (mã 3). */
+async function applyAuto(log) {
+  if (busy) return null;
+  busy = true;
+  try {
+    const r = await apply(log);
+    if (r.changed > 0 && r.files.concat(r.more || []).some(needsRestart)) {
+      log && log(`Tự cập nhật ${r.changed} file lên bản ${r.version}. Tự mở lại game (ván đang chơi + hàng chờ nhạc được giữ nguyên)…`);
+      setTimeout(() => process.exit(3), 800);
+    } else {
+      if (r.changed > 0) {
+        assetsRev++;
+        log && log(`Tự cập nhật ${r.changed} file lên bản ${r.version} (giao diện, không cần mở lại game).`);
+      }
+      busy = false;
+    }
+    return r;
+  } catch (e) {
+    busy = false;
+    throw e;
+  }
+}
+
+module.exports = { handle, check, apply, applyAuto, unzip, localInfo, rev, needsRestart };

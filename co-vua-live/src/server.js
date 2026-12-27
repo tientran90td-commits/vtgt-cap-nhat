@@ -276,6 +276,7 @@ server.on('error', (e) => {
 
 server.listen(config.port, config.host, () => {
   remote.autostart().catch((e) => log('Không bật được xem từ xa:', e.message));
+  if (!demo || process.env.TU_CAP_NHAT_THU) require('./tu-cap-nhat').start(hub, log); // tự cập nhật, không cần bấm nút
   console.log('');
   console.log('==============================================');
   console.log('  CỜ VUA LIVE v1.0 đã sẵn sàng!');
