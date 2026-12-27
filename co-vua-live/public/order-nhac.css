@@ -35,3 +35,13 @@
 #nhacBox .nh-qs { font-size: 0.6rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #nhacBox .nh-qn { font-size: 0.52rem; color: #b9c6ea; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #nhacBox .nh-more { justify-content: center; font-size: 0.55rem; color: #b9c6ea; background: rgba(255, 255, 255, 0.05); }
+
+/* thay chỗ bảng "Cảm ơn ủng hộ": ẩn bảng đó, mỗi bài chờ 1 dòng cho gọn */
+body.nhac-q #giftTop { display: none !important; }
+#nhacBox .nh-list li { padding: 0.06rem 0.25rem 0.06rem 0.18rem; }
+#nhacBox .nh-q { flex-direction: row; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.6rem; }
+#nhacBox .nh-qs { font-weight: 800; }
+#nhacBox .nh-qn { color: #b9c6ea; font-size: 0.54rem; }
+#nhacBox .nh-free { opacity: 0.4; }
+#nhacBox .nh-free .nh-q { color: #b9c6ea; }
+#nhacBox .nh-now .nh-by { font-size: 0.55rem; }

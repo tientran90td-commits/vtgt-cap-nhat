@@ -54,6 +54,14 @@ function currentIndex(p, n) {
     for (let k = 0; k < lines.length && lines[k][0] <= t; k++) i = k;
     return i;
   }
+  // lời không có mốc giây nhưng biết độ dài bài + giây đang phát: chia đều lời theo bài (bỏ 8% đầu/cuối là nhạc dạo)
+  const sec = p.video && p.video.sec;
+  if (sec && p.syncStart) {
+    const t = (Date.now() + offset - p.syncStart) / 1000;
+    const f = (t - sec * 0.08) / (sec * 0.84);
+    if (f < 0) return -1;
+    return Math.min(lines.length - 1, Math.floor(f * lines.length));
+  }
   const step = Math.max(2, Number(n.lyricSec) || 4) * 1000;
   return Math.floor((performance.now() - startAt) / step) % lines.length;
 }

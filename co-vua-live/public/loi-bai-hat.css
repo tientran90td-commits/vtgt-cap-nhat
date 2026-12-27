@@ -6,7 +6,7 @@
   position: absolute;
   right: 0.3rem;
   bottom: 0.35rem;
-  width: calc(48% - 0.6rem);
+  width: calc(40% - 0.6rem);
   z-index: 7;
   overflow: hidden;
   padding: 0.35rem 0.5rem 0.35rem;
@@ -32,7 +32,7 @@
 /* khung lời: cả bài là 1 danh sách, lướt lên mượt, mờ dần ở mép trên/dưới */
 #lyricBox .ly-view {
   position: relative;
-  height: 9rem;
+  height: 10rem;
   margin-top: 0.2rem;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%);
@@ -60,7 +60,8 @@
 #lyricBox.nolyric .ly-line { color: #cdd8f5; transform: none; }
 
 /* đang có ô lời: bong bóng lời MC đẩy lên trên ô */
-body.lyric-on #stage .mcao-bubble { bottom: calc(5% + 12.8rem) !important; }
+body.lyric-on #stage .mcao-bubble { bottom: calc(5% + 13.4rem) !important; }
 
 /* dòng bài tiếp theo dưới đáy ô lời */
 #lyricBox .ly-next { margin-top: 0.15rem; padding-top: 0.15rem; border-top: 0.05rem solid rgba(255, 255, 255, 0.1); font-size: 0.62rem; font-weight: 700; color: #9fe9ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.nhac-q #lyricBox .ly-next { display: none; }

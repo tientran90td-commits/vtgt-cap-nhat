@@ -64,10 +64,38 @@ function cleanForLyric(q) {
     .trim();
 }
 
-/** Lời bài: { synced:[[ms, câu]...] | null, plain: 'câu\ncâu' | '', name } hoặc null */
-async function timLoi(query) {
+/** Chữ thường, bỏ dấu, chỉ còn chữ + số (để so tên bài). */
+function words(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+}
+
+/** Tên bài trong kho lời có khớp với tên người xem gõ không (>= 80% chữ của tên bài có trong câu order). */
+function sameSong(query, trackName) {
+  const q = new Set(words(query));
+  const t = words(trackName);
+  if (!t.length) return false;
+  return t.filter((w) => q.has(w)).length / t.length >= 0.8;
+}
+
+function parseLrc(text) {
+  const out = [];
+  for (const line of String(text || '').split('\n')) {
+    const m = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(line.trim());
+    if (m) out.push([Math.round((Number(m[1]) * 60 + Number(m[2])) * 1000), m[3].slice(0, 120)]);
+  }
+  return out.length ? out : null;
+}
+
+/**
+ * Lời bài: { synced:[[ms, câu]...] | null, plain: 'câu\ncâu' | '', name, note } hoặc null.
+ *  - Chỉ nhận lời của ĐÚNG bài (tên bài khớp câu order), không đúng thì thôi (thà không có lời còn hơn lời bài khác).
+ *  - Lời chạy theo giây chỉ dùng khi độ dài bản lời gần bằng độ dài video (lệch <= 6 giây). Bản remix / speed up
+ *    dài ngắn khác bản gốc -> không chạy theo giây (vì sẽ lệch tiếng hát), chỉ hiện lời thường.
+ * sec = độ dài video đang phát (0 nếu chưa biết).
+ */
+async function timLoi(query, sec = 0) {
   const q = cleanForLyric(query);
-  const k = q.toLowerCase();
+  const k = q.toLowerCase() + '|' + Math.round(sec || 0);
   if (cacheLoi.has(k)) return cacheLoi.get(k);
   const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q), {
     headers: { 'User-Agent': 'CoVuaLIVE/1.0 (order nhac)' },
@@ -75,20 +103,27 @@ async function timLoi(query) {
   });
   if (!r.ok) throw new Error('Kho lời trả lỗi ' + r.status);
   const list = await r.json();
-  if (!Array.isArray(list) || !list.length) return remember(cacheLoi, k, null);
-  const pick = list.find((x) => x.syncedLyrics) || list.find((x) => x.plainLyrics) || null;
-  if (!pick || pick.instrumental) return remember(cacheLoi, k, null);
+  const ok = (Array.isArray(list) ? list : []).filter((x) => !x.instrumental && (x.syncedLyrics || x.plainLyrics) && sameSong(q, x.trackName));
+  if (!ok.length) return remember(cacheLoi, k, null);
+  const diff = (x) => (sec && x.duration ? Math.abs(Number(x.duration) - sec) : 999);
+  let pick = null;
   let synced = null;
-  if (pick.syncedLyrics) {
-    synced = [];
-    for (const line of String(pick.syncedLyrics).split('\n')) {
-      const m = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(line.trim());
-      if (m) synced.push([Math.round((Number(m[1]) * 60 + Number(m[2])) * 1000), m[3].slice(0, 120)]);
+  if (sec) {
+    const withTime = ok.filter((x) => x.syncedLyrics && diff(x) <= 6).sort((a, b) => diff(a) - diff(b));
+    if (withTime.length) {
+      pick = withTime[0];
+      synced = parseLrc(pick.syncedLyrics);
     }
-    if (!synced.length) synced = null;
   }
-  const plain = String(pick.plainLyrics || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, 5000);
-  return remember(cacheLoi, k, { synced, plain, name: `${pick.trackName || ''} - ${pick.artistName || ''}`.slice(0, 120) });
+  if (!pick) pick = ok.find((x) => x.plainLyrics) || ok[0];
+  let plain = String(pick.plainLyrics || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+  if (!plain && pick.syncedLyrics) plain = (parseLrc(pick.syncedLyrics) || []).map((x) => x[1]).filter(Boolean).join('\n');
+  return remember(cacheLoi, k, {
+    synced,
+    plain: plain.slice(0, 5000),
+    name: `${pick.trackName || ''} - ${pick.artistName || ''}`.slice(0, 120),
+    note: synced ? '' : sec ? 'Bản nhạc này dài ngắn khác bản lời (remix / cover…): lời chạy ước lượng' : '',
+  });
 }
 
-module.exports = { timVideo, timLoi, cleanForLyric };
+module.exports = { timVideo, timLoi, cleanForLyric, sameSong };

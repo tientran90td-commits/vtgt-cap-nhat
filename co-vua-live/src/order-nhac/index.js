@@ -114,7 +114,7 @@ class OrderNhac {
     const cr = this.credits.get(uid);
     const paid = !!(cr && cr.n > 0 && now < cr.until && this.s.giftMode !== 'tat');
     if (this.s.giftMode === 'chi-qua' && !paid) return true; // chế độ chỉ nhận order kèm quà: bỏ qua lặng lẽ
-    const mine = this.queue.filter((q) => q.uid === uid && !q.prio).length;
+    const mine = this.queue.filter((q) => q.uid === uid).length;
     if (!paid && mine >= this.s.perUser) {
       feed(`🎵 ${who} đã có bài đang chờ, đợi tới lượt rồi order tiếp nhé`);
       return true;
@@ -129,22 +129,31 @@ class OrderNhac {
       return true;
     }
     const item = { id: ++this.seq, uid, name: who, avatar: (user && user.avatar) || '', song, k, at: now };
+    this.queue.push(item);
     if (paid) {
-      cr.n -= 1;
-      if (cr.n <= 0) this.credits.delete(uid);
-      this.insertPrio(item);
-    } else this.queue.push(item);
+      this.credits.delete(uid); // toàn bộ quà đã tặng tính cho bài này
+      this.addGiftsTo(item, cr.n, cr.at || now);
+    }
     feed(`🎵 ${who} order: ${song} (thứ ${this.queue.indexOf(item) + 1 + (this.playing ? 1 : 0)})`);
     if (!this.playing && this.s.auto) this.next(now);
     return true;
   }
 
-  /** Bài ưu tiên: xếp sau các bài ưu tiên khác, trước các bài thường. */
-  insertPrio(item) {
+  /**
+   * Xếp lại hàng chờ: bài có quà order nhạc lên trước, NHIỀU QUÀ HƠN đứng trước, bằng nhau thì ai tặng trước đứng trước;
+   * bài không quà giữ nguyên thứ tự order. (Chỉ xếp lại, màn LIVE không ghi gì về quà.)
+   */
+  sortQueue() {
+    const prio = this.queue.filter((q) => q.gifts > 0).sort((a, b) => b.gifts - a.gifts || a.prioAt - b.prioAt);
+    const rest = this.queue.filter((q) => !(q.gifts > 0));
+    this.queue = [...prio, ...rest];
+  }
+
+  addGiftsTo(item, n, now) {
+    item.gifts = (item.gifts || 0) + n;
     item.prio = true;
-    let i = 0;
-    while (i < this.queue.length && this.queue[i].prio) i++;
-    this.queue.splice(i, 0, item);
+    if (!item.prioAt) item.prioAt = now;
+    this.sortQueue();
   }
 
   /** Quà có phải quà order nhạc đã chọn không. */
@@ -159,42 +168,51 @@ class OrderNhac {
     if (!user || !gift) return;
     this.recentGifts = [{ name: String(gift.name || '').slice(0, 40), id: String(gift.id || ''), user: user.name, at: now }, ...this.recentGifts.filter((g) => !(g.name === gift.name && g.id === String(gift.id || '')))].slice(0, 8);
     if (!this.s.on || this.s.giftMode === 'tat' || !this.isOrderGift(gift)) return;
+    this.addGifts(user, Number(gift.count) || 1, now);
+  }
+
+  /** Cộng quà order nhạc của 1 người (cả quà combo tặng liên tiếp). */
+  addGifts(user, count, now = Date.now()) {
     const uid = String(user.id || user.name);
-    let n = Math.min(3, Math.max(1, Number(gift.count) || 1));
-    // đã có bài đang chờ: đẩy bài đó lên phát trước
-    const mine = this.queue.find((q) => q.uid === uid && !q.prio);
+    const n = Math.max(1, Math.min(999, Number(count) || 1));
+    // đã có bài đang chờ: dồn quà vào bài đó (bài mới nhất của người này)
+    const mine = [...this.queue].reverse().find((q) => q.uid === uid);
     if (mine) {
-      this.queue.splice(this.queue.indexOf(mine), 1);
-      this.insertPrio(mine);
-      n -= 1;
+      this.addGiftsTo(mine, n, now);
+      if (!this.playing && this.s.auto) this.next(now);
+      return;
     }
-    if (n > 0) {
-      const cr = this.credits.get(uid) || { n: 0, until: 0 };
-      cr.n = Math.min(3, cr.n + n);
-      cr.until = now + 10 * 60000; // 10 phút để gõ tên bài
-      this.credits.set(uid, cr);
-    }
-    if (mine && !this.playing && this.s.auto) this.next(now);
+    // chưa có bài: giữ quà 10 phút chờ người đó gõ "ms: tên bài"
+    const cr = this.credits.get(uid) || { n: 0, until: 0, at: now };
+    cr.n += n;
+    cr.until = now + 10 * 60000;
+    this.credits.set(uid, cr);
   }
 
   /** Tìm trước video + lời cho 1 bài (chạy nền, lỗi thì thôi). */
   prepare(item) {
     if (item.prep) return item.prep;
-    const jobs = [];
-    if (this.s.autoVideo && item.video === undefined) {
-      jobs.push(tim.timVideo(item.song).then((v) => (item.video = v || null)).catch((e) => {
-        item.video = null;
-        this.log('Order nhạc: không tìm được video: ' + e.message);
-      }));
-    }
-    if (this.s.autoLyric && !this.lyrics[item.k] && item.auto === undefined) {
-      item.finding = true;
-      jobs.push(tim.timLoi(item.song).then((l) => (item.auto = l || null)).catch((e) => {
-        item.auto = null;
-        this.log('Order nhạc: không tìm được lời: ' + e.message);
-      }).finally(() => (item.finding = false)));
-    }
-    item.prep = Promise.all(jobs).finally(() => (item.prep = null));
+    // tìm video trước, rồi mới tìm lời (cần độ dài video để chọn đúng bản lời chạy theo giây)
+    const video = this.s.autoVideo && item.video === undefined
+      ? tim.timVideo(item.song).then((v) => (item.video = v || null)).catch((e) => {
+          item.video = null;
+          this.log('Order nhạc: không tìm được video: ' + e.message);
+        })
+      : Promise.resolve();
+    const needLyric = this.s.autoLyric && !this.lyrics[item.k] && item.auto === undefined;
+    if (needLyric) item.finding = true;
+    item.prep = video
+      .then(() => {
+        if (!needLyric) return;
+        return tim.timLoi(item.song, (item.video && item.video.sec) || 0).then((l) => (item.auto = l || null)).catch((e) => {
+          item.auto = null;
+          this.log('Order nhạc: không tìm được lời: ' + e.message);
+        });
+      })
+      .finally(() => {
+        item.finding = false;
+        item.prep = null;
+      });
     return item.prep;
   }
 
@@ -368,6 +386,7 @@ class OrderNhac {
       lyrics: hand || (auto && !auto.synced ? auto.plain : ''),
       synced: auto && auto.synced ? auto.synced : null,
       lyricSrc: hand ? 'tay' : auto ? 'tu-dong' : '',
+      lyricNote: auto && auto.note ? auto.note : '',
       finding: !!p.finding,
       syncStart: p.syncStart || 0,
       video: p.video ? { id: p.video.id, title: p.video.title, sec: p.video.sec, alts: (p.video.alts || []).map((a) => a.id) } : null,
@@ -377,7 +396,7 @@ class OrderNhac {
 
   view() {
     const s = this.s;
-    const it = (q) => ({ id: q.id, name: q.name, avatar: q.avatar, song: q.song, prio: !!q.prio });
+    const it = (q) => ({ id: q.id, name: q.name, avatar: q.avatar, song: q.song, prio: !!q.prio, gifts: q.gifts || 0 });
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
       playerMode: s.playerMode || 'trang', playerOn: this.playerOn(),

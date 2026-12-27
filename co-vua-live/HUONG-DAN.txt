@@ -558,3 +558,10 @@ LOGO TEN KENH (MOI)
    - Ban 84: Qua order nhac (vd "Nhac tu do") KHONG cong diem len san (ca qua lien tiep/combo). Qua khac van tinh nhu cu.
      Bo che do "Khong dung qua" trong muc Qua order nhac thi qua do lai tinh diem binh thuong.
    - Ban 85: Trang phat nhac dang mo thi luon PHAT HET BAI moi sang bai khac (bo qua "Tu chuyen bai sau X phut").
+   - Ban 86:
+     + LOI DUNG BAI: chi nhan loi khi ten bai trong kho loi khop cau order; loi chay theo giay chi dung khi do dai
+       ban loi gan bang video (lech <= 6 giay). Ban remix/cover dai ngan khac -> loi chay uoc luong theo do dai bai.
+       Khong tim thay loi dung bai thi KHONG hien loi (tranh hien loi bai khac).
+     + Bang "Cam on ung ho" duoc thay bang "HANG DOI NHAC" (bai dang phat + 5 bai cho).
+     + Qua order nhac: nguoi tang duoc phat truoc, NHIEU QUA HON dung truoc (ca qua tang lien tiep). Man LIVE khong ghi
+       gi ve qua, chi bang dieu khien hien sao + so qua (vd "⭐3") de ban biet.

@@ -183,7 +183,13 @@ class Hub {
 
   /** Quà liên tiếp (combo): chỉ cộng thêm điểm, không đăng thêm dòng thông báo. */
   onGiftPoints(user, unitDiamonds, delta, key, totalCount) {
-    if (this.cfg.giftPoints !== false && !this.musicGiftKeys.has(key)) this.interaction.addGift(user, unitDiamonds, delta);
+    if (this.musicGiftKeys.has(key)) {
+      try {
+        this.nhac.addGifts(user, delta); // quà order nhạc tặng liên tiếp: cộng thêm độ ưu tiên
+      } catch (e) {
+        /* bỏ qua */
+      }
+    } else if (this.cfg.giftPoints !== false) this.interaction.addGift(user, unitDiamonds, delta);
     this.gifts.add(this.interaction.users.get(user.id) || user, (Number(unitDiamonds) || 0) * (Number(delta) || 0));
     if (key && this.giftCues.has(key)) this.commentator.updateGiftThanks(this.giftCues.get(key), totalCount);
   }
