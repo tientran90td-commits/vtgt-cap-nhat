@@ -39,6 +39,7 @@ function buildTrack(b, p) {
     })
   );
   b.classList.toggle('nolyric', !lines.length);
+  b.classList.toggle('plain', !!lines.length && lines[0][0] == null); // lời không có mốc giây: không tô sáng câu (tránh lệch tiếng hát)
   track.style.transition = 'none';
   track.style.transform = 'translateY(0)';
   cur = -2;

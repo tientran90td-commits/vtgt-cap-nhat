@@ -41,15 +41,15 @@
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%);
 }
-#lyricBox .ly-track { transition: transform 0.6s cubic-bezier(0.22, 0.8, 0.3, 1); will-change: transform; padding: 0.1rem 0; }
+#lyricBox .ly-track { transition: transform 0.6s cubic-bezier(0.22, 0.8, 0.3, 1); will-change: transform; padding: 0.1rem 0.9rem 0.1rem 0.35rem; /* chừa mép phải cho tim bay của TikTok */ }
 #lyricBox .ly-line {
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 700;
   line-height: 1.22;
   padding: 0.14rem 0.15rem;
   color: rgba(205, 216, 245, 0.6);
-  overflow-wrap: anywhere;
-  transform: scale(0.94);
+  overflow-wrap: break-word;
+  transform: none;
   transition: color 0.35s, transform 0.35s, text-shadow 0.35s;
 }
 #lyricBox .ly-line.done { color: rgba(205, 216, 245, 0.38); }
@@ -57,10 +57,13 @@
 #lyricBox .ly-line.on {
   color: #ffe27a;
   font-weight: 900;
-  transform: scale(1.1);
+  font-size: 0.96rem; /* to hơn bằng cỡ chữ (không phóng hình) nên không bị cắt 2 bên, câu dài tự xuống dòng */
+  transform: none;
   text-shadow: 0 0 0.55rem rgba(255, 214, 90, 0.8), 0 0.1rem 0.3rem rgba(0, 0, 0, 0.8);
 }
-#lyricBox.nolyric .ly-line { color: #cdd8f5; transform: none; }
+/* lời không có mốc giây: cả bài cùng 1 màu, cuộn chậm theo bài, không tô sáng câu nào */
+#lyricBox.plain .ly-line, #lyricBox.plain .ly-line.on, #lyricBox.plain .ly-line.done { color: #e3e9ff; font-weight: 700; font-size: 0.84rem; text-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.8); }
+#lyricBox.nolyric .ly-line { color: #cdd8f5; }
 
 /* đang có ô lời (cao hết khung bên phải): tạm ẩn hình nhân vật MC, bong bóng lời MC vẫn hiện đè lên ô, ngay dưới tên bài */
 body.lyric-on #mcAo { z-index: 8; }

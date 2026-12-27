@@ -232,7 +232,8 @@ class OrderNhac {
           .then(() => {
             // kho lời không có (hay gặp với bài Việt): tìm bản nhạc khác của bài này có phụ đề lời (khớp giây)
             // -> đổi sang phát bản đó để nhạc và lời đi cùng nhau
-            if (item.auto || !item.video || item.syncStart) return; // đã mở bài rồi thì thôi không đổi bản
+            // chỉ có lời không mốc giây (không khớp được tiếng hát) cũng thử tìm bản có phụ đề khớp giây
+            if ((item.auto && item.auto.synced) || !item.video || item.syncStart) return; // đã mở bài rồi thì thôi không đổi bản
             return tim.timBanCoLoi(item.song, item.video).then((r) => {
               if (!r) return;
               item.auto = r.loi;

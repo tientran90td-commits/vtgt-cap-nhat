@@ -587,3 +587,6 @@ LOGO TEN KENH (MOI)
      Viet). Bai co chu do trong ten bai hoac ten video -> khong mo, MC nhac chon bai khac. Sua danh sach trong
      Order nhac -> Cai dat -> "Khong mo bai co chu / ca si" (them duoc bolero, remix... tuy ban).
      Dong huong dan "Binh luan ms: ten bai + ca si" tren man LIVE to va noi bat hon.
+   - Ban 95: Cau dang hat khong bi cat 2 ben (to len bang co chu, cau dai tu xuong dong), chua mep phai cho tim bay.
+     Kho loi chi co loi KHONG moc giay -> game tim them ban co phu de khop giay; neu van khong co thi hien loi cuon cham,
+     KHONG to sang cau nao (tranh sang sai cau so voi tieng hat).
