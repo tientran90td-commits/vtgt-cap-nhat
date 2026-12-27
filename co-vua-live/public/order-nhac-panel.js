@@ -1,0 +1,120 @@
+/*
+ * MỤC "ORDER NHẠC" trên bảng điều khiển (module riêng; máy chủ: src/order-nhac, màn hình LIVE: order-nhac.js).
+ */
+import { connect } from './net.js';
+
+const $ = (id) => document.getElementById(id);
+const idle = (el) => document.activeElement !== el;
+const cmd = (act, extra = {}) => net.command('nhac', { act, ...extra });
+const set = (patch) => cmd('set', { patch });
+let cur = null;
+
+function msg(t, bad) {
+  $('nhMsg').textContent = t || '';
+  $('nhMsg').style.color = bad ? '#ff8a80' : '';
+}
+
+function mins(at) {
+  const s = Math.max(0, Math.round((Date.now() - at) / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function render(s) {
+  const n = s && s.nhac;
+  if (!n) return;
+  cur = n;
+  for (const [id, k] of [['nhOn', 'on'], ['nhAuto', 'auto'], ['nhRead', 'readOut'], ['nhHush', 'hushBgm'], ['nhShow', 'showLive']]) if (idle($(id))) $(id).checked = !!n[k];
+  for (const [id, k] of [['nhPer', 'perUser'], ['nhMax', 'max'], ['nhAutoNext', 'autoNext']]) if (idle($(id))) $(id).value = n[k];
+  if (idle($('nhUrl'))) $('nhUrl').value = n.urlTpl || '';
+  if (idle($('nhAppName')) && !$('nhAppName').value) $('nhAppName').value = n.appName || 'tbrowser';
+  $('nhAppNow').innerHTML = n.appPath ? 'Đang dùng: <b></b>' : 'Đang dùng: <b>trình duyệt mặc định</b> (chưa chọn app)';
+  if (n.appPath) $('nhAppNow').querySelector('b').textContent = n.appPath;
+
+  $('nhNow').textContent = n.playing
+    ? `▶ Đang phát: ${n.playing.song} (${n.playing.name}) · ${mins(n.playing.startedAt)}`
+    : n.on
+      ? 'Chưa phát bài nào.'
+      : 'Đang TẮT nhận order.';
+  const key = JSON.stringify(n.queue.map((q) => q.id));
+  const ol = $('nhQueue');
+  if (ol.dataset.k === key) return;
+  ol.dataset.k = key;
+  if (!n.queue.length) {
+    ol.innerHTML = '<li class="empty">Hàng chờ trống</li>';
+    return;
+  }
+  ol.replaceChildren(
+    ...n.queue.map((q, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = q.song;
+      const nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = ' · ' + q.name;
+      li.append(b, nm);
+      if (i > 0) {
+        const up = document.createElement('button');
+        up.textContent = '⬆ Lên đầu';
+        up.onclick = () => cmd('up', { id: q.id });
+        li.append(up);
+      }
+      const rm = document.createElement('button');
+      rm.textContent = '✖';
+      rm.title = 'Bỏ bài này';
+      rm.onclick = () => cmd('remove', { id: q.id });
+      li.append(rm);
+      return li;
+    })
+  );
+}
+
+const net = connect(render);
+
+$('nhOn').onchange = (e) => set({ on: e.target.checked });
+$('nhAuto').onchange = (e) => set({ auto: e.target.checked });
+$('nhRead').onchange = (e) => set({ readOut: e.target.checked });
+$('nhHush').onchange = (e) => set({ hushBgm: e.target.checked });
+$('nhShow').onchange = (e) => set({ showLive: e.target.checked });
+$('nhPer').onchange = (e) => set({ perUser: e.target.value });
+$('nhMax').onchange = (e) => set({ max: e.target.value });
+$('nhAutoNext').onchange = (e) => set({ autoNext: e.target.value });
+$('nhNext').onclick = () => cmd('next');
+$('nhOpen').onclick = () => cmd('open');
+$('nhStop').onclick = () => cmd('stop');
+$('nhClear').onclick = () => {
+  if (cur && cur.queue.length && confirm('Xóa hết ' + cur.queue.length + ' bài đang chờ?')) cmd('clear');
+};
+$('nhUrlSave').onclick = () => set({ urlTpl: $('nhUrl').value });
+$('nhUrlYt').onclick = () => set({ urlTpl: 'https://www.youtube.com/results?search_query={q}' });
+$('nhUrlYtm').onclick = () => set({ urlTpl: 'https://music.youtube.com/search?q={q}' });
+
+async function post(path) {
+  try {
+    return await (await fetch(path, { method: 'POST', cache: 'no-store' })).json();
+  } catch (e) {
+    return { ok: false, msg: 'Lỗi kết nối, thử lại' };
+  }
+}
+
+$('nhFind').onclick = async () => {
+  const name = $('nhAppName').value.trim() || 'tbrowser';
+  msg('Đang tìm "' + name + '" trên máy (vài giây)...');
+  const r = await post('/order-nhac/tim?name=' + encodeURIComponent(name));
+  if (r.ok) msg('✅ Đã tìm thấy và chọn: ' + r.path);
+  else msg(r.msg || 'Không tìm thấy', true);
+};
+$('nhAppSave').onclick = async () => {
+  const r = await post('/order-nhac/app?path=' + encodeURIComponent($('nhAppPath').value.trim()));
+  if (r.ok) {
+    msg('✅ Đã lưu app mở nhạc');
+    $('nhAppPath').value = '';
+  } else msg(r.msg || 'Không lưu được', true);
+};
+$('nhAppDefault').onclick = async () => {
+  const r = await post('/order-nhac/app?path=');
+  msg(r.ok ? '✅ Sẽ mở bằng trình duyệt mặc định' : r.msg, !r.ok);
+};
+$('nhTest').onclick = async () => {
+  const r = await post('/order-nhac/thu');
+  msg(r.ok ? '✅ ' + r.msg + ' (bài thử: Lạc Trôi)' : r.msg, !r.ok);
+};

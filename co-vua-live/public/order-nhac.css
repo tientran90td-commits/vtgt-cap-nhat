@@ -1,0 +1,37 @@
+/* ===== BẢNG ORDER NHẠC trên màn hình LIVE (order-nhac.js) ===== */
+#nhacBox {
+  position: relative;
+  overflow: hidden;
+  padding: 0.3rem 0.3rem 0.32rem;
+  border-radius: 0.75rem;
+  border: 0.06rem solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(30, 38, 78, 0.88), rgba(10, 14, 32, 0.84));
+  box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.45), inset 0 0.06rem 0 rgba(255, 255, 255, 0.14);
+}
+#nhacBox::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 0.14rem; background: linear-gradient(90deg, #2ee6a6, #4fd8ff); }
+#nhacBox.hidden { display: none; }
+#nhacBox .nh-head { display: flex; flex-direction: column; border-bottom: 0.05rem solid rgba(255, 255, 255, 0.1); padding-bottom: 0.12rem; margin-bottom: 0.2rem; }
+#nhacBox .nh-head b { font-size: 0.72rem; letter-spacing: 0.03em; background: linear-gradient(90deg, #c8ffe9, #7fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+#nhacBox .nh-how { font-size: 0.56rem; color: #b9c6ea; line-height: 1.15; }
+#nhacBox .nh-how i { font-style: normal; font-weight: 800; color: #ffe27a; }
+
+#nhacBox .nh-now { position: relative; padding: 0.22rem 0.3rem 0.22rem 1.15rem; border-radius: 0.45rem; background: linear-gradient(90deg, rgba(46, 230, 166, 0.22), rgba(255, 255, 255, 0.04)); border-left: 0.14rem solid #2ee6a6; min-width: 0; }
+#nhacBox .nh-now.empty { padding-left: 0.3rem; border-left-color: rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.05); }
+#nhacBox .nh-song { font-size: 0.68rem; font-weight: 800; color: #fff; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nhacBox .nh-by { font-size: 0.55rem; color: #c9f5e4; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nhacBox .nh-now.empty .nh-by { color: #b9c6ea; white-space: normal; text-align: center; }
+
+/* 3 cột sóng nhạc nhảy */
+#nhacBox .nh-eq { position: absolute; left: 0.3rem; top: 50%; transform: translateY(-50%); display: flex; align-items: flex-end; gap: 0.06rem; height: 0.6rem; }
+#nhacBox .nh-eq i { display: block; width: 0.1rem; background: #2ee6a6; border-radius: 0.05rem; animation: nhEq 0.9s ease-in-out infinite; }
+#nhacBox .nh-eq i:nth-child(2) { animation-delay: -0.3s; }
+#nhacBox .nh-eq i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes nhEq { 0%, 100% { height: 0.18rem; } 50% { height: 0.6rem; } }
+
+#nhacBox .nh-list { list-style: none; margin: 0.18rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.14rem; }
+#nhacBox .nh-list li { display: flex; align-items: center; gap: 0.25rem; padding: 0.08rem 0.25rem 0.08rem 0.18rem; border-radius: 0.4rem; background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)); min-width: 0; }
+#nhacBox .nh-i { flex: none; width: 0.85rem; height: 0.85rem; border-radius: 50%; display: grid; place-items: center; font-size: 0.52rem; font-weight: 900; color: #0b1a2a; background: #7fe3ff; }
+#nhacBox .nh-q { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.12; }
+#nhacBox .nh-qs { font-size: 0.6rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nhacBox .nh-qn { font-size: 0.52rem; color: #b9c6ea; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nhacBox .nh-more { justify-content: center; font-size: 0.55rem; color: #b9c6ea; background: rgba(255, 255, 255, 0.05); }

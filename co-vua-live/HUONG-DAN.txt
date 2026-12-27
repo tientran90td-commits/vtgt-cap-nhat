@@ -524,3 +524,8 @@ LOGO TEN KENH (MOI)
      Cac bang phia duoi (Canh gioi, Cam on) lam lai cung kieu. Muon ve giao dien cu: xoa dong giao-dien-moi.css trong live.html.
    - Ban 75: CHINH CO + VI TRI NHAN VAT MC (Noya...) ngay trong bang dieu khien (muc MC ao): thanh "Co nhan vat",
      "Ngang", "Doc", nut "Ve mac dinh". Dung duoc ca khi phat bang nguon Link trong TikTok LIVE Studio.
+   - Ban 76: ORDER NHAC bang binh luan. Nguoi xem go:  ms: ten bai + ca si   (vd "ms: Lac Troi + Son Tung", co the "remix").
+     Bai vao hang cho, hien bang "ORDER NHAC" o cot phai man hinh LIVE. Toi luot thi may tu mo bai trong app nghe nhac.
+     Chon app (vd TBrowser): bang dieu khien -> muc "Order nhac" -> "Cai dat + chon app" -> bam "Tu tim app tren may"
+     (hoac dan duong dan file .exe), roi bam "Mo thu 1 bai". Moi nguoi cho toi da 1 bai, trung bai thi khong nhan.
+     Code: src/order-nhac/ (may chu), public/order-nhac.js + .css (man LIVE), public/order-nhac-panel.js (bang dieu khien).

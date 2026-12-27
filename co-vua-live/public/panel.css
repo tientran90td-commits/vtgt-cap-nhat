@@ -118,3 +118,11 @@ label input[type=number], label select { margin-top: 3px; }
 .hoc-q { color: #aab3d6; }
 .hoc-btns { float: right; display: flex; gap: 4px; }
 .hoc-btns button.on { background: #4a5ea8; border-color: #7f95e6; }
+
+/* ===== Order nhạc (order-nhac-panel.js) ===== */
+.nh-queue { margin: 8px 0 4px; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
+.nh-queue li { font-size: 14px; }
+.nh-queue li .nm { color: var(--mut); font-size: 12px; }
+.nh-queue li button { margin-left: 6px; padding: 1px 7px; font-size: 12px; }
+.nh-queue li.empty { list-style: none; margin-left: -22px; color: var(--mut); font-size: 13px; }
+#nhacCard h3 { margin: 12px 0 4px; }

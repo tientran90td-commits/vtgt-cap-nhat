@@ -17,6 +17,7 @@ const { Settings } = require('./settings');
 const { Script, SAMPLE, VAR_HELP } = require('./script');
 const { checkAnnouncement } = require('./safety');
 const { parseChessMove, parseCommand } = require('./commands');
+const { OrderNhac } = require('./order-nhac'); // order nhạc bằng bình luận "ms: tên bài + tác giả" (thư mục order-nhac/)
 const { McAo } = require('./mc-ao'); // MC ảo: nhân vật Live2D + AI trò chuyện + bình luận ván cờ (thư mục mc-ao/)
 
 class Hub {
@@ -39,6 +40,7 @@ class Hub {
     };
     this.match.applySettings();
     this.mcAo = new McAo(this, dataDir, (t) => console.log(t));
+    this.nhac = new OrderNhac(this, dataDir, (t) => console.log(t));
     this.commentator.thanksInMatch = () => !!(this.mcAo && this.mcAo.s.on); // MC ảo bật: cảm ơn quà ngay cả trong trận
     this.match.onMovePlayed = (e) => {
       this.fair.onMove(e);
@@ -65,6 +67,17 @@ class Hub {
     this.interaction.addComment(user, now);
     const firstTime = !!user && !this.commentator.seen.has(user.id);
     if (!this.commentator.greet(user, now) && firstTime) this.commentator.noteNewcomer(user); // chưa kịp chào riêng: chào chung lúc nhắc follow
+    let isOrder = false;
+    try {
+      isOrder = this.nhac.onComment(user, text, now); // "ms: tên bài" -> order nhạc, không phải nước cờ
+    } catch (e) {
+      /* order nhạc lỗi không được làm hỏng game */
+    }
+    if (isOrder) {
+      this.chatLog.push({ id: ++this.chatSeq, name: user.name, text: String(text).slice(0, 70), move: null, mark: m.markOf(user.id), status: null });
+      if (this.chatLog.length > 14) this.chatLog.shift();
+      return;
+    }
     m.onComment(user, text, now);
 
     const mark = m.markOf(user.id);
@@ -257,6 +270,11 @@ class Hub {
         else if (msg.act === 'key') this.notice = { id: Date.now(), text: msg.key ? 'Đã lưu khóa Gemini cho MC ảo' : 'Đã xoá khóa Gemini', kind: 'ok' };
         return r || { ok: true };
       }
+      case 'nhac': {
+        const r = this.nhac.command(msg, now);
+        if (r && r.ok === false) this.notice = { id: Date.now(), text: r.error || 'Order nhạc: không thực hiện được', kind: 'warn' };
+        return r || { ok: true };
+      }
       case 'fairClear':
         this.fair.clear(msg.id ? String(msg.id) : null);
         return done({ ok: true });
@@ -338,6 +356,11 @@ class Hub {
     } catch (e) {
       /* bỏ qua */
     }
+    try {
+      this.nhac.tick(now);
+    } catch (e) {
+      /* bỏ qua */
+    }
     this.fair.setOn(this.cfg.antiCheatOn !== false); // nút bật/tắt chống gian lận
     // bảng "quà ván này": bắt đầu ghi từ lúc tung đồng xu / vào đánh, thôi ghi khi hết ván
     const ph = this.match.phase;
@@ -372,6 +395,7 @@ class Hub {
     s.demo = !!this.cfg.demo; // đang chạy chế độ thử (khán giả ảo)
     s.crowd = this.crowd(now);
     s.mcAo = this.mcAo.view(); // MC ảo (public/mc-ao/)
+    s.nhac = this.nhac.view(); // order nhạc (public/order-nhac*.js)
     s.fairplay = this.fair.view(); // chỉ bảng điều khiển hiện (màn hình LIVE bỏ qua)
     s.fairLive = this.cfg.fairShowLive === false ? null : this.fair.liveView(); // dòng 🛡 dưới tên người chơi
     s.gifts = this.cfg.giftBoardsOn === false ? null : this.gifts.view(Number(this.cfg.giftTopN) || 5, Number(this.cfg.giftRoundN) || 5);

@@ -96,6 +96,54 @@
         <div id="annRecent" class="btnrow small"></div>
       </div>
 
+      <div class="card" id="nhacCard">
+        <h2>🎵 Order nhạc <small class="muted">người xem bình luận <b>ms: tên bài + ca sĩ</b></small></h2>
+        <p class="hint tiny">Ví dụ người xem gõ: <b>ms: Lạc Trôi + Sơn Tùng</b> hoặc <b>ms: Hoa nở không màu remix</b>. Bài vào hàng chờ, hiện trên màn hình LIVE. Tới lượt thì máy tự mở bài trong app nghe nhạc của bạn. Order bằng bình luận, không cần quà.</p>
+        <label class="chk"><input type="checkbox" id="nhOn"> Nhận order nhạc</label>
+        <div id="nhNow" class="status"></div>
+        <div class="btnrow">
+          <button id="nhNext">⏭ Bài tiếp</button>
+          <button id="nhOpen">▶ Mở lại bài đang phát</button>
+          <button id="nhStop">⏹ Dừng bài</button>
+          <button id="nhClear" class="danger">🗑 Xóa hàng chờ</button>
+        </div>
+        <ol id="nhQueue" class="nh-queue"></ol>
+        <details>
+          <summary>Cài đặt + chọn app mở nhạc (TBrowser...)</summary>
+          <label class="chk"><input type="checkbox" id="nhAuto"> Tới lượt thì tự mở bài trong app</label>
+          <label class="chk"><input type="checkbox" id="nhRead"> MC đọc tên bài + người order</label>
+          <label class="chk"><input type="checkbox" id="nhHush"> Tắt nhạc nền game khi đang phát bài order</label>
+          <label class="chk"><input type="checkbox" id="nhShow"> Hiện bảng order trên màn hình LIVE</label>
+          <div class="row">
+            <label>Mỗi người chờ tối đa <input id="nhPer" type="number" min="1" max="5" style="width:56px"> bài</label>
+            <label>Hàng chờ tối đa <input id="nhMax" type="number" min="1" max="50" style="width:60px"> bài</label>
+          </div>
+          <div class="row">
+            <label>Tự chuyển bài sau <input id="nhAutoNext" type="number" min="0" max="15" style="width:56px"> phút</label>
+            <span class="hint tiny">(0 = bạn tự bấm "Bài tiếp")</span>
+          </div>
+          <h3 class="tiny">App mở nhạc</h3>
+          <div id="nhAppNow" class="hint tiny"></div>
+          <div class="row">
+            <input type="text" id="nhAppName" placeholder="tên app, vd tbrowser" style="width:150px">
+            <button id="nhFind">🔍 Tự tìm app trên máy</button>
+          </div>
+          <div class="row">
+            <input type="text" id="nhAppPath" placeholder="hoặc dán đường dẫn app, vd C:\...\TBrowser.exe" style="flex:1;min-width:200px">
+            <button id="nhAppSave">💾 Lưu</button>
+            <button id="nhAppDefault">Dùng trình duyệt mặc định</button>
+          </div>
+          <div class="row">
+            <button id="nhTest">▶ Mở thử 1 bài</button>
+            <span id="nhMsg" class="hint tiny"></span>
+          </div>
+          <label class="tiny">Trang tìm bài ({q} là chỗ điền tên bài)
+            <input type="text" id="nhUrl" style="width:100%">
+          </label>
+          <div class="btnrow"><button id="nhUrlSave">💾 Lưu trang tìm bài</button><button id="nhUrlYt">YouTube</button><button id="nhUrlYtm">YouTube Music</button></div>
+        </details>
+      </div>
+
       <div class="card" id="logoCard">
         <h2>🏷️ Logo tên kênh <small id="logoSaved" class="ok"></small></h2>
         <p class="hint tiny">Chữ logo hiện ở góc trái phía dưới màn hình LIVE. Đổi xong màn hình LIVE đổi theo ngay.</p>
@@ -460,5 +508,6 @@
   <script type="module" src="fairplay-panel.js"></script>
   <script type="module" src="mc-ao/mc-ao-panel.js"></script>
   <script type="module" src="applink-panel.js"></script>
+  <script type="module" src="order-nhac-panel.js"></script>
 </body>
 </html>

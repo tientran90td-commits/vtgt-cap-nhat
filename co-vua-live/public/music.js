@@ -36,12 +36,19 @@ export class Music {
     this.apply(true);
   }
 
+  /** Tắt hẳn nhạc nền (đang phát bài người xem order). */
+  hush(b) {
+    if (this.hushed === !!b) return;
+    this.hushed = !!b;
+    this.duck(this.ducked);
+  }
+
   duck(b) {
     this.ducked = !!b;
   }
 
   target() {
-    return this.opt.on && !this.forceMute ? Math.min(1, Math.max(0, this.opt.volume)) * (this.ducked ? 0.35 : 1) : 0;
+    return this.opt.on && !this.forceMute ? Math.min(1, Math.max(0, this.opt.volume)) * (this.ducked ? 0.35 : 1) * (this.hushed ? 0 : 1) : 0;
   }
 
   apply(now) {

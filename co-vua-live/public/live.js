@@ -21,6 +21,7 @@ import { Fx } from './fx.js';
 import { Celebrate } from './celebrate.js';
 import { setFrame, renderRankBoard } from './rank.js';
 import { renderGameClock } from './dong-ho-van.js'; // đồng hồ tổng của ván (giữa 2 thẻ người chơi)
+import { renderNhac, nhacPlaying } from './order-nhac.js'; // bảng order nhạc (cột phải)
 import { renderGiftBoards } from './gift-boards.js'; // bảng top tặng quà + quà ván này
 import { setCardRecord, setCardFair, setCardElo, capturedLine } from './records.js'; // chuỗi thắng + Elo, dòng 🛡 chống gian lận
 import { Announcer } from './announce.js';
@@ -683,6 +684,7 @@ function frame(t) {
     const eff = director.effPhase;
     renderRankBoard(state, avatarSrc);
     renderGiftBoards(state, avatarSrc);
+    renderNhac(state);
     reloadCheck(state, eff);
     tutorial.tick(S.tutorialOn !== false, state, S.squareNumbers === true);
     boardAnim.tick(S.boardAnim !== false, eff, state.gameNo, state.phaseEndsAt - now);
@@ -694,6 +696,7 @@ function frame(t) {
     clockTick(state, eff, now);
     processVoice();
     music.duck(!!voice.current || celebrate.active() || mcAo.speaking());
+    music.hush(nhacPlaying(state)); // đang phát bài người xem order: tắt nhạc nền game
     celebrate.tick();
     rankup.tick(eff === 'finished' && director.resultReady, celebrate.active());
     if (celebrate.active() && eff !== 'finished') celebrate.stop(); // sang bước khác (ván mới...) thì dừng ăn mừng
