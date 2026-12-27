@@ -32,6 +32,11 @@ const MAC_DINH = {
   autoLyric: true, // tự tìm lời bài hát
   autoLen: true, // hết bài (theo độ dài video) thì tự chuyển bài tiếp
   lyricDelay: 4, // mở bài xong chờ mấy giây thì lời bắt đầu chạy (thời gian app tải video)
+  // Quà đã ghim trong mục "Ý muốn của người xem" (TikTok LIVE Studio) để order nhạc.
+  // TikTok tự hiện ô "quà -> order nhạc" cho người xem, game chỉ nhận biết quà đó, KHÔNG tự ghi chữ xin quà lên màn hình.
+  giftMode: 'uu-tien', // 'uu-tien': ai cũng order bằng bình luận, người tặng quà này được phát trước | 'chi-qua': chỉ người tặng quà này mới order được | 'tat'
+  giftName: 'Nhạc tự do', // tên quà (khớp không phân biệt hoa thường)
+  giftId: '', // mã quà (chính xác nhất, lấy từ danh sách "quà vừa nhận" trong bảng điều khiển)
   appName: 'tbrowser', // tên app để tự tìm
   appPath: '', // đường dẫn app mở nhạc (trống = trình duyệt mặc định)
   urlTpl: 'https://www.youtube.com/results?search_query={q}', // trang tìm bài ({q} = tên bài)
@@ -61,6 +66,8 @@ class OrderNhac {
     this.playing = null;
     this.seq = 0;
     this.last = null; // lần mở app gần nhất { ok, msg, at }
+    this.credits = new Map(); // người đã tặng quà order nhưng chưa gõ tên bài: uid -> { n, until }
+    this.recentGifts = []; // quà vừa nhận (để chọn quà order trong bảng điều khiển)
     // lời bài hát chủ phòng tự dán vào (nhớ theo tên bài, lần sau có người order lại bài đó thì tự hiện)
     this.lyricFile = path.join(dataDir, 'loi-bai-hat.json');
     this.lyrics = {};
@@ -102,8 +109,11 @@ class OrderNhac {
       return true;
     }
     const uid = String((user && user.id) || who);
-    const mine = this.queue.filter((q) => q.uid === uid).length;
-    if (mine >= this.s.perUser) {
+    const cr = this.credits.get(uid);
+    const paid = !!(cr && cr.n > 0 && now < cr.until && this.s.giftMode !== 'tat');
+    if (this.s.giftMode === 'chi-qua' && !paid) return true; // chế độ chỉ nhận order kèm quà: bỏ qua lặng lẽ
+    const mine = this.queue.filter((q) => q.uid === uid && !q.prio).length;
+    if (!paid && mine >= this.s.perUser) {
       feed(`🎵 ${who} đã có bài đang chờ, đợi tới lượt rồi order tiếp nhé`);
       return true;
     }
@@ -116,10 +126,53 @@ class OrderNhac {
       feed('🎵 Hàng chờ order nhạc đã đầy, lát nữa order lại nhé');
       return true;
     }
-    this.queue.push({ id: ++this.seq, uid, name: who, avatar: (user && user.avatar) || '', song, k, at: now });
-    feed(`🎵 ${who} order: ${song} (thứ ${this.queue.length + (this.playing ? 1 : 0)})`);
+    const item = { id: ++this.seq, uid, name: who, avatar: (user && user.avatar) || '', song, k, at: now };
+    if (paid) {
+      cr.n -= 1;
+      if (cr.n <= 0) this.credits.delete(uid);
+      this.insertPrio(item);
+    } else this.queue.push(item);
+    feed(`🎵 ${who} order: ${song} (thứ ${this.queue.indexOf(item) + 1 + (this.playing ? 1 : 0)})`);
     if (!this.playing && this.s.auto) this.next(now);
     return true;
+  }
+
+  /** Bài ưu tiên: xếp sau các bài ưu tiên khác, trước các bài thường. */
+  insertPrio(item) {
+    item.prio = true;
+    let i = 0;
+    while (i < this.queue.length && this.queue[i].prio) i++;
+    this.queue.splice(i, 0, item);
+  }
+
+  /** Quà có phải quà order nhạc đã chọn không. */
+  isOrderGift(gift) {
+    const s = this.s;
+    if (s.giftId && gift.id && String(gift.id) === String(s.giftId)) return true;
+    const a = key(gift.name || '');
+    return !!a && !!s.giftName && a === key(s.giftName);
+  }
+
+  onGift(user, gift, now = Date.now()) {
+    if (!user || !gift) return;
+    this.recentGifts = [{ name: String(gift.name || '').slice(0, 40), id: String(gift.id || ''), user: user.name, at: now }, ...this.recentGifts.filter((g) => !(g.name === gift.name && g.id === String(gift.id || '')))].slice(0, 8);
+    if (!this.s.on || this.s.giftMode === 'tat' || !this.isOrderGift(gift)) return;
+    const uid = String(user.id || user.name);
+    let n = Math.min(3, Math.max(1, Number(gift.count) || 1));
+    // đã có bài đang chờ: đẩy bài đó lên phát trước
+    const mine = this.queue.find((q) => q.uid === uid && !q.prio);
+    if (mine) {
+      this.queue.splice(this.queue.indexOf(mine), 1);
+      this.insertPrio(mine);
+      n -= 1;
+    }
+    if (n > 0) {
+      const cr = this.credits.get(uid) || { n: 0, until: 0 };
+      cr.n = Math.min(3, cr.n + n);
+      cr.until = now + 10 * 60000; // 10 phút để gõ tên bài
+      this.credits.set(uid, cr);
+    }
+    if (mine && !this.playing && this.s.auto) this.next(now);
   }
 
   /** Tìm trước video + lời cho 1 bài (chạy nền, lỗi thì thôi). */
@@ -185,6 +238,7 @@ class OrderNhac {
     if (mins > 0 && p && now - p.startedAt > mins * 60000) return this.next(now);
     // hết bài theo độ dài video -> bài tiếp
     if (this.s.autoLen && p && p.video && p.video.sec > 20 && p.syncStart && now > p.syncStart + (p.video.sec + 3) * 1000) return this.next(now);
+    for (const [u, c] of this.credits) if (now > c.until) this.credits.delete(u); // quá 10 phút không gõ tên bài
     // tìm trước bài kế tiếp cho nhanh
     const q = this.queue[0];
     if (q && !q.prefetched) {
@@ -235,6 +289,9 @@ class OrderNhac {
         const s = this.s;
         for (const k of ['on', 'auto', 'readOut', 'hushBgm', 'showLive', 'lyricOn', 'autoVideo', 'autoLyric', 'autoLen']) if (p[k] !== undefined) s[k] = !!p[k];
         if (p.lyricDelay !== undefined) s.lyricDelay = clampInt(p.lyricDelay, 0, 20, 4);
+        if (p.giftMode !== undefined && ['uu-tien', 'chi-qua', 'tat'].includes(p.giftMode)) s.giftMode = p.giftMode;
+        if (p.giftName !== undefined) s.giftName = norm(p.giftName).slice(0, 40);
+        if (p.giftId !== undefined) s.giftId = String(p.giftId).replace(/[^\w-]/g, '').slice(0, 30);
         if (p.lyricSec !== undefined) s.lyricSec = clampInt(p.lyricSec, 2, 15, 4);
         if (p.perUser !== undefined) s.perUser = clampInt(p.perUser, 1, 5, 1);
         if (p.max !== undefined) s.max = clampInt(p.max, 1, 50, 15);
@@ -281,9 +338,11 @@ class OrderNhac {
 
   view() {
     const s = this.s;
-    const it = (q) => ({ id: q.id, name: q.name, avatar: q.avatar, song: q.song });
+    const it = (q) => ({ id: q.id, name: q.name, avatar: q.avatar, song: q.song, prio: !!q.prio });
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
+      giftMode: s.giftMode, giftName: s.giftName, giftId: s.giftId, recentGifts: this.recentGifts,
+      credits: [...this.credits.values()].filter((c) => c.n > 0).length,
       lyricOn: s.lyricOn !== false, lyricSec: s.lyricSec || 4, autoVideo: s.autoVideo !== false, autoLyric: s.autoLyric !== false, autoLen: s.autoLen !== false, lyricDelay: s.lyricDelay,
       appName: s.appName, appPath: s.appPath, urlTpl: s.urlTpl,
       playing: this.playing ? this.playingView(it(this.playing)) : null,

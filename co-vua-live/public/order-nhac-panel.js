@@ -49,7 +49,37 @@ function render(s) {
     : (p.video ? '🎬 Video: ' + p.video.title + (p.video.sec ? ' (' + Math.floor(p.video.sec / 60) + ':' + String(p.video.sec % 60).padStart(2, '0') + ')' : '') + ' · ' : '') +
       (p.finding ? '🔎 Đang tìm lời…' : p.lyricSrc === 'tay' ? '📝 Lời bạn dán' : p.synced ? '📝 Lời tự tìm, chạy theo giây' : p.lyricSrc === 'tu-dong' ? '📝 Lời tự tìm (không có mốc giây, tự đổi dòng)' : '📝 Không tìm thấy lời');
   $('nhLyric').placeholder = n.playing ? 'Dán lời bài "' + n.playing.song + '" vào đây...' : 'Chưa có bài đang phát';
-  const key = JSON.stringify(n.queue.map((q) => q.id));
+  // quà order nhạc
+  if (idle($('nhGiftMode'))) $('nhGiftMode').value = n.giftMode || 'uu-tien';
+  if (idle($('nhGiftName'))) $('nhGiftName').value = n.giftName || '';
+  $('nhGiftIdNow').textContent = n.giftId ? '✅ Đã chọn chính xác quà (mã ' + n.giftId + ')' : 'Đang nhận quà theo tên';
+  const gk = JSON.stringify(n.recentGifts || []) + n.giftId;
+  const gl = $('nhGiftRecent');
+  if (gl.dataset.k !== gk) {
+    gl.dataset.k = gk;
+    const rg = n.recentGifts || [];
+    if (!rg.length) gl.innerHTML = '<li class="empty">Chưa nhận quà nào. Nhờ ai đó tặng thử quà đã ghim (hoặc tự tặng bằng nick phụ).</li>';
+    else
+      gl.replaceChildren(
+        ...rg.map((g) => {
+          const li = document.createElement('li');
+          const b = document.createElement('b');
+          b.textContent = g.name;
+          const nm = document.createElement('span');
+          nm.className = 'nm';
+          nm.textContent = ' · ' + g.user + (g.id ? ' · mã ' + g.id : '');
+          li.append(b, nm);
+          const pick = document.createElement('button');
+          const chosen = (n.giftId && g.id === n.giftId) || (!n.giftId && g.name.toLowerCase() === (n.giftName || '').toLowerCase());
+          pick.textContent = chosen ? '✅ Đang dùng' : 'Chọn';
+          pick.disabled = chosen;
+          pick.onclick = () => set({ giftName: g.name, giftId: g.id || '' });
+          li.append(pick);
+          return li;
+        })
+      );
+  }
+  const key = JSON.stringify(n.queue.map((q) => [q.id, q.prio]));
   const ol = $('nhQueue');
   if (ol.dataset.k === key) return;
   ol.dataset.k = key;
@@ -61,7 +91,7 @@ function render(s) {
     ...n.queue.map((q, i) => {
       const li = document.createElement('li');
       const b = document.createElement('b');
-      b.textContent = q.song;
+      b.textContent = (q.prio ? '⭐ ' : '') + q.song;
       const nm = document.createElement('span');
       nm.className = 'nm';
       nm.textContent = ' · ' + q.name;
@@ -98,6 +128,8 @@ $('nhStop').onclick = () => cmd('stop');
 $('nhClear').onclick = () => {
   if (cur && cur.queue.length && confirm('Xóa hết ' + cur.queue.length + ' bài đang chờ?')) cmd('clear');
 };
+$('nhGiftMode').onchange = (e) => set({ giftMode: e.target.value });
+$('nhGiftNameSave').onclick = () => set({ giftName: $('nhGiftName').value, giftId: '' });
 $('nhAutoVideo').onchange = (e) => set({ autoVideo: e.target.checked });
 $('nhAutoLyric').onchange = (e) => set({ autoLyric: e.target.checked });
 $('nhAutoLen').onchange = (e) => set({ autoLen: e.target.checked });

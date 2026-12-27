@@ -142,6 +142,11 @@ class Hub {
     } catch (e) {
       /* bỏ qua */
     }
+    try {
+      this.nhac.onGift(user, gift, now); // quà đã ghim trong "Ý muốn của người xem" của TikTok -> order nhạc
+    } catch (e) {
+      /* bỏ qua */
+    }
     // giftPoints = false: quà chỉ để cảm ơn, KHÔNG cộng điểm chọn người chơi (an toàn nhất với quy định quà tặng của TikTok)
     const banking = this.interaction.frozen; // đang trong ván: điểm quà được giữ lại, hết ván mới cộng
     const pts = this.cfg.giftPoints !== false ? this.interaction.addGift(user, Number(gift.diamonds) || 0, Number(gift.count) || 1) : 0;

@@ -90,7 +90,7 @@ function makeHandlers(hub) {
       const prev = groups.get(key);
       if (!prev) {
         groups.set(key, { count: repeat, at: now });
-        hub.onGift(user, { name, diamonds, count: repeat, key });
+        hub.onGift(user, { name, diamonds, count: repeat, key, id: String(data.giftId || g.id || '') });
       } else {
         const delta = repeat - prev.count;
         if (delta > 0) {

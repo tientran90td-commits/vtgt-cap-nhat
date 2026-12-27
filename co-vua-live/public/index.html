@@ -98,7 +98,7 @@
 
       <div class="card" id="nhacCard">
         <h2>🎵 Order nhạc <small class="muted">người xem bình luận <b>ms: tên bài + ca sĩ</b></small></h2>
-        <p class="hint tiny">Ví dụ người xem gõ: <b>ms: Lạc Trôi + Sơn Tùng</b> hoặc <b>ms: Hoa nở không màu remix</b>. Bài vào hàng chờ, hiện trên màn hình LIVE. Tới lượt thì máy tự mở bài trong app nghe nhạc của bạn. Order bằng bình luận, không cần quà.</p>
+        <p class="hint tiny">Ví dụ người xem gõ: <b>ms: Lạc Trôi + Sơn Tùng</b> hoặc <b>ms: Hoa nở không màu remix</b>. Bài vào hàng chờ, hiện trên màn hình LIVE. Tới lượt thì máy tự mở bài trong app nghe nhạc của bạn.</p>
         <label class="chk"><input type="checkbox" id="nhOn"> Nhận order nhạc</label>
         <div id="nhNow" class="status"></div>
         <div class="btnrow">
@@ -125,6 +125,26 @@
             <label>Đổi dòng mỗi <input id="nhLyricSec" type="number" min="2" max="15" style="width:56px"> giây</label>
           </div>
         </div>
+        <details id="nhGiftBox">
+          <summary>🎁 Quà order nhạc (mục "Ý muốn của người xem" của TikTok)</summary>
+          <p class="hint tiny">Trong TikTok LIVE Studio, vào <b>Ý muốn của người xem</b>, ghim quà (vd <b>Nhạc tự do</b>) với việc "Order nhạc". TikTok tự hiện ô đó cho người xem. Game chỉ nhận biết quà này, không tự ghi chữ xin quà lên màn hình. Người tặng quà rồi gõ <b>ms: tên bài + ca sĩ</b> (trong 10 phút) là bài được xếp lên đầu hàng chờ.</p>
+          <div class="row">
+            <label>Cách dùng quà
+              <select id="nhGiftMode">
+                <option value="uu-tien">Ai cũng order bằng bình luận, người tặng quà này được phát trước</option>
+                <option value="chi-qua">Chỉ người tặng quà này mới order được</option>
+                <option value="tat">Không dùng quà (chỉ bình luận)</option>
+              </select>
+            </label>
+          </div>
+          <div class="row">
+            <label>Tên quà <input type="text" id="nhGiftName" style="width:160px"></label>
+            <button id="nhGiftNameSave">💾 Lưu</button>
+            <span id="nhGiftIdNow" class="hint tiny"></span>
+          </div>
+          <div class="hint tiny">Quà vừa nhận (bấm "Chọn" vào đúng quà bạn đã ghim để game nhận chính xác):</div>
+          <ul id="nhGiftRecent" class="nh-queue"></ul>
+        </details>
         <details>
           <summary>Cài đặt + chọn app mở nhạc (TBrowser...)</summary>
           <label class="chk"><input type="checkbox" id="nhAuto"> Tới lượt thì tự mở bài trong app</label>

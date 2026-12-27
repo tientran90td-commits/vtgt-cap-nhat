@@ -543,3 +543,10 @@ LOGO TEN KENH (MOI)
      danh sach luot len de cau dang hat luon o giua, mep tren/duoi mo dan.
    - Ban 81: GON HON. Bo bang "ORDER NHAC" rieng o cot giua (khi dung o loi): o loi goc duoi phai hien luon dong
      "Tiep: bai sau · nguoi order". Huong dan "go ms: ten bai + ca si" dua vao o "Can biet".
+   - Ban 82: NHAN BIET QUA ORDER NHAC (dung voi muc "Y muon cua nguoi xem" chinh thuc cua TikTok LIVE Studio).
+     Ghim qua (vd "Nhac tu do") voi viec "Order nhac" trong TikTok LIVE Studio. Game nhan biet qua do:
+       + Nguoi tang qua roi go "ms: ten bai" trong 10 phut -> bai len dau hang cho (co dau sao trong bang dieu khien).
+       + Nguoi da co bai dang cho ma tang qua -> bai do duoc day len truoc.
+     Bang dieu khien -> Order nhac -> "Qua order nhac": chon che do (uu tien / chi nhan order kem qua / tat),
+     ten qua, va bam "Chon" o qua vua nhan de game nhan chinh xac theo ma qua.
+     Game KHONG tu ghi chu xin qua len man hinh (TikTok tu hien o "Y muon cua nguoi xem").
