@@ -277,4 +277,66 @@ async function timBanCoLoi(song, video) {
   return more ? tryList([more, ...(more.alts || []).slice(0, 2)]) : null;
 }
 
-module.exports = { timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };
+/**
+ * Video YouTube đề xuất phát tiếp (cột "tiếp theo" bên phải trang video). Trả về [{id, title, sec}].
+ * Đọc từ trang video: YouTube đổi giao diện thì có thể không đọc được (trả về []).
+ */
+async function timGoiY(videoId) {
+  if (!/^[\w-]{11}$/.test(String(videoId || ''))) return [];
+  const r = await fetch('https://www.youtube.com/watch?v=' + videoId + '&hl=vi', { headers: { 'User-Agent': UA, 'Accept-Language': 'vi,en;q=0.8' }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error('YouTube trả lỗi ' + r.status);
+  const html = await r.text();
+  const out = [];
+  const seen = new Set([videoId]);
+  const add = (id, title, len) => {
+    if (!id || seen.has(id) || !title) return;
+    seen.add(id);
+    try {
+      title = JSON.parse('"' + title + '"');
+    } catch (e) {
+      /* giữ nguyên */
+    }
+    out.push({ id, title: String(title).slice(0, 120), sec: secs(len) });
+  };
+  // kiểu cũ: compactVideoRenderer
+  let from = 0;
+  while (out.length < 25) {
+    const i = html.indexOf('"compactVideoRenderer":{"videoId":"', from);
+    if (i < 0) break;
+    from = i + 30;
+    const part = html.slice(i, i + 5000);
+    const id = (/"videoId":"([\w-]{11})"/.exec(part) || [])[1];
+    const title = (/"title":\{(?:"accessibility":\{.*?\},)?"simpleText":"((?:[^"\\]|\\.)*)"/.exec(part) || /"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/.exec(part) || [])[1];
+    const len = (/"lengthText":\{.{0,400}?"simpleText":"([\d:]+)"/.exec(part) || [])[1];
+    add(id, title, len);
+  }
+  // kiểu mới: lockupViewModel (chỉ lấy video, bỏ danh sách phát / mix)
+  from = 0;
+  while (out.length < 25) {
+    const i = html.indexOf('"lockupViewModel":{', from);
+    if (i < 0) break;
+    from = i + 20;
+    const part = html.slice(i, i + 8000);
+    if (!/"contentType":"LOCKUP_CONTENT_TYPE_VIDEO"/.test(part.slice(0, 3000)) && /"contentType":"LOCKUP_CONTENT_TYPE_(PLAYLIST|PODCAST)/.test(part.slice(0, 3000))) continue;
+    const id = (/"contentId":"([\w-]{11})"/.exec(part) || [])[1];
+    const title = (/"lockupMetadataViewModel":\{"title":\{"content":"((?:[^"\\]|\\.)*)"/.exec(part) || [])[1];
+    const len = (/"text":"(\d{1,2}:\d{2}(?::\d{2})?)"/.exec(part) || [])[1];
+    add(id, title, len);
+  }
+  return out;
+}
+
+/** Tên video -> tên bài để tìm lời: bỏ phần sau dấu | hoặc trong ngoặc, bỏ "Official MV"... */
+function tenBaiTuVideo(title) {
+  let t = String(title || '').split('|')[0];
+  t = t.replace(/[([【].*?[)\]】]/g, ' ').replace(/\b(official|music video|mv|m\/v|lyrics?|audio|visualizer|video)\b/gi, ' ');
+  return t.replace(/\s{2,}/g, ' ').replace(/^[\s\-–]+|[\s\-–]+$/g, '').trim().slice(0, 80);
+}
+
+/** Tên video có phải bản live / cover / karaoke... (không phải bản gốc) không. */
+function khongPhaiBanGoc(title) {
+  const tw = words(title);
+  return NOT_ORIGINAL.some((ph) => hasPhrase(tw, ph));
+}
+
+module.exports = { timGoiY, tenBaiTuVideo, khongPhaiBanGoc, timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };

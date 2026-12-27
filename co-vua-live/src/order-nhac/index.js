@@ -36,6 +36,7 @@ const MAC_DINH = {
   // Quà đã ghim trong mục "Ý muốn của người xem" (TikTok LIVE Studio) để order nhạc.
   // TikTok tự hiện ô "quà -> order nhạc" cho người xem, game chỉ nhận biết quà đó, KHÔNG tự ghi chữ xin quà lên màn hình.
   locOn: true, // lọc bài 18+: nặng thì không mở (nhắc chọn bài khác), hơi hơi vẫn mở bình thường
+  autoGoiY: true, // hết hàng chờ thì tự phát bài YouTube đề xuất
   viOnly: true, // chỉ mở nhạc Việt
   nheOnly: true, // chỉ mở nhạc nhẹ (chặn remix, EDM, vinahouse, nonstop, DJ, rock...)
   chan: loc.CHAN_MAC_DINH, // thể loại / ca sĩ không mở (mặc định: nhạc rap), cách nhau bằng dấu phẩy
@@ -148,6 +149,8 @@ class OrderNhac {
     }
     // tìm trước video + lời để lọc bài 18+ ngay (bài không hợp lệ bị bỏ khỏi hàng chờ, nhắc chọn bài khác)
     this.prepare(item).then(() => this.checkItem(item)).catch(() => {});
+    // đang phát bài đề xuất của YouTube: nhường ngay cho bài người xem order
+    if (this.playing && this.playing.isAuto && this.s.auto) this.next(now);
     feed(`🎵 ${who} order: ${song} (thứ ${this.queue.indexOf(item) + 1 + (this.playing ? 1 : 0)})`);
     if (!this.playing && this.s.auto) this.next(now);
     return true;
@@ -252,6 +255,7 @@ class OrderNhac {
   /** Mở bài trong app (gọi mo-nhac.js): có video thì mở thẳng video, không thì mở trang tìm bài. */
   open(item, now = Date.now()) {
     if (!item) return { ok: false, error: 'Chưa có bài nào' };
+    this.daPhat(item);
     if (this.s.playerMode !== 'app' && item.video) {
       // trang phát nhạc riêng: đang mở thì tự nạp bài theo trạng thái, chưa mở thì mở nó trong app
       item.syncStart = now + (Number(this.s.lyricDelay) || 0) * 1000; // tạm, trang phát sẽ báo giây chính xác
@@ -266,6 +270,51 @@ class OrderNhac {
     item.syncStart = now + (Number(this.s.lyricDelay) || 0) * 1000; // lời chạy từ lúc này
     if (!r.ok) this.hub.notice = { id: now, text: 'Order nhạc: ' + r.msg, kind: 'warn' };
     return r.ok ? { ok: true } : { ok: false, error: r.msg };
+  }
+
+  /** Ghi bài đã phát (để bài đề xuất không lặp lại). */
+  daPhat(item) {
+    this.played = this.played || [];
+    if (item.video && !this.played.includes(item.video.id)) this.played.push(item.video.id);
+    if (this.played.length > 60) this.played.shift();
+  }
+
+  /** Tìm bài YouTube đề xuất từ bài vừa phát, lọc theo cài đặt (nhạc Việt, nhạc nhẹ, danh sách chặn, 18+) rồi phát. */
+  async goiY(now = Date.now(), lan = 0) {
+    if (this.dangGoiY || lan > 3) return;
+    this.dangGoiY = true;
+    let pick = null;
+    try {
+      const list = await tim.timGoiY(this.lastVid);
+      const played = new Set(this.played || []);
+      pick = list.find((v) => {
+        if (played.has(v.id) || (v.sec && (v.sec < 60 || v.sec > 10 * 60))) return false;
+        if (tim.khongPhaiBanGoc(v.title)) return false;
+        if (loc.chuBiChan(v.title, this.s.chan)) return false;
+        if (this.s.nheOnly !== false && loc.chuBiChan(v.title, loc.NHAC_MANH)) return false;
+        if (this.s.viOnly !== false && !loc.laNhacViet({ title: v.title })) return false;
+        if (loc.cham({ title: v.title }).muc === 'nang') return false;
+        return true;
+      });
+    } catch (e) {
+      this.log('Order nhạc: không lấy được bài đề xuất: ' + e.message);
+    }
+    this.dangGoiY = false;
+    if (!pick || this.playing || this.queue.length) return; // có người order trong lúc tìm -> thôi
+    const song = tim.tenBaiTuVideo(pick.title) || pick.title;
+    const item = { id: ++this.seq, uid: 'goi-y', name: 'Gợi ý YouTube', avatar: '', song, k: key(song), at: Date.now(), isAuto: true, video: { ...pick, alts: [] }, lan };
+    (this.played = this.played || []).push(pick.id);
+    this.playing = item;
+    item.startedAt = Date.now();
+    if (this.s.readOut) {
+      try {
+        const cue = this.hub.match.voice.push('mc', `Mời mọi người nghe tiếp bài ${song}.`, { at: Date.now(), prio: 1 });
+        if (cue) cue.noCaption = true;
+      } catch (e) {
+        /* bỏ qua */
+      }
+    }
+    this.play(item);
   }
 
   /** Lọc bài 18+. Trả về true nếu được phát. Bài bị từ chối: bỏ khỏi hàng chờ (hoặc chuyển bài nếu đang phát) và nhắc chọn bài khác. */
@@ -287,6 +336,14 @@ class OrderNhac {
     item.rating = r;
     if (r.muc !== 'nang') return (item.verdict = true); // bình thường + hơi hơi: mở bình thường
     item.verdict = false;
+    if (item.isAuto) {
+      // bài đề xuất không hợp (lời 18+...): lặng lẽ bỏ, tìm bài đề xuất khác
+      if (this.playing === item) {
+        this.playing = null;
+        this.goiY(now, (item.lan || 0) + 1);
+      }
+      return false;
+    }
     // từ chối
     const inQueue = this.queue.indexOf(item);
     if (inQueue >= 0) this.queue.splice(inQueue, 1);
@@ -333,9 +390,15 @@ class OrderNhac {
     return { ok: true };
   }
 
-  next(now = Date.now()) {
+  next(now = Date.now(), opt = {}) {
+    const prev = this.playing;
+    if (prev && prev.video) this.lastVid = prev.video.id;
     this.playing = this.queue.shift() || null;
-    if (!this.playing) return { ok: true };
+    if (!this.playing) {
+      // hết hàng chờ: tự phát bài YouTube đề xuất (giống YouTube tự phát tiếp)
+      if (this.s.autoGoiY !== false && this.s.auto && !opt.manualStop && this.lastVid) this.goiY(now);
+      return { ok: true };
+    }
     this.playing.startedAt = now;
     if (this.s.readOut) {
       try {
@@ -435,6 +498,7 @@ class OrderNhac {
         if (p.lyricDelay !== undefined) s.lyricDelay = clampInt(p.lyricDelay, 0, 20, 4);
         if (p.locOn !== undefined) s.locOn = !!p.locOn;
         if (p.viOnly !== undefined) s.viOnly = !!p.viOnly;
+        if (p.autoGoiY !== undefined) s.autoGoiY = !!p.autoGoiY;
         if (p.nheOnly !== undefined) s.nheOnly = !!p.nheOnly;
         if (p.chan !== undefined) s.chan = String(p.chan).slice(0, 2000);
         if (p.duckVol !== undefined) s.duckVol = clampInt(p.duckVol, 0, 100, 25);
@@ -494,6 +558,7 @@ class OrderNhac {
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
       playerMode: s.playerMode || 'trang', playerOn: this.playerOn(),
+      autoGoiY: s.autoGoiY !== false,
       locOn: s.locOn !== false, viOnly: s.viOnly !== false, nheOnly: s.nheOnly !== false, rejected: this.rejected || [], chan: s.chan == null ? loc.CHAN_MAC_DINH : s.chan,
       duck: !!this.duck && Date.now() - (this.duckAt || 0) < 60000, duckVol: s.duckVol == null ? 25 : s.duckVol,
       giftMode: s.giftMode, giftName: s.giftName, giftId: s.giftId, recentGifts: this.recentGifts,
