@@ -590,3 +590,6 @@ LOGO TEN KENH (MOI)
    - Ban 95: Cau dang hat khong bi cat 2 ben (to len bang co chu, cau dai tu xuong dong), chua mep phai cho tim bay.
      Kho loi chi co loi KHONG moc giay -> game tim them ban co phu de khop giay; neu van khong co thi hien loi cuon cham,
      KHONG to sang cau nao (tranh sang sai cau so voi tieng hat).
+   - Ban 96: CHI MO NHAC VIET (bat/tat trong Cai dat): xet loi trong kho loi (du chu co dau tieng Viet) hoac ten video co dau
+     tieng Viet, bo ban "Vietsub" (bai nuoc ngoai dich loi). Khong phai nhac Viet -> khong mo, MC nhac chon bai khac.
+     Bai khong co loi: KHONG doi sang video khac nua, chi thu phu de loi cua chinh video dang mo.

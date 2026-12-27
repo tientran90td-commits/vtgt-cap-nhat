@@ -36,6 +36,7 @@ const MAC_DINH = {
   // Quà đã ghim trong mục "Ý muốn của người xem" (TikTok LIVE Studio) để order nhạc.
   // TikTok tự hiện ô "quà -> order nhạc" cho người xem, game chỉ nhận biết quà đó, KHÔNG tự ghi chữ xin quà lên màn hình.
   locOn: true, // lọc bài 18+: nặng thì không mở (nhắc chọn bài khác), hơi hơi vẫn mở bình thường
+  viOnly: true, // chỉ mở nhạc Việt
   chan: loc.CHAN_MAC_DINH, // thể loại / ca sĩ không mở (mặc định: nhạc rap), cách nhau bằng dấu phẩy
   duckVol: 25, // MC đang nói: nhạc nhỏ lại còn bao nhiêu % (trang phát nhạc)
   playerMode: 'trang', // 'trang': phát trong 1 trang nhạc riêng của game (1 tab, tự chuyển bài, lời khớp giây) | 'app': mở từng video trong app
@@ -233,14 +234,10 @@ class OrderNhac {
             // kho lời không có (hay gặp với bài Việt): tìm bản nhạc khác của bài này có phụ đề lời (khớp giây)
             // -> đổi sang phát bản đó để nhạc và lời đi cùng nhau
             // chỉ có lời không mốc giây (không khớp được tiếng hát) cũng thử tìm bản có phụ đề khớp giây
-            if ((item.auto && item.auto.synced) || !item.video || item.syncStart) return; // đã mở bài rồi thì thôi không đổi bản
-            return tim.timBanCoLoi(item.song, item.video).then((r) => {
-              if (!r) return;
-              item.auto = r.loi;
-              if (r.video.id !== item.video.id) {
-                const others = [item.video, ...(item.video.alts || [])].filter((v) => v.id !== r.video.id).map(({ alts, ...v }) => v);
-                item.video = { ...r.video, alts: others.slice(0, 5) };
-              }
+            // kho lời không có lời khớp giây: thử phụ đề lời có sẵn trong CHÍNH video đang mở (không đổi sang video khác)
+            if ((item.auto && item.auto.synced) || !item.video || item.syncStart) return;
+            return tim.timPhuDe(item.video.id).then((l) => {
+              if (l) item.auto = l;
             }).catch((e) => this.log('Order nhạc: không lấy được phụ đề: ' + e.message));
           });
       })
@@ -279,6 +276,10 @@ class OrderNhac {
     let r = loc.cham({ song: item.song, title: (item.video && item.video.title) || '', lyrics });
     const cam = loc.chuBiChan(`${item.song} ${(item.video && item.video.title) || ''}`, this.s.chan);
     if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
+    else if (this.s.viOnly !== false && item.video) {
+      const khoLoi = a && a.name !== 'Phụ đề YouTube' ? [a.plain || '', (a.synced || []).map((x) => x[1]).join('\n')].join('\n') : this.lyrics[item.k] || '';
+      if (!loc.laNhacViet({ title: item.video.title || '', song: item.song, lyrics: khoLoi })) r = { muc: 'nang', ly_do: 'không phải nhạc Việt' };
+    }
     item.rating = r;
     const gifted = item.gifts > 0;
     if (r.muc !== 'nang') return (item.verdict = true); // bình thường + hơi hơi: mở bình thường
@@ -430,6 +431,7 @@ class OrderNhac {
         for (const k of ['on', 'auto', 'readOut', 'hushBgm', 'showLive', 'lyricOn', 'autoVideo', 'autoLyric', 'autoLen']) if (p[k] !== undefined) s[k] = !!p[k];
         if (p.lyricDelay !== undefined) s.lyricDelay = clampInt(p.lyricDelay, 0, 20, 4);
         if (p.locOn !== undefined) s.locOn = !!p.locOn;
+        if (p.viOnly !== undefined) s.viOnly = !!p.viOnly;
         if (p.chan !== undefined) s.chan = String(p.chan).slice(0, 2000);
         if (p.duckVol !== undefined) s.duckVol = clampInt(p.duckVol, 0, 100, 25);
         if (p.playerMode !== undefined && ['trang', 'app'].includes(p.playerMode)) s.playerMode = p.playerMode;
@@ -488,7 +490,7 @@ class OrderNhac {
     return {
       on: s.on, perUser: s.perUser, max: s.max, auto: s.auto, autoNext: s.autoNext, readOut: s.readOut, hushBgm: s.hushBgm, showLive: s.showLive,
       playerMode: s.playerMode || 'trang', playerOn: this.playerOn(),
-      locOn: s.locOn !== false, rejected: this.rejected || [], chan: s.chan == null ? loc.CHAN_MAC_DINH : s.chan,
+      locOn: s.locOn !== false, viOnly: s.viOnly !== false, rejected: this.rejected || [], chan: s.chan == null ? loc.CHAN_MAC_DINH : s.chan,
       duck: !!this.duck && Date.now() - (this.duckAt || 0) < 60000, duckVol: s.duckVol == null ? 25 : s.duckVol,
       giftMode: s.giftMode, giftName: s.giftName, giftId: s.giftId, recentGifts: this.recentGifts,
       credits: [...this.credits.values()].filter((c) => c.n > 0).length,

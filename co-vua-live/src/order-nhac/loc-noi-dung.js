@@ -74,4 +74,26 @@ function chuBiChan(text, list) {
   return '';
 }
 
-module.exports = { cham, chuBiChan, CHAN_MAC_DINH };
+// ----- CHỈ MỞ NHẠC VIỆT -----
+const DAU_VIET = /[ăâđêôơưạảãáàẹẻẽéèịỉĩíìọỏõóòụủũúùỵỷỹýỳấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]/giu;
+const SUB_NGOAI = /\b(vietsub|engsub|kara\s*vietsub|lyrics?\s*\+\s*vietsub|phiên âm|pinyin|romanized|thai\s*sub)\b/iu;
+
+/** Tỉ lệ chữ có dấu tiếng Việt trong 1 đoạn chữ (0..1). */
+function tiLeViet(t) {
+  const letters = (String(t || '').match(/\p{L}/gu) || []).length;
+  if (!letters) return 0;
+  return (String(t).match(DAU_VIET) || []).length / letters;
+}
+
+/**
+ * Có phải nhạc Việt không. title = tên video YouTube, lyrics = lời trong KHO LỜI (không tính phụ đề video, vì bài nước ngoài
+ * hay có phụ đề dịch tiếng Việt). Lời có trong kho: xét lời (>= 8% chữ có dấu). Không có lời: xét tên video có dấu tiếng Việt
+ * và không phải bản "Vietsub" (bài nước ngoài dịch lời).
+ */
+function laNhacViet({ title = '', song = '', lyrics = '' }) {
+  if (SUB_NGOAI.test(title)) return false;
+  if (String(lyrics).replace(/\s/g, '').length > 40) return tiLeViet(lyrics) >= 0.08;
+  return tiLeViet(title) > 0 || tiLeViet(song) > 0.05;
+}
+
+module.exports = { cham, chuBiChan, CHAN_MAC_DINH, laNhacViet };
