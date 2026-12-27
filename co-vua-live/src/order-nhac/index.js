@@ -167,6 +167,12 @@ class OrderNhac {
   onGift(user, gift, now = Date.now()) {
     if (!user || !gift) return;
     this.recentGifts = [{ name: String(gift.name || '').slice(0, 40), id: String(gift.id || ''), user: user.name, at: now }, ...this.recentGifts.filter((g) => !(g.name === gift.name && g.id === String(gift.id || '')))].slice(0, 8);
+    try {
+      // ghi ra file để dễ kiểm tra tên / mã quà TikTok gửi về (data/qua-gan-day.json)
+      fs.writeFileSync(path.join(path.dirname(this.file), 'qua-gan-day.json'), JSON.stringify(this.recentGifts, null, 1));
+    } catch (e) {
+      /* bỏ qua */
+    }
     if (!this.s.on || this.s.giftMode === 'tat' || !this.isOrderGift(gift)) return;
     this.addGifts(user, Number(gift.count) || 1, now);
   }
