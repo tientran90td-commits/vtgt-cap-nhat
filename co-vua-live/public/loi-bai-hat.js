@@ -1,16 +1,16 @@
 /*
  * Ô LỜI BÀI HÁT góc dưới bên phải màn hình LIVE, chỗ nhân vật MC (module riêng). Chỉ hiện khi đang phát bài order.
  * Bật ô này thì dòng chữ "CỜ VUA LIVE" trên cùng được ẩn đi.
- *  - Dòng trên: bài đang phát + người order.
- *  - Bên dưới: lời bài hát chủ phòng dán vào bảng điều khiển, tự chạy 2 dòng một, đổi sau mỗi vài giây.
- *  - Chưa có bài: nhắc cách order "ms: tên bài + ca sĩ".
+ *  - Hiện cả bài lời thành danh sách, hát tới câu nào câu đó SÁNG lên, danh sách LƯỚT LÊN để câu đang hát luôn ở giữa.
+ *  - Lời có mốc thời gian (tự tìm): chạy đúng theo giây từ lúc mở bài.
+ *  - Lời không có mốc (bạn tự dán / kho lời không có giây): mỗi câu sáng vài giây rồi sang câu sau.
  * Máy chủ: src/order-nhac (lời lưu ở data/loi-bai-hat.json).
  */
 let box = null;
 let songKey = '';
-let lines = [];
-let startAt = 0;
-let shownIdx = -1;
+let lines = []; // [[ms | null, câu]]
+let startAt = 0; // lời không có mốc: tính từ lúc này
+let cur = -2;
 let lastState = null;
 let offset = 0; // giờ máy chủ - giờ máy này
 
@@ -20,9 +20,58 @@ function ensureBox() {
   if (!wrap) return null;
   box = document.createElement('div');
   box.id = 'lyricBox';
-  box.innerHTML = '<div class="ly-head"><span class="ly-eq"><i></i><i></i><i></i></span><b class="ly-song"></b><span class="ly-by"></span></div><div class="ly-body"><div class="ly-l1"></div><div class="ly-l2"></div></div>';
+  box.innerHTML = '<div class="ly-head"><span class="ly-eq"><i></i><i></i><i></i></span><b class="ly-song"></b></div><div class="ly-view"><div class="ly-track"></div></div>';
   wrap.appendChild(box);
   return box;
+}
+
+function buildTrack(b, p) {
+  const track = b.querySelector('.ly-track');
+  if (p.synced && p.synced.length) lines = p.synced.map(([t, x]) => [t, x || '♪ ♫ ♪']);
+  else if (p.lyrics) lines = p.lyrics.split('\n').map((x) => [null, x]);
+  else lines = [];
+  track.replaceChildren(
+    ...(lines.length ? lines : [[null, p.finding ? '🔎 Đang tìm lời bài hát…' : '♪ ♫ ♪']]).map(([, x]) => {
+      const d = document.createElement('div');
+      d.className = 'ly-line';
+      d.textContent = x;
+      return d;
+    })
+  );
+  b.classList.toggle('nolyric', !lines.length);
+  track.style.transition = 'none';
+  track.style.transform = 'translateY(0)';
+  cur = -2;
+}
+
+/** Câu đang hát (−1 = chưa tới câu đầu). */
+function currentIndex(p, n) {
+  if (!lines.length) return 0;
+  if (lines[0][0] != null) {
+    if (!p.syncStart) return -1;
+    const t = Date.now() + offset - p.syncStart;
+    let i = -1;
+    for (let k = 0; k < lines.length && lines[k][0] <= t; k++) i = k;
+    return i;
+  }
+  const step = Math.max(2, Number(n.lyricSec) || 4) * 1000;
+  return Math.floor((performance.now() - startAt) / step) % lines.length;
+}
+
+function moveTo(b, idx) {
+  const view = b.querySelector('.ly-view');
+  const track = b.querySelector('.ly-track');
+  const all = track.children;
+  for (let k = 0; k < all.length; k++) {
+    all[k].classList.toggle('on', k === idx);
+    all[k].classList.toggle('done', k < idx);
+  }
+  // câu đang hát nằm giữa khung (chưa tới câu đầu thì câu đầu nằm giữa)
+  const el = all[Math.max(0, idx)];
+  if (!el) return;
+  const y = el.offsetTop + el.offsetHeight / 2 - view.clientHeight / 2;
+  track.style.transition = '';
+  track.style.transform = `translateY(${(-Math.max(0, y)).toFixed(1)}px)`;
 }
 
 export function renderLyrics(s) {
@@ -34,85 +83,25 @@ export function renderLyrics(s) {
   const showBox = on && !!n.playing;
   b.classList.toggle('show', showBox);
   document.body.classList.toggle('lyric-on', showBox); // đẩy bong bóng lời MC lên trên ô lời
-  if (!showBox) return;
+  if (!showBox) {
+    songKey = '';
+    return;
+  }
   if (s !== lastState) {
     lastState = s;
     if (s.serverNow) offset = s.serverNow - Date.now();
   }
   const p = n.playing;
-  const key = p ? p.id + '|' + p.lyricAt + '|' + p.lyrics.length + '|' + (p.synced ? p.synced.length : 0) : 'none';
+  const key = [p.id, p.lyricAt, p.lyrics.length, p.synced ? p.synced.length : 0, p.finding ? 1 : 0].join('|');
   if (key !== songKey) {
     songKey = key;
-    lines = p && p.lyrics ? p.lyrics.split('\n') : [];
+    b.querySelector('.ly-song').textContent = p.song + ' · ' + p.name;
+    buildTrack(b, p);
     startAt = performance.now();
-    shownIdx = -1;
-    b.classList.toggle('idle', !p);
-    b.classList.toggle('sync', !!(p && p.synced));
-    b.classList.toggle('nolyric', !!p && !lines.length && !p.synced);
-    b.querySelector('.ly-song').textContent = p ? p.song : '🎵 ORDER NHẠC';
-    b.querySelector('.ly-by').textContent = p ? 'theo yêu cầu của ' + p.name : '';
   }
-  const l1 = b.querySelector('.ly-l1');
-  const l2 = b.querySelector('.ly-l2');
-  if (!p) {
-    if (shownIdx !== -2) {
-      shownIdx = -2;
-      l1.innerHTML = 'Bình luận <i>ms: tên bài + ca sĩ</i> để order nhạc';
-      l2.textContent = '';
-    }
-    return;
+  const idx = currentIndex(p, n);
+  if (idx !== cur) {
+    cur = idx;
+    moveTo(b, idx);
   }
-  if (p.synced && p.synced.length) return syncedLine(b, p, l1, l2);
-  if (!lines.length) {
-    const t = p.finding ? '🔎 Đang tìm lời bài hát…' : '♪ ♫ ♪';
-    if (shownIdx !== t) {
-      shownIdx = t;
-      l1.textContent = t;
-      l2.textContent = '';
-    }
-    return;
-  }
-  const step = Math.max(2, Number(n.lyricSec) || 4) * 1000;
-  const pairs = Math.ceil(lines.length / 2);
-  const idx = Math.floor((performance.now() - startAt) / step) % pairs;
-  if (idx === shownIdx) return;
-  shownIdx = idx;
-  const body = b.querySelector('.ly-body');
-  body.classList.remove('swap');
-  void body.offsetWidth; // chạy lại hiệu ứng chuyển dòng
-  body.classList.add('swap');
-  l1.textContent = lines[idx * 2] || '';
-  l2.textContent = lines[idx * 2 + 1] || '';
-}
-
-/** Lời có mốc thời gian: hiện câu đang hát + câu kế tiếp, chạy theo giây từ lúc mở bài. */
-function syncedLine(b, p, l1, l2) {
-  const L = p.synced;
-  if (!p.syncStart) {
-    if (shownIdx !== 'wait') {
-      shownIdx = 'wait';
-      l1.textContent = '⏳ Đang mở bài…';
-      l2.textContent = '';
-    }
-    return;
-  }
-  const t = Date.now() + offset - p.syncStart;
-  let i = -1;
-  for (let k = 0; k < L.length; k++) {
-    if (L[k][0] <= t) i = k;
-    else break;
-  }
-  const mark = i + '|' + p.syncStart;
-  if (mark === shownIdx) return;
-  shownIdx = mark;
-  const body = b.querySelector('.ly-body');
-  body.classList.remove('swap');
-  void body.offsetWidth;
-  body.classList.add('swap');
-  // câu trống trong lời (đoạn nhạc dạo) -> hiện nốt nhạc
-  const cur = i < 0 ? '♪ ♫ ♪' : L[i][1] || '♪ ♫ ♪';
-  let nx = '';
-  for (let k = i + 1; k < L.length && !nx; k++) nx = L[k][1];
-  l1.textContent = cur;
-  l2.textContent = nx;
 }

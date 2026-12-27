@@ -539,3 +539,5 @@ LOGO TEN KENH (MOI)
      Code: src/order-nhac/tim-nhac.js.
    - Ban 79: O loi bai hat doi xuong GOC DUOI BEN PHAI (cho nhan vat MC), chi hien khi dang phat bai order.
      Bong bong loi MC tu day len tren o loi. Dong chu "CO VUA LIVE" van an khi bat o loi.
+   - Ban 80: O loi to hon (gan nua man hinh ngang), hien CA BAI loi, hat toi cau nao cau do sang vang + to len,
+     danh sach luot len de cau dang hat luon o giua, mep tren/duoi mo dan.

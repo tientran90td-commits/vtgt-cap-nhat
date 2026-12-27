@@ -6,40 +6,58 @@
   position: absolute;
   right: 0.3rem;
   bottom: 0.35rem;
-  width: calc(40% - 0.6rem);
+  width: calc(48% - 0.6rem);
   z-index: 7;
   overflow: hidden;
-  padding: 0.28rem 0.45rem 0.32rem;
-  border-radius: 0.75rem;
+  padding: 0.35rem 0.5rem 0.35rem;
+  border-radius: 0.85rem;
   border: 0.06rem solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, rgba(30, 38, 78, 0.88), rgba(10, 14, 32, 0.9));
+  background: linear-gradient(180deg, rgba(30, 38, 78, 0.86), rgba(10, 14, 32, 0.9));
   box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.5), inset 0 0.06rem 0 rgba(255, 255, 255, 0.14);
   text-align: center;
   pointer-events: none;
 }
-#stage[data-layout="landscape"] #lyricBox.show { width: 30%; }
-#lyricBox::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 0.14rem; background: linear-gradient(90deg, #2ee6a6, #4fd8ff, #c77dff); }
+#stage[data-layout="landscape"] #lyricBox.show { width: 34%; }
+#lyricBox::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 0.16rem; background: linear-gradient(90deg, #2ee6a6, #4fd8ff, #c77dff); }
 
-#lyricBox .ly-head { display: flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 0; white-space: nowrap; }
-#lyricBox .ly-song { font-size: 0.66rem; font-weight: 900; color: #c8ffe9; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-#lyricBox .ly-by { display: none; }
-#lyricBox .ly-eq { display: inline-flex; align-items: flex-end; gap: 0.06rem; height: 0.6rem; flex: none; }
-#lyricBox .ly-eq i { display: block; width: 0.1rem; border-radius: 0.05rem; background: #2ee6a6; animation: lyEq 0.9s ease-in-out infinite; }
+/* tên bài */
+#lyricBox .ly-head { display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 0; white-space: nowrap; padding-bottom: 0.15rem; border-bottom: 0.05rem solid rgba(255, 255, 255, 0.1); }
+#lyricBox .ly-song { font-size: 0.78rem; font-weight: 900; color: #c8ffe9; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#lyricBox .ly-eq { display: inline-flex; align-items: flex-end; gap: 0.07rem; height: 0.7rem; flex: none; }
+#lyricBox .ly-eq i { display: block; width: 0.12rem; border-radius: 0.06rem; background: #2ee6a6; animation: lyEq 0.9s ease-in-out infinite; }
 #lyricBox .ly-eq i:nth-child(2) { animation-delay: -0.3s; }
 #lyricBox .ly-eq i:nth-child(3) { animation-delay: -0.6s; }
-@keyframes lyEq { 0%, 100% { height: 0.18rem; } 50% { height: 0.6rem; } }
+@keyframes lyEq { 0%, 100% { height: 0.2rem; } 50% { height: 0.7rem; } }
 
-#lyricBox .ly-body { margin-top: 0.12rem; min-height: 2.6rem; display: flex; flex-direction: column; justify-content: center; gap: 0.08rem; }
-#lyricBox .ly-l1, #lyricBox .ly-l2 { font-size: 0.82rem; font-weight: 800; line-height: 1.18; color: #fff; text-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.7); overflow-wrap: anywhere; }
-#lyricBox .ly-l2 { color: #ffe27a; }
-#lyricBox.nolyric .ly-l1 { font-size: 0.72rem; font-weight: 700; color: #cdd8f5; }
-#lyricBox .ly-body.swap > div { animation: lyIn 0.45s ease-out both; }
-#lyricBox .ly-body.swap > .ly-l2 { animation-delay: 0.08s; }
-@keyframes lyIn { from { opacity: 0; transform: translateY(0.4rem); } to { opacity: 1; transform: none; } }
-
-/* lời chạy theo giây: câu đang hát sáng vàng, câu kế tiếp mờ */
-#lyricBox.sync .ly-l1 { color: #ffe27a; }
-#lyricBox.sync .ly-l2 { color: #cdd8f5; opacity: 0.7; font-size: 0.72rem; }
+/* khung lời: cả bài là 1 danh sách, lướt lên mượt, mờ dần ở mép trên/dưới */
+#lyricBox .ly-view {
+  position: relative;
+  height: 9rem;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%);
+}
+#lyricBox .ly-track { transition: transform 0.6s cubic-bezier(0.22, 0.8, 0.3, 1); will-change: transform; padding: 0.1rem 0; }
+#lyricBox .ly-line {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.22;
+  padding: 0.14rem 0.15rem;
+  color: rgba(205, 216, 245, 0.6);
+  overflow-wrap: anywhere;
+  transform: scale(0.94);
+  transition: color 0.35s, transform 0.35s, text-shadow 0.35s;
+}
+#lyricBox .ly-line.done { color: rgba(205, 216, 245, 0.38); }
+/* câu đang hát: sáng vàng, to hơn, phát sáng */
+#lyricBox .ly-line.on {
+  color: #ffe27a;
+  font-weight: 900;
+  transform: scale(1.1);
+  text-shadow: 0 0 0.55rem rgba(255, 214, 90, 0.8), 0 0.1rem 0.3rem rgba(0, 0, 0, 0.8);
+}
+#lyricBox.nolyric .ly-line { color: #cdd8f5; transform: none; }
 
 /* đang có ô lời: bong bóng lời MC đẩy lên trên ô */
-body.lyric-on #stage .mcao-bubble { bottom: calc(5% + 4.6rem) !important; }
+body.lyric-on #stage .mcao-bubble { bottom: calc(5% + 11.6rem) !important; }
