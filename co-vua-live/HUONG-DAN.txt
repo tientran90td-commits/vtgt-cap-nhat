@@ -599,3 +599,6 @@ LOGO TEN KENH (MOI)
    - Ban 98: CHI MO NHAC NHE (bat/tat trong Cai dat): ten bai / ten video co remix, EDM, vinahouse, house, nonstop, DJ, bass,
      bay phong, rock, metal, dubstep, dance, speed up, nightcore, mashup... -> khong mo, MC nhac chon bai khac.
      Nguoi co tang qua order nhac van khong bi xet (nhu ban 97).
+   - Ban 99: Doi "chi mo nhac nhe" thanh "KHONG MO BAI QUA SOI DONG, HO HET": chi chan remix, vinahouse, nonstop, mixset, DJ,
+     EDM, bay phong, quay, bass boost, dubstep, hardstyle, techno, metal... Nhac binh thuong (pop, ballad, rock, dance,
+     speed up, mashup...) van mo.

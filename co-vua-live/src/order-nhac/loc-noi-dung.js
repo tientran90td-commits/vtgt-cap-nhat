@@ -94,11 +94,11 @@ function laNhacViet({ title = '', song = '', lyrics = '' }) {
   return tiLeViet(title) > 0 || tiLeViet(song) > 0.05;
 }
 
-// ----- CHỈ MỞ NHẠC NHẸ: chữ trong tên bài / tên video cho thấy bản nhạc mạnh, sôi động -----
+// ----- KHÔNG MỞ BÀI QUÁ SÔI ĐỘNG, HÒ HÉT (nhạc bình thường: ballad, pop, acoustic, lofi... vẫn mở) -----
 const NHAC_MANH = [
-  'remix', 'edm', 'vinahouse', 'vina house', 'house', 'nonstop', 'non stop', 'dj', 'bass', 'bass boost', 'bay phòng', 'quẩy',
-  'rock', 'metal', 'dubstep', 'hardstyle', 'hardcore', 'techno', 'trance', 'dance', 'speed up', 'sped up', 'nightcore',
-  'cực mạnh', 'căng cực', 'cực căng', 'tiktok remix', 'mixset', 'mashup',
+  'remix', 'tiktok remix', 'vinahouse', 'vina house', 'nonstop', 'non stop', 'mixset', 'dj', 'edm', 'bay phòng', 'quẩy',
+  'bass boost', 'cực mạnh', 'căng cực', 'cực căng', 'dubstep', 'hardstyle', 'hardcore', 'techno', 'trance',
+  'metal', 'metalcore', 'screamo', 'death metal',
 ].join(', ');
 
 module.exports = { cham, chuBiChan, CHAN_MAC_DINH, laNhacViet, NHAC_MANH };
