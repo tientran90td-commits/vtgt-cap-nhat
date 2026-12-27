@@ -1,40 +1,45 @@
-/* ===== Ô LỜI BÀI HÁT trên cùng màn hình LIVE (loi-bai-hat.js) ===== */
+/* ===== Ô LỜI BÀI HÁT góc dưới bên phải màn hình LIVE, chỗ nhân vật MC (loi-bai-hat.js) ===== */
+#top.lyricMode #title { display: none; } /* bật ô lời thì ẩn dòng chữ "CỜ VUA LIVE" */
 #lyricBox { display: none; }
-#top.lyricMode #title { display: none; }
-#top.lyricMode #lyricBox {
+#lyricBox.show {
   display: block;
-  position: relative;
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.35rem;
+  width: calc(40% - 0.6rem);
+  z-index: 7;
   overflow: hidden;
-  margin: 0 auto 0.15rem;
-  max-width: 100%;
-  padding: 0.28rem 0.7rem 0.32rem;
-  border-radius: 0.8rem;
+  padding: 0.28rem 0.45rem 0.32rem;
+  border-radius: 0.75rem;
   border: 0.06rem solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, rgba(30, 38, 78, 0.9), rgba(10, 14, 32, 0.86));
-  box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.45), inset 0 0.06rem 0 rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(30, 38, 78, 0.88), rgba(10, 14, 32, 0.9));
+  box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.5), inset 0 0.06rem 0 rgba(255, 255, 255, 0.14);
   text-align: center;
+  pointer-events: none;
 }
+#stage[data-layout="landscape"] #lyricBox.show { width: 30%; }
 #lyricBox::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 0.14rem; background: linear-gradient(90deg, #2ee6a6, #4fd8ff, #c77dff); }
 
-#lyricBox .ly-head { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 0; white-space: nowrap; }
-#lyricBox .ly-song { font-size: 0.9rem; font-weight: 900; color: #c8ffe9; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-#lyricBox .ly-by { font-size: 0.7rem; color: #b9c6ea; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
-#lyricBox .ly-eq { display: inline-flex; align-items: flex-end; gap: 0.07rem; height: 0.75rem; flex: none; }
-#lyricBox .ly-eq i { display: block; width: 0.12rem; border-radius: 0.06rem; background: #2ee6a6; animation: lyEq 0.9s ease-in-out infinite; }
+#lyricBox .ly-head { display: flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 0; white-space: nowrap; }
+#lyricBox .ly-song { font-size: 0.66rem; font-weight: 900; color: #c8ffe9; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#lyricBox .ly-by { display: none; }
+#lyricBox .ly-eq { display: inline-flex; align-items: flex-end; gap: 0.06rem; height: 0.6rem; flex: none; }
+#lyricBox .ly-eq i { display: block; width: 0.1rem; border-radius: 0.05rem; background: #2ee6a6; animation: lyEq 0.9s ease-in-out infinite; }
 #lyricBox .ly-eq i:nth-child(2) { animation-delay: -0.3s; }
 #lyricBox .ly-eq i:nth-child(3) { animation-delay: -0.6s; }
-#lyricBox.idle .ly-eq i { animation: none; height: 0.3rem; background: #7fe3ff; }
-@keyframes lyEq { 0%, 100% { height: 0.2rem; } 50% { height: 0.75rem; } }
+@keyframes lyEq { 0%, 100% { height: 0.18rem; } 50% { height: 0.6rem; } }
 
-#lyricBox .ly-body { margin-top: 0.12rem; min-height: 2.5rem; display: flex; flex-direction: column; justify-content: center; }
-#lyricBox .ly-l1, #lyricBox .ly-l2 { font-size: 1.02rem; font-weight: 800; line-height: 1.22; color: #fff; text-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.7); overflow-wrap: anywhere; }
+#lyricBox .ly-body { margin-top: 0.12rem; min-height: 2.6rem; display: flex; flex-direction: column; justify-content: center; gap: 0.08rem; }
+#lyricBox .ly-l1, #lyricBox .ly-l2 { font-size: 0.82rem; font-weight: 800; line-height: 1.18; color: #fff; text-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.7); overflow-wrap: anywhere; }
 #lyricBox .ly-l2 { color: #ffe27a; }
-#lyricBox .ly-l1 i { font-style: normal; color: #ffe27a; }
-#lyricBox.idle .ly-l1, #lyricBox.nolyric .ly-l1 { font-size: 0.85rem; font-weight: 700; color: #cdd8f5; }
+#lyricBox.nolyric .ly-l1 { font-size: 0.72rem; font-weight: 700; color: #cdd8f5; }
 #lyricBox .ly-body.swap > div { animation: lyIn 0.45s ease-out both; }
 #lyricBox .ly-body.swap > .ly-l2 { animation-delay: 0.08s; }
 @keyframes lyIn { from { opacity: 0; transform: translateY(0.4rem); } to { opacity: 1; transform: none; } }
 
-/* lời chạy theo giây: câu đang hát sáng, câu kế tiếp mờ */
+/* lời chạy theo giây: câu đang hát sáng vàng, câu kế tiếp mờ */
 #lyricBox.sync .ly-l1 { color: #ffe27a; }
-#lyricBox.sync .ly-l2 { color: #cdd8f5; opacity: 0.7; font-size: 0.9rem; }
+#lyricBox.sync .ly-l2 { color: #cdd8f5; opacity: 0.7; font-size: 0.72rem; }
+
+/* đang có ô lời: bong bóng lời MC đẩy lên trên ô */
+body.lyric-on #stage .mcao-bubble { bottom: calc(5% + 4.6rem) !important; }

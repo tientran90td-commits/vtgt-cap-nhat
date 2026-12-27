@@ -537,3 +537,5 @@ LOGO TEN KENH (MOI)
      tu tim loi tren kho loi LRCLIB (co loi chay theo giay thi chu chay dung cau dang hat), het bai tu chuyen bai tiep.
      Loi chay lech tieng hat: bam "Loi cham lai 1 giay" / "Loi nhanh len 1 giay" trong muc Order nhac.
      Code: src/order-nhac/tim-nhac.js.
+   - Ban 79: O loi bai hat doi xuong GOC DUOI BEN PHAI (cho nhan vat MC), chi hien khi dang phat bai order.
+     Bong bong loi MC tu day len tren o loi. Dong chu "CO VUA LIVE" van an khi bat o loi.

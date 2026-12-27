@@ -1,5 +1,6 @@
 /*
- * Ô LỜI BÀI HÁT trên cùng màn hình LIVE (module riêng, thay chỗ chữ "CỜ VUA LIVE").
+ * Ô LỜI BÀI HÁT góc dưới bên phải màn hình LIVE, chỗ nhân vật MC (module riêng). Chỉ hiện khi đang phát bài order.
+ * Bật ô này thì dòng chữ "CỜ VUA LIVE" trên cùng được ẩn đi.
  *  - Dòng trên: bài đang phát + người order.
  *  - Bên dưới: lời bài hát chủ phòng dán vào bảng điều khiển, tự chạy 2 dòng một, đổi sau mỗi vài giây.
  *  - Chưa có bài: nhắc cách order "ms: tên bài + ca sĩ".
@@ -15,12 +16,12 @@ let offset = 0; // giờ máy chủ - giờ máy này
 
 function ensureBox() {
   if (box) return box;
-  const top = document.getElementById('top');
-  if (!top) return null;
+  const wrap = document.getElementById('sceneWrap');
+  if (!wrap) return null;
   box = document.createElement('div');
   box.id = 'lyricBox';
   box.innerHTML = '<div class="ly-head"><span class="ly-eq"><i></i><i></i><i></i></span><b class="ly-song"></b><span class="ly-by"></span></div><div class="ly-body"><div class="ly-l1"></div><div class="ly-l2"></div></div>';
-  top.insertBefore(box, top.firstChild);
+  wrap.appendChild(box);
   return box;
 }
 
@@ -30,7 +31,10 @@ export function renderLyrics(s) {
   if (!b) return;
   const on = !!(n && n.on && n.lyricOn);
   document.getElementById('top').classList.toggle('lyricMode', on);
-  if (!on) return;
+  const showBox = on && !!n.playing;
+  b.classList.toggle('show', showBox);
+  document.body.classList.toggle('lyric-on', showBox); // đẩy bong bóng lời MC lên trên ô lời
+  if (!showBox) return;
   if (s !== lastState) {
     lastState = s;
     if (s.serverNow) offset = s.serverNow - Date.now();
