@@ -117,11 +117,32 @@ function sameSong(query, trackName) {
   return t.filter((w) => q.has(w)).length / t.length >= 0.8;
 }
 
+/**
+ * Làm sạch 1 câu lời: kho lời có bài kèm "mã karaoke" (vd "{agent:v1}", "<00:12.34>", hay cả dòng
+ * "<Con:53.410:53.873|thuyền:53.873:54.337|...>" ghi giờ từng chữ) -> bỏ hết, chỉ giữ chữ để hát.
+ * Trả về null nếu cả dòng chỉ là mã (bỏ dòng đó).
+ */
+function cleanLine(t) {
+  let x = String(t || '');
+  if (/[^\s|<>:]+:\d+(?:\.\d+)?:\d+(?:\.\d+)?\|/.test(x) || /^\s*<[^>]*\|[^>]*>?\s*$/.test(x)) return null; // dòng giờ từng chữ
+  x = x.replace(/\{[^}]*\}/g, ' ') // {agent:v1}
+    .replace(/<\d+:\d+(?:\.\d+)?>/g, ' ') // <00:12.34>
+    .replace(/\[\d+:\d+(?:\.\d+)?\]/g, ' ') // [00:12.34] còn sót
+    .replace(/^\s*(v\d+|bg|f|m|d)\s*:\s*/i, '') // nhãn người hát "v1:", "bg:"
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (/[<>|{}]/.test(x) && /\d+\.\d+/.test(x)) return null; // còn sót mã giờ
+  return x.slice(0, 120);
+}
+
 function parseLrc(text) {
   const out = [];
   for (const line of String(text || '').split('\n')) {
     const m = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(line.trim());
-    if (m) out.push([Math.round((Number(m[1]) * 60 + Number(m[2])) * 1000), m[3].slice(0, 120)]);
+    if (!m) continue;
+    const t = cleanLine(m[3]);
+    if (t === null) continue;
+    out.push([Math.round((Number(m[1]) * 60 + Number(m[2])) * 1000), t]);
   }
   return out.length ? out : null;
 }
@@ -170,7 +191,7 @@ async function timLoi(query, sec = 0) {
     }
   }
   if (!pick) pick = ok.find((x) => x.plainLyrics) || ok[0];
-  let plain = String(pick.plainLyrics || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+  let plain = String(pick.plainLyrics || '').split('\n').map((l) => cleanLine(l)).filter(Boolean).join('\n');
   if (!plain && pick.syncedLyrics) plain = (parseLrc(pick.syncedLyrics) || []).map((x) => x[1]).filter(Boolean).join('\n');
   return remember(cacheLoi, k, {
     synced,
@@ -180,4 +201,4 @@ async function timLoi(query, sec = 0) {
   });
 }
 
-module.exports = { timVideo, timLoi, loiDurations, cleanForLyric, sameSong };
+module.exports = { timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };

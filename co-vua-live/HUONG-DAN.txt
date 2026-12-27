@@ -572,3 +572,4 @@ LOGO TEN KENH (MOI)
      (ban goc) -> loi chay khop tieng hat.
    - Ban 89: O loi bai hat cao het khung ben phai (tu tren xuong duoi). Trong luc phat bai order, hinh nhan vat MC tam an
      (loi MC van hien bong bong). Khung "Nhac nhe: chia se / follow" doi sang ben trai, khong che o loi nua.
+   - Ban 91: Sua loi o loi hien "ma karaoke" ({agent:v1}, <Con:53.410:53.873|...>): bo het ma, chi giu chu de hat.
