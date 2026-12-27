@@ -210,6 +210,46 @@ async function timLoi(query, sec = 0) {
   });
 }
 
+/** HTML trang video YouTube (nhớ tạm vài trang, dùng chung cho phụ đề / thông tin / bài đề xuất). */
+const cacheTrang = new Map();
+async function trangVideo(videoId) {
+  if (cacheTrang.has(videoId)) return cacheTrang.get(videoId);
+  const r = await fetch('https://www.youtube.com/watch?v=' + videoId + '&hl=vi', { headers: { 'User-Agent': UA, 'Accept-Language': 'vi,en;q=0.8' }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error('YouTube trả lỗi ' + r.status);
+  const html = await r.text();
+  if (cacheTrang.size > 20) cacheTrang.delete(cacheTrang.keys().next().value);
+  cacheTrang.set(videoId, html);
+  return html;
+}
+
+/**
+ * Thông tin video để lọc bài: từ khóa (thẻ) + mô tả do kênh ghi, video có bị YouTube đánh dấu không hợp gia đình / giới hạn tuổi.
+ * Trả về { text, familySafe, ageLimit } (text = tên kênh + thẻ + mô tả).
+ */
+async function timThongTin(videoId) {
+  if (!/^[\w-]{11}$/.test(String(videoId || ''))) return null;
+  const html = await trangVideo(videoId);
+  const kw = /"keywords":(\[[^\]]*\])/.exec(html);
+  let keywords = [];
+  try {
+    keywords = kw ? JSON.parse(kw[1]) : [];
+  } catch (e) {
+    /* bỏ qua */
+  }
+  let desc = (/"shortDescription":"((?:[^"\\]|\\.)*)"/.exec(html) || [])[1] || '';
+  try {
+    desc = JSON.parse('"' + desc + '"');
+  } catch (e) {
+    /* giữ nguyên */
+  }
+  const author = (/"author":"((?:[^"\\]|\\.)*)"/.exec(html) || [])[1] || '';
+  return {
+    text: [author, keywords.join(', '), desc.slice(0, 1500)].join('\n'),
+    familySafe: !/"isFamilySafe":false/.test(html),
+    ageLimit: /AGE_VERIFICATION_REQUIRED|"reason":"[^"]*(age|tuổi)/i.test(html),
+  };
+}
+
 /**
  * Phụ đề lời bài hát có sẵn trong video YouTube (nhiều MV Việt có). Ưu tiên phụ đề do kênh làm (tiếng Việt),
  * không có mới dùng phụ đề tự động. Trả về { synced:[[ms, câu]...], plain:'', name, note } hoặc null.
@@ -219,9 +259,7 @@ const cachePhuDe = new Map();
 async function timPhuDe(videoId) {
   if (!/^[\w-]{11}$/.test(String(videoId || ''))) return null;
   if (cachePhuDe.has(videoId)) return cachePhuDe.get(videoId);
-  const r = await fetch('https://www.youtube.com/watch?v=' + videoId + '&hl=vi', { headers: { 'User-Agent': UA, 'Accept-Language': 'vi,en;q=0.8' }, signal: AbortSignal.timeout(9000) });
-  if (!r.ok) throw new Error('YouTube trả lỗi ' + r.status);
-  const html = await r.text();
+  const html = await trangVideo(videoId);
   const m = /"captionTracks":(\[.*?\])\s*,\s*"audioTracks"/.exec(html) || /"captionTracks":(\[.*?\])/.exec(html);
   if (!m) return remember(cachePhuDe, videoId, null);
   let tracks = [];
@@ -283,9 +321,7 @@ async function timBanCoLoi(song, video) {
  */
 async function timGoiY(videoId) {
   if (!/^[\w-]{11}$/.test(String(videoId || ''))) return [];
-  const r = await fetch('https://www.youtube.com/watch?v=' + videoId + '&hl=vi', { headers: { 'User-Agent': UA, 'Accept-Language': 'vi,en;q=0.8' }, signal: AbortSignal.timeout(9000) });
-  if (!r.ok) throw new Error('YouTube trả lỗi ' + r.status);
-  const html = await r.text();
+  const html = await trangVideo(videoId);
   const out = [];
   const seen = new Set([videoId]);
   const add = (id, title, len) => {
@@ -339,4 +375,4 @@ function khongPhaiBanGoc(title) {
   return NOT_ORIGINAL.some((ph) => hasPhrase(tw, ph));
 }
 
-module.exports = { timGoiY, tenBaiTuVideo, khongPhaiBanGoc, timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };
+module.exports = { timThongTin, timGoiY, tenBaiTuVideo, khongPhaiBanGoc, timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };

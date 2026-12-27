@@ -226,6 +226,8 @@ class OrderNhac {
     const needLyric = this.s.autoLyric && !this.lyrics[item.k] && item.auto === undefined;
     if (needLyric) item.finding = true;
     item.prep = video
+      // thông tin video (thẻ, mô tả, giới hạn tuổi) để lọc bài
+      .then(() => (item.video && item.vinfo === undefined ? tim.timThongTin(item.video.id).then((i) => (item.vinfo = i || null)).catch(() => (item.vinfo = null)) : null))
       .then(() => {
         if (!needLyric) return;
         return tim.timLoi(item.song, (item.video && item.video.sec) || 0)
@@ -324,11 +326,30 @@ class OrderNhac {
     const a = item.auto;
     const lyrics = [this.lyrics[item.k] || '', a ? a.plain || '' : '', a ? (a.synced || []).map((x) => x[1]).join('\n') : ''].join('\n');
     const gifted = item.gifts > 0;
+    // trùng bài: cùng 1 video với bài đang phát / đang chờ (vd "khỉ" và "tag khỉ")
+    const vid = item.video && item.video.id;
+    const tk = item.video ? key(tim.tenBaiTuVideo(item.video.title)) : '';
+    const dup = vid && [this.playing, ...this.queue].find((q) => q && q !== item && q.video && (q.video.id === vid || (tk && key(tim.tenBaiTuVideo(q.video.title)) === tk)));
+    if (dup) {
+      item.verdict = false;
+      const i = this.queue.indexOf(item);
+      if (i >= 0) this.queue.splice(i, 1);
+      if (gifted) this.addGiftsTo(dup, item.gifts, now); // quà dồn sang bài trùng đang chờ
+      if (!item.isAuto) this.hub.match.feed(`🎵 Bài "${item.song}" đã có trong danh sách rồi`, 'info');
+      if (this.playing === item) {
+        this.playing = null;
+        this.next(now);
+      }
+      return false;
+    }
+    const vi = item.vinfo || null;
     let r = loc.cham({ song: item.song, title: (item.video && item.video.title) || '', lyrics });
     // người có tặng quà order nhạc: chỉ chặn bài 18+ nặng, không xét danh sách chặn (rap...) và "chỉ nhạc Việt"
     const ten = `${item.song} ${(item.video && item.video.title) || ''}`;
     const cam = gifted ? '' : loc.chuBiChan(ten, this.s.chan) || (this.s.nheOnly !== false ? loc.chuBiChan(ten, loc.NHAC_MANH) : '');
-    if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
+    if (vi && (!vi.familySafe || vi.ageLimit)) r = { muc: 'nang', ly_do: 'YouTube đánh dấu video không hợp gia đình / giới hạn tuổi' };
+    else if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
+    else if (!gifted && vi && loc.chuBiChan(vi.text, this.s.chan)) r = { muc: 'nang', ly_do: `thẻ / mô tả video có chữ bị chặn: ${loc.chuBiChan(vi.text, this.s.chan)}` };
     else if (!gifted && this.s.viOnly !== false && item.video) {
       const khoLoi = a && a.name !== 'Phụ đề YouTube' ? [a.plain || '', (a.synced || []).map((x) => x[1]).join('\n')].join('\n') : this.lyrics[item.k] || '';
       if (!loc.laNhacViet({ title: item.video.title || '', song: item.song, lyrics: khoLoi })) r = { muc: 'nang', ly_do: 'không phải nhạc Việt' };
