@@ -36,6 +36,7 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => {
         ytReady = true;
+        curId = null; // bài có thể đã tới trước khi trình phát sẵn sàng -> nạp lại
         if (lastState) apply(lastState);
       },
       onStateChange: (e) => {
@@ -49,6 +50,13 @@ window.onYouTubeIframeAPIReady = () => {
     },
   });
 };
+// trình phát YouTube không tải được (thường do trình duyệt chặn quảng cáo / chặn theo dõi)
+setTimeout(() => {
+  if (!ytReady) {
+    $('msg').classList.remove('hidden');
+    $('msg').innerHTML = '⚠ Không tải được trình phát YouTube.<br><small>Tắt <b>chặn quảng cáo / chặn theo dõi</b> của trình duyệt cho trang <b>localhost</b> (biểu tượng khiên trên thanh địa chỉ), rồi bấm tải lại trang (F5).</small>';
+  }
+}, 10000);
 const tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
 document.head.appendChild(tag);

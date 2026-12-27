@@ -565,3 +565,5 @@ LOGO TEN KENH (MOI)
      + Bang "Cam on ung ho" duoc thay bang "HANG DOI NHAC" (bai dang phat + 5 bai cho).
      + Qua order nhac: nguoi tang duoc phat truoc, NHIEU QUA HON dung truoc (ca qua tang lien tiep). Man LIVE khong ghi
        gi ve qua, chi bang dieu khien hien sao + so qua (vd "⭐3") de ban biet.
+   - Ban 87: Sua loi trang phat nhac khong mo bai khi bai toi truoc luc trinh phat YouTube tai xong.
+     Neu trinh phat YouTube khong tai duoc (trinh duyet chan quang cao) trang se bao de tat chan cho localhost.
