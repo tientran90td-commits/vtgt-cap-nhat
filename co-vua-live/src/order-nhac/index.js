@@ -35,7 +35,7 @@ const MAC_DINH = {
   lyricDelay: 4, // mở bài xong chờ mấy giây thì lời bắt đầu chạy (thời gian app tải video)
   // Quà đã ghim trong mục "Ý muốn của người xem" (TikTok LIVE Studio) để order nhạc.
   // TikTok tự hiện ô "quà -> order nhạc" cho người xem, game chỉ nhận biết quà đó, KHÔNG tự ghi chữ xin quà lên màn hình.
-  locOn: true, // lọc bài 18+: nặng thì không mở, hơi hơi thì chỉ nhận khi có quà order nhạc
+  locOn: true, // lọc bài 18+: nặng thì không mở (nhắc chọn bài khác), hơi hơi vẫn mở bình thường
   duckVol: 25, // MC đang nói: nhạc nhỏ lại còn bao nhiêu % (trang phát nhạc)
   playerMode: 'trang', // 'trang': phát trong 1 trang nhạc riêng của game (1 tab, tự chuyển bài, lời khớp giây) | 'app': mở từng video trong app
   giftMode: 'uu-tien', // 'uu-tien': ai cũng order bằng bình luận, người tặng quà này được phát trước | 'chi-qua': chỉ người tặng quà này mới order được | 'tat'
@@ -223,9 +223,17 @@ class OrderNhac {
             this.log('Order nhạc: không tìm được lời: ' + e.message);
           })
           .then(() => {
-            // kho lời không có (hay gặp với bài Việt): lấy phụ đề lời có sẵn trong chính video YouTube (khớp giây)
-            if (item.auto || !item.video) return;
-            return tim.timPhuDe(item.video.id).then((l) => (item.auto = l || null)).catch((e) => this.log('Order nhạc: không lấy được phụ đề: ' + e.message));
+            // kho lời không có (hay gặp với bài Việt): tìm bản nhạc khác của bài này có phụ đề lời (khớp giây)
+            // -> đổi sang phát bản đó để nhạc và lời đi cùng nhau
+            if (item.auto || !item.video || item.syncStart) return; // đã mở bài rồi thì thôi không đổi bản
+            return tim.timBanCoLoi(item.song, item.video).then((r) => {
+              if (!r) return;
+              item.auto = r.loi;
+              if (r.video.id !== item.video.id) {
+                const others = [item.video, ...(item.video.alts || [])].filter((v) => v.id !== r.video.id).map(({ alts, ...v }) => v);
+                item.video = { ...r.video, alts: others.slice(0, 5) };
+              }
+            }).catch((e) => this.log('Order nhạc: không lấy được phụ đề: ' + e.message));
           });
       })
       .finally(() => {
@@ -263,7 +271,7 @@ class OrderNhac {
     const r = loc.cham({ song: item.song, title: (item.video && item.video.title) || '', lyrics });
     item.rating = r;
     const gifted = item.gifts > 0;
-    if (r.muc === 'ok' || (r.muc === 'nhe' && gifted)) return (item.verdict = true);
+    if (r.muc !== 'nang') return (item.verdict = true); // bình thường + hơi hơi: mở bình thường
     item.verdict = false;
     // từ chối
     const inQueue = this.queue.indexOf(item);

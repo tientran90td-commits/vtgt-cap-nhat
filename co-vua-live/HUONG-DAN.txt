@@ -580,3 +580,6 @@ LOGO TEN KENH (MOI)
        Tat/bat: Order nhac -> Cai dat -> "Loc bai 18+". Bai bi loc hien ly do trong bang dieu khien.
      + MC / GIONG DOC NOI THI NHAC NHO LAI (mac dinh con 25%), noi xong to lai tu tu. Chinh % trong Cai dat.
      + LOI TU PHU DE YOUTUBE: kho loi khong co bai (hay gap voi bai Viet) -> lay phu de loi co san trong video (khop giay).
+   - Ban 93: Bai "hoi hoi" mo binh thuong, chi bai NANG moi bi loc. Bai khong co loi trong kho loi -> game tu tim ban nhac
+     khac cua bai do co phu de loi (thu cac ban khac + tim them "<ten bai> lyrics") va doi sang phat ban do de nhac va loi
+     di cung nhau. Kho loi cung tim lai bang rieng ten bai neu ten ca si go sai.

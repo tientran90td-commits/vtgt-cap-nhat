@@ -165,22 +165,31 @@ async function loiList(query) {
   });
   if (!r.ok) throw new Error('Kho lời trả lỗi ' + r.status);
   const list = await r.json();
-  return remember(cacheLoi, k, (Array.isArray(list) ? list : []).filter((x) => !x.instrumental && (x.syncedLyrics || x.plainLyrics) && sameSong(q, x.trackName)));
+  let ok = (Array.isArray(list) ? list : []).filter((x) => !x.instrumental && (x.syncedLyrics || x.plainLyrics) && sameSong(q, x.trackName));
+  // không thấy: tìm lại chỉ bằng tên bài (bỏ phần ca sĩ gõ sai / ký hiệu lạ)
+  const title = q.split(' - ')[0].trim();
+  if (!ok.length && title && title !== q) {
+    const r2 = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(title), { headers: { 'User-Agent': 'CoVuaLIVE/1.0 (order nhac)' }, signal: AbortSignal.timeout(9000) }).catch(() => null);
+    const l2 = r2 && r2.ok ? await r2.json().catch(() => []) : [];
+    // tìm lỏng (có thể trùng tên bài của ca sĩ khác) -> đánh dấu, chỉ dùng khi độ dài khớp video
+    ok = (Array.isArray(l2) ? l2 : []).filter((x) => !x.instrumental && x.syncedLyrics && sameSong(title, x.trackName)).map((x) => ({ ...x, loose: true }));
+  }
+  return remember(cacheLoi, k, ok);
 }
 
 /** Độ dài (giây) các bản lời đúng bài - để chọn video bản gốc. */
 async function loiDurations(query) {
   const ok = await loiList(query);
-  return [...new Set(ok.filter((x) => x.syncedLyrics && x.duration).map((x) => Math.round(Number(x.duration))))];
+  return [...new Set(ok.filter((x) => !x.loose && x.syncedLyrics && x.duration).map((x) => Math.round(Number(x.duration))))];
 }
 
 async function timLoi(query, sec = 0) {
   const q = cleanForLyric(query);
   const k = q.toLowerCase() + '|' + Math.round(sec || 0);
   if (cacheLoi.has(k)) return cacheLoi.get(k);
-  const ok = await loiList(query);
-  if (!ok.length) return remember(cacheLoi, k, null);
   const diff = (x) => (sec && x.duration ? Math.abs(Number(x.duration) - sec) : 999);
+  const ok = (await loiList(query)).filter((x) => !x.loose || diff(x) <= 6);
+  if (!ok.length) return remember(cacheLoi, k, null);
   let pick = null;
   let synced = null;
   if (sec) {
@@ -247,4 +256,25 @@ async function timPhuDe(videoId) {
   return remember(cachePhuDe, videoId, { synced, plain: '', name: 'Phụ đề YouTube', note: pick.kind === 'asr' ? 'Phụ đề tự động của YouTube (có thể sai chữ)' : '' });
 }
 
-module.exports = { timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };
+/**
+ * Bài không có trong kho lời: thử phụ đề lời của video đang chọn, rồi các bản khác của bài (bỏ bản live/cover...),
+ * rồi tìm thêm "<tên bài> lyrics". Trả về { video, loi } của bản đầu tiên có phụ đề lời, hoặc null.
+ */
+async function timBanCoLoi(song, video) {
+  const tried = new Set();
+  const tryList = async (list) => {
+    for (const v of list) {
+      if (!v || !v.id || tried.has(v.id) || tried.size >= 6) continue;
+      tried.add(v.id);
+      const loi = await timPhuDe(v.id).catch(() => null);
+      if (loi) return { video: { id: v.id, title: v.title || '', sec: v.sec || 0 }, loi };
+    }
+    return null;
+  };
+  const first = await tryList([video, ...((video && video.alts) || []).slice(0, 2)]);
+  if (first) return first;
+  const more = await timVideo(song + ' lyrics').catch(() => null);
+  return more ? tryList([more, ...(more.alts || []).slice(0, 2)]) : null;
+}
+
+module.exports = { timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };
