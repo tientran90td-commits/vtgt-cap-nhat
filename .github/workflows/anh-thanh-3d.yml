@@ -22,7 +22,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install gradio_client
-      - run: |
+      - env:
+          SPACES: tencent/Hunyuan3D-2,tencent/Hunyuan3D-2.1
+        run: |
           mkdir -p out
           for f in mo-hinh-3d/anh/*; do n=$(basename "${f%.*}"); python .github/scripts/anh-thanh-3d.py "$f" "out/$n" || true; done
       - run: |
