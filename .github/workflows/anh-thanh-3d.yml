@@ -13,9 +13,23 @@ permissions:
   contents: write
 
 jobs:
-  gen:
+  ds:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      ten: ${{ steps.l.outputs.ten }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "ten=$(ls mo-hinh-3d/anh | sed 's/\.[^.]*$//' | jq -R . | jq -cs .)" >> $GITHUB_OUTPUT
+  gen:
+    needs: ds
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        ten: ${{ fromJson(needs.ds.outputs.ten) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,10 +37,28 @@ jobs:
           python-version: '3.11'
       - run: pip install gradio_client
       - env:
-          SPACES: tencent/Hunyuan3D-2,tencent/Hunyuan3D-2.1
+          SPACES: tencent/Hunyuan3D-2.1,tencent/Hunyuan3D-2
         run: |
           mkdir -p out
-          for f in mo-hinh-3d/anh/*; do n=$(basename "${f%.*}"); python .github/scripts/anh-thanh-3d.py "$f" "out/$n" || true; done
+          f=$(ls mo-hinh-3d/anh/${{ matrix.ten }}.*)
+          for lan in 1 2 3; do
+            python .github/scripts/anh-thanh-3d.py "$f" "out/${{ matrix.ten }}" || true
+            ls out/${{ matrix.ten }}/*.glb >/dev/null 2>&1 && break
+            sleep 60
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mh-${{ matrix.ten }}
+          path: out
+  gop:
+    needs: gen
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
       - run: |
           cd out
           git init -q -b mo-hinh-3d

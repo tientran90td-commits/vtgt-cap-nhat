@@ -78,7 +78,7 @@ for sp in SPACES:
                 if any(f.endswith(('.glb', '.obj')) for f in nhat): break
             except Exception as e:
                 print('  loi', ep, repr(e)[:600])
-        if any(('textured' in f.lower() or 'extract' in f.lower()) and f.endswith('.glb') for f in nhat): break
+        if any(f.endswith('.glb') for f in nhat): break
     except Exception:
         traceback.print_exc()
 print('KET QUA', nhat)
