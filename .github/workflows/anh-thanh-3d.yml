@@ -1,0 +1,33 @@
+name: Anh thanh mo hinh 3D
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/anh-thanh-3d.py'
+      - '.github/workflows/anh-thanh-3d.yml'
+      - 'mo-hinh-3d/anh/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install gradio_client
+      - run: |
+          mkdir -p out
+          for f in mo-hinh-3d/anh/*; do n=$(basename "${f%.*}"); python .github/scripts/anh-thanh-3d.py "$f" "out/$n" || true; done
+      - run: |
+          cd out
+          git init -q -b mo-hinh-3d
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "mo hinh 3d tu anh" || exit 0
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" mo-hinh-3d
