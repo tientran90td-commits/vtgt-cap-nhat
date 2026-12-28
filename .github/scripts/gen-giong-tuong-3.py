@@ -82,9 +82,17 @@ for ma, giongs, text in CAU:
     ung = []
     for gk in giongs:
         g = G[gk]
-        emb_ref, codes_ref = tts._enroll_reference(ref[g], denoise=True, use_ref_codes=True)
-        pv = tts._preset_voices.get(tts.resolve_voice_name(preset[g])) if g in preset else None
-        cachDoc = [("lai", {"speaker_emb": pv["speaker_emb"], "codes": codes_ref} if pv else None, 1.0), ("mau", None, 1.15)]
+        try:
+            emb_ref, codes_ref = tts._enroll_reference(ref[g], denoise=True, use_ref_codes=True)
+        except Exception as e:
+            print("LOI MAU", g, e, flush=True); codes_ref = None
+        pv = None
+        try:
+            v = preset.get(g)
+            pv = v if isinstance(v, dict) and "speaker_emb" in v else tts._preset_voices.get(tts.resolve_voice_name(v))
+        except Exception as e:
+            print("KHONG LAY DUOC AM SAC", g, e, flush=True)
+        cachDoc = ([("lai", {"speaker_emb": pv["speaker_emb"], "codes": codes_ref}, 1.0)] if (pv and codes_ref is not None) else [("mau", None, 1.0)]) + [("mau", None, 1.15)]
         for lan, (kieu, vdict, temp) in enumerate(cachDoc):
             try:
                 if vdict is not None: a = np.asarray(tts.infer(text, voice=vdict, temperature=temp), dtype=np.float32).reshape(-1)
