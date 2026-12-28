@@ -3,7 +3,7 @@ import sys, os, shutil, json, traceback
 from gradio_client import Client, handle_file
 anh, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
-SPACES = [x for x in os.environ.get('SPACES', '').split(',') if x] or ['trellis-community/TRELLIS', 'JeffreyXiang/TRELLIS', 'microsoft/TRELLIS.2', 'stabilityai/stable-point-aware-3d', 'tencent/Hunyuan3D-2.1', 'tencent/Hunyuan3D-2']
+SPACES = [x for x in os.environ.get('SPACES', '').split(',') if x] or ['microsoft/TRELLIS.2', 'trellis-community/TRELLIS']
 nhat = []
 def gom(kq, ten):
     def duyet(x):
@@ -23,6 +23,20 @@ for sp in SPACES:
         open(os.path.join(out, sp.replace('/', '_') + '-api.json'), 'w').write(json.dumps(api, indent=1, default=str))
         eps = api.get('named_endpoints', {})
         print(' endpoints:', list(eps))
+        if '/generate_glb' in eps or '/generate_and_extract_glb' in eps:
+            try:
+                if '/start_session' in eps: c.predict(api_name='/start_session')
+                pre = c.predict(handle_file(anh), api_name='/preprocess_image'); print('  tien xu ly', pre)
+                if '/generate_glb' in eps:  # TRELLIS.2
+                    kq = c.predict(handle_file(pre), 0, '1024', 7.5, 0.7, 12, 5.0, 7.5, 0.5, 12, 3.0, 1.0, 0.0, 12, 3.0, 150000, 2048, api_name='/generate_glb')
+                    gom(kq, 'TRELLIS2')
+                else:
+                    kq = c.predict(handle_file(pre), [], 0, 7.5, 12, 3.0, 12, 'stochastic', 0.9, 2048, api_name='/generate_and_extract_glb')
+                    gom(kq, 'TRELLIS')
+            except Exception as e:
+                print('  loi', repr(e)[:800])
+            if any(f.endswith('.glb') for f in nhat): break
+            continue
         if '/image_to_3d' in eps:  # kiểu TRELLIS: phiên làm việc -> tạo 3D -> xuất GLB có màu
             try:
                 if '/start_session' in eps: c.predict(api_name='/start_session')
