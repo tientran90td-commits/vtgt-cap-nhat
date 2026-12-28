@@ -3,7 +3,7 @@ import sys, os, shutil, json, traceback
 from gradio_client import Client, handle_file
 anh, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
-SPACES = ['tencent/Hunyuan3D-2', 'tencent/Hunyuan3D-2.1', 'tencent/Hunyuan3D-2mini-Turbo', 'microsoft/TRELLIS']
+SPACES = [x for x in os.environ.get('SPACES', '').split(',') if x] or ['trellis-community/TRELLIS', 'JeffreyXiang/TRELLIS', 'microsoft/TRELLIS.2', 'stabilityai/stable-point-aware-3d', 'tencent/Hunyuan3D-2.1', 'tencent/Hunyuan3D-2']
 nhat = []
 def gom(kq, ten):
     def duyet(x):
@@ -23,7 +23,29 @@ for sp in SPACES:
         open(os.path.join(out, sp.replace('/', '_') + '-api.json'), 'w').write(json.dumps(api, indent=1, default=str))
         eps = api.get('named_endpoints', {})
         print(' endpoints:', list(eps))
-        thu = [e for e in ['/generation_all', '/shape_generation', '/generation', '/image_to_3d', '/generate'] if e in eps]
+        if '/image_to_3d' in eps:  # kiểu TRELLIS: phiên làm việc -> tạo 3D -> xuất GLB có màu
+            try:
+                if '/start_session' in eps: c.predict(api_name='/start_session')
+                img = handle_file(anh)
+                if '/preprocess_image' in eps:
+                    img = handle_file(c.predict(img, api_name='/preprocess_image'))
+                args = []
+                for p in eps['/image_to_3d']['parameters']:
+                    comp = (p.get('component') or '').lower()
+                    if comp == 'image' and not args: args.append(img)
+                    elif p.get('parameter_has_default'): args.append(p.get('parameter_default'))
+                    else: args.append(None)
+                print(' goi /image_to_3d', flush=True); kq = c.predict(*args, api_name='/image_to_3d'); print('  ->', str(kq)[:300])
+                for ex in ['/extract_glb', '/extract_gaussian']:
+                    if ex in eps:
+                        a2 = [p.get('parameter_default') if p.get('parameter_has_default') else None for p in eps[ex]['parameters']]
+                        a2 = [0.9 if (p.get('parameter_name') == 'mesh_simplify') else (2048 if p.get('parameter_name') == 'texture_size' else x) for p, x in zip(eps[ex]['parameters'], a2)]
+                        print(' goi', ex, a2, flush=True); gom(c.predict(*a2, api_name=ex), sp.split('/')[-1] + ex.replace('/', '-')); break
+            except Exception as e:
+                print('  loi trellis', repr(e)[:800])
+            if any(f.endswith('.glb') for f in nhat): break
+            continue
+        thu = [e for e in ['/generation_all', '/shape_generation', '/generation', '/generate', '/run', '/predict'] if e in eps]
         for ep in thu:
             args = []
             for p in eps[ep]['parameters']:
@@ -42,7 +64,7 @@ for sp in SPACES:
                 if any(f.endswith(('.glb', '.obj')) for f in nhat): break
             except Exception as e:
                 print('  loi', ep, repr(e)[:600])
-        if any(f.endswith('.glb') for f in nhat) and 'textured' in ' '.join(nhat).lower(): break
+        if any(('textured' in f.lower() or 'extract' in f.lower()) and f.endswith('.glb') for f in nhat): break
     except Exception:
         traceback.print_exc()
 print('KET QUA', nhat)
