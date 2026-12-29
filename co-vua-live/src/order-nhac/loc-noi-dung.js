@@ -100,6 +100,31 @@ const BAI_THIEU_NHI = [
 const CHAN_CO_DINH = [...NHAC_XUA, ...THIEU_NHI].join(', ');
 const TEN_BAI_CHAN = BAI_THIEU_NHI.join(', ');
 
+/** Mọi chữ trong danh sách xuất hiện trong text (cùng cách so như chuBiChan), bỏ chữ nằm trong chữ khác đã có. */
+function moiChu(text, list) {
+  const out = [];
+  for (const raw of String(list || '').split(/[,\n;]+/)) {
+    const w = raw.trim();
+    if (w && chuBiChan(text, w)) out.push(w);
+  }
+  return out.filter((w) => !out.some((o) => o !== w && bo(o).includes(bo(w))));
+}
+
+// dấu hiệu nhạc trẻ trong thẻ / mô tả video
+const NHAC_TRE = 'nhạc trẻ, vpop, v-pop, ballad, pop, r&b, rnb, indie, acoustic, lofi, nhạc buồn, tâm trạng, gen z';
+
+/**
+ * Thẻ + mô tả video có chữ dòng nhạc xưa / thiếu nhi không. Thẻ video hay bị nhét chữ cho dễ tìm (vd MV nhạc trẻ ghi thêm
+ * "nhạc trữ tình"), nên chỉ chặn khi có từ 2 chữ khác nhau trở lên (vd "bolero" + "nhạc vàng") VÀ không có dấu hiệu nhạc trẻ.
+ * (Tên bài / tên video có chữ đó thì vẫn chặn ngay, xét ở chỗ khác.) Trả về chữ bị chặn hoặc ''.
+ */
+function xuaTrongThe(text) {
+  const thay = moiChu(text, CHAN_CO_DINH);
+  if (thay.length < 2) return '';
+  const tre = moiChu(String(text).replace(/trẻ em|tre em/gi, ' '), NHAC_TRE);
+  return tre.length ? '' : thay.slice(0, 2).join(' + ');
+}
+
 // ----- CHỈ MỞ NHẠC VIỆT -----
 const DAU_VIET = /[ăâđêôơưạảãáàẹẻẽéèịỉĩíìọỏõóòụủũúùỵỷỹýỳấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]/giu;
 const SUB_NGOAI = /\b(vietsub|engsub|kara\s*vietsub|lyrics?\s*\+\s*vietsub|phiên âm|pinyin|romanized|thai\s*sub)\b/iu;
@@ -129,4 +154,4 @@ const NHAC_MANH = [
   'metal', 'metalcore', 'screamo', 'death metal',
 ].join(', ');
 
-module.exports = { cham, chuBiChan, CHAN_MAC_DINH, CHAN_CO_DINH, TEN_BAI_CHAN, laNhacViet, NHAC_MANH };
+module.exports = { cham, chuBiChan, moiChu, xuaTrongThe, CHAN_MAC_DINH, CHAN_CO_DINH, TEN_BAI_CHAN, laNhacViet, NHAC_MANH };

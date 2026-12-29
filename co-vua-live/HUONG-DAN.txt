@@ -645,3 +645,7 @@ LOGO TEN KENH (MOI)
    - Ban 111: AI het token / loi thi KHONG dung hoi thể loai ma DOAN: ten rapper hay bi order (danh sach RAPPER trong
      src/order-nhac/hoi-the-loai.js) + toc do loi (rap doc nhanh > 4,5 tieng/giay, ballad 2-3 tieng/giay, tinh tu loi co
      moc giay). AI loi thi 10 phut sau moi hoi lai (khong bat nguoi xem cho). Bang dieu khien bao "⚠️ AI hoi the loai dang loi".
+   - Ban 112: Khong chan nham vi THE / MO TA video: MV nhac tre hay ghi them "nhac tru tinh" cho de tim (vd "Tinh dep den may
+     cung tan - Viet"). Gio the / mo ta chi lam bai bi chan khi co tu 2 chu dong nhac xua / thieu nhi khac nhau tro len
+     (vd "bolero" + "nhac vang") va khong co dau hieu nhac tre (nhac tre, ballad, pop, nhac buon...). Ten bai / ten video
+     co chu do thi van chan ngay.

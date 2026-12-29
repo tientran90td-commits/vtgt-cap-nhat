@@ -423,7 +423,7 @@ class OrderNhac {
     if (vi && (!vi.familySafe || vi.ageLimit)) r = { muc: 'nang', ly_do: 'YouTube đánh dấu video không hợp gia đình / giới hạn tuổi' };
     else if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
     else if (camLoai) r = { muc: 'nang', ly_do: `${camLoai} (AI: ${tl.ly_do || tl.ca_si || ''})` };
-    else if (!gifted && !duocMo && vi && (loc.chuBiChan(vi.text, this.s.chan) || loc.chuBiChan(vi.text, loc.CHAN_CO_DINH))) r = { muc: 'nang', ly_do: `thẻ / mô tả video có chữ bị chặn: ${loc.chuBiChan(vi.text, this.s.chan) || loc.chuBiChan(vi.text, loc.CHAN_CO_DINH)}` };
+    else if (!gifted && !duocMo && vi && (loc.chuBiChan(vi.text, this.s.chan) || loc.xuaTrongThe(vi.text))) r = { muc: 'nang', ly_do: `thẻ / mô tả video có chữ bị chặn: ${loc.chuBiChan(vi.text, this.s.chan) || loc.xuaTrongThe(vi.text)}` };
     else if (!gifted && !duocMo && this.s.viOnly !== false && item.video) {
       const khoLoi = a && a.name !== 'Phụ đề YouTube' ? [a.plain || '', (a.synced || []).map((x) => x[1]).join('\n')].join('\n') : this.lyrics[item.k] || '';
       if (!loc.laNhacViet({ title: item.video.title || '', song: item.song, lyrics: khoLoi })) r = { muc: 'nang', ly_do: 'không phải nhạc Việt' };
