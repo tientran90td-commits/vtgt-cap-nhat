@@ -619,3 +619,8 @@ LOGO TEN KENH (MOI)
      (thay ten ca si trong ten video / ten kenh / cau order). Khong biet chac ca si nao thi khong lay loi kho (thu phu de
      cua chinh video). Video co phu de tieng Viet do kenh tu lam thi uu tien dung phu de do (khop dung video dang phat).
      Bang dieu khien ghi loi lay tu dau (ten bai - ca si) de de kiem tra.
+   - Ban 106: KHONG MO NHAC THIEU NHI (Chau len ba, Ca nha thuong nhau, Baby Shark..., video ghi thieu nhi / mam non / cho be).
+     Danh sach "luon chan" (nhac xua / dan gian + thieu nhi) gio LUON duoc xet, ke ca khi danh sach chan trong bang dieu khien
+     da bi sua (truoc day sua danh sach chan thi mat chan bolero). Nguoi co tang qua order van duoc mo nhu cu.
+     BU LECH LOI: video dai / ngan hon ban loi trong kho (toi da 12 giay) thi loi tu chay cham / nhanh lai dung phan chenh
+     (thuong do MV co doan mo dau dai hon). Bang dieu khien ghi "(bu +x giay)" ben canh ten loi.

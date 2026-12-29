@@ -377,10 +377,11 @@ class OrderNhac {
     let r = loc.cham({ song: item.song, title: (item.video && item.video.title) || '', lyrics });
     // người có tặng quà order nhạc: chỉ chặn bài 18+ nặng, không xét danh sách chặn (rap...) và "chỉ nhạc Việt"
     const ten = `${item.song} ${(item.video && item.video.title) || ''}`;
-    const cam = gifted ? '' : loc.chuBiChan(ten, this.s.chan) || (this.s.nheOnly !== false ? loc.chuBiChan(ten, loc.NHAC_MANH) : '');
+    // danh sách chặn chủ phòng sửa được + danh sách luôn chặn (nhạc xưa / dân gian, nhạc thiếu nhi) + bài thiếu nhi quen thuộc
+    const cam = gifted ? '' : loc.chuBiChan(ten, this.s.chan) || loc.chuBiChan(ten, loc.CHAN_CO_DINH) || loc.chuBiChan(ten, loc.TEN_BAI_CHAN) || (this.s.nheOnly !== false ? loc.chuBiChan(ten, loc.NHAC_MANH) : '');
     if (vi && (!vi.familySafe || vi.ageLimit)) r = { muc: 'nang', ly_do: 'YouTube đánh dấu video không hợp gia đình / giới hạn tuổi' };
     else if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
-    else if (!gifted && vi && loc.chuBiChan(vi.text, this.s.chan)) r = { muc: 'nang', ly_do: `thẻ / mô tả video có chữ bị chặn: ${loc.chuBiChan(vi.text, this.s.chan)}` };
+    else if (!gifted && vi && (loc.chuBiChan(vi.text, this.s.chan) || loc.chuBiChan(vi.text, loc.CHAN_CO_DINH))) r = { muc: 'nang', ly_do: `thẻ / mô tả video có chữ bị chặn: ${loc.chuBiChan(vi.text, this.s.chan) || loc.chuBiChan(vi.text, loc.CHAN_CO_DINH)}` };
     else if (!gifted && this.s.viOnly !== false && item.video) {
       const khoLoi = a && a.name !== 'Phụ đề YouTube' ? [a.plain || '', (a.synced || []).map((x) => x[1]).join('\n')].join('\n') : this.lyrics[item.k] || '';
       if (!loc.laNhacViet({ title: item.video.title || '', song: item.song, lyrics: khoLoi })) r = { muc: 'nang', ly_do: 'không phải nhạc Việt' };

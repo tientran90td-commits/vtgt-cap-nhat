@@ -226,6 +226,17 @@ async function loiDurations(query) {
   return out;
 }
 
+/**
+ * BÙ LỆCH THEO ĐỘ DÀI: video dài hơn bản lời trong kho thường là do MV có đoạn mở đầu (nhạc dạo, cảnh phim) dài hơn
+ * -> cho lời chạy chậm lại đúng phần chênh đó (video ngắn hơn thì cho lời chạy sớm hơn). Lệch dưới 1 giây thì thôi.
+ * Chỉ là ước đoán: bài nào vẫn lệch thì chủ phòng chỉnh bằng nút lời nhanh / chậm trong bảng điều khiển.
+ */
+const LECH_TOI_DA = 12; // giây: chênh độ dài tối đa còn dùng lời chạy theo giây (có bù)
+function buLech(videoSec, loiSec) {
+  const d = Math.round((Number(videoSec) - Number(loiSec)) * 1000);
+  return Number.isFinite(d) && Math.abs(d) >= 1000 ? d : 0;
+}
+
 async function timLoi(query, sec = 0, video = null) {
   const q = cleanForLyric(query);
   const k = q.toLowerCase() + '|' + Math.round(sec || 0) + '|' + ((video && video.id) || '');
@@ -240,11 +251,14 @@ async function timLoi(query, sec = 0, video = null) {
   if (!ok.length) return remember(cacheLoi, k, null);
   let pick = null;
   let synced = null;
+  let bu = 0;
   if (sec) {
-    const withTime = ok.filter((x) => x.syncedLyrics && diff(x) <= 6).sort((a, b) => diff(a) - diff(b));
+    const withTime = ok.filter((x) => x.syncedLyrics && diff(x) <= (x.loose ? 6 : LECH_TOI_DA)).sort((a, b) => diff(a) - diff(b));
     if (withTime.length) {
       pick = withTime[0];
       synced = parseLrc(pick.syncedLyrics);
+      bu = synced ? buLech(sec, pick.duration) : 0;
+      if (bu) synced = synced.map(([t, x]) => [Math.max(0, t + bu), x]);
     }
   }
   if (!pick) pick = ok.find((x) => x.plainLyrics) || ok[0];
@@ -253,7 +267,8 @@ async function timLoi(query, sec = 0, video = null) {
   return remember(cacheLoi, k, {
     synced,
     plain: plain.slice(0, 5000),
-    name: `${pick.trackName || ''} - ${pick.artistName || ''}`.slice(0, 120),
+    name: (`${pick.trackName || ''} - ${pick.artistName || ''}`.slice(0, 110) + (bu ? ` (bù ${bu > 0 ? '+' : ''}${(bu / 1000).toFixed(1)} giây)` : '')),
+    bu,
     note: synced ? '' : sec ? 'Bản nhạc này dài ngắn khác bản lời (remix / cover…): lời chạy ước lượng' : '',
   });
 }
@@ -430,4 +445,4 @@ function khongPhaiBanGoc(title) {
   return NOT_ORIGINAL.some((ph) => hasPhrase(tw, ph));
 }
 
-module.exports = { caSi, coCaSi, khoaCaSi, videoList, timThongTin, timGoiY, tenBaiTuVideo, khongPhaiBanGoc, timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };
+module.exports = { buLech, caSi, coCaSi, khoaCaSi, videoList, timThongTin, timGoiY, tenBaiTuVideo, khongPhaiBanGoc, timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };

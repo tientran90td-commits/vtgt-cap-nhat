@@ -75,6 +75,31 @@ function chuBiChan(text, list) {
   return '';
 }
 
+// ----- LUÔN KHÔNG MỞ (không phụ thuộc danh sách chặn chủ phòng tự sửa; người có tặng quà order vẫn được mở) -----
+// dòng nhạc xưa / dân gian (nhạc đám cưới trẻ như "Đúng người đúng thời điểm", "Cưới đi" vẫn mở)
+const NHAC_XUA = [
+  'trữ tình', 'nhạc trữ tình', 'bolero', 'nhạc vàng', 'nhạc sến', 'nhạc xưa', 'nhạc quê', 'dân ca', 'quan họ',
+  'cải lương', 'ca cổ', 'vọng cổ', 'tân cổ', 'chèo', 'đờn ca tài tử', 'nhạc tiền chiến',
+];
+// nhạc thiếu nhi: chữ trên tên bài / tên video / thẻ / mô tả video
+const THIEU_NHI = [
+  'thiếu nhi', 'nhạc thiếu nhi', 'bài hát thiếu nhi', 'ca nhạc thiếu nhi', 'nhạc thiếu nhi vui nhộn', 'nhạc mầm non', 'mầm non',
+  'mẫu giáo', 'nhạc cho bé', 'cho bé', 'bé học', 'bé hát', 'bé yêu hát', 'nhạc trẻ em', 'bài hát trẻ em', 'nhạc thiếu nhi hay nhất',
+  'kids', 'kid songs', 'kids songs', 'children songs', 'children song', 'nursery rhymes', 'nursery rhyme', 'baby songs', 'baby shark',
+  'cocomelon', 'pinkfong',
+];
+// bài thiếu nhi quen thuộc (người xem hay order để phá): xét tên bài + tên video
+const BAI_THIEU_NHI = [
+  'cháu lên ba', 'cả nhà thương nhau', 'con cò bé bé', 'bống bống bang bang', 'chú ếch con', 'con heo đất', 'một con vịt',
+  'rửa mặt như mèo', 'chú voi con ở bản đôn', 'ba ngọn nến lung linh', 'bắc kim thang', 'em yêu trường em', 'cháu yêu bà',
+  'bà ơi bà', 'cô và mẹ', 'mẹ yêu không nào', 'bé bé bằng bông', 'tập tầm vông', 'đàn gà con', 'gà trống mèo con và cún con',
+  'cháu vẽ ông mặt trời', 'hoa bé ngoan', 'em là mầm non của đảng', 'lớp chúng ta đoàn kết', 'chú bộ đội', 'em đi giữa biển vàng',
+  'bàn tay mẹ', 'mẹ ơi tại sao', 'con chim non', 'chim chích bông', 'cái mũi', 'nu na nu nống', 'chú mèo lười', 'ếch ộp',
+  'em đi mẫu giáo', 'cô giáo em', 'ngày đầu tiên đi học', 'bé khỏe bé ngoan', 'con gà trống', 'chú chim nhỏ dễ thương',
+];
+const CHAN_CO_DINH = [...NHAC_XUA, ...THIEU_NHI].join(', ');
+const TEN_BAI_CHAN = BAI_THIEU_NHI.join(', ');
+
 // ----- CHỈ MỞ NHẠC VIỆT -----
 const DAU_VIET = /[ăâđêôơưạảãáàẹẻẽéèịỉĩíìọỏõóòụủũúùỵỷỹýỳấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]/giu;
 const SUB_NGOAI = /\b(vietsub|engsub|kara\s*vietsub|lyrics?\s*\+\s*vietsub|phiên âm|pinyin|romanized|thai\s*sub)\b/iu;
@@ -104,4 +129,4 @@ const NHAC_MANH = [
   'metal', 'metalcore', 'screamo', 'death metal',
 ].join(', ');
 
-module.exports = { cham, chuBiChan, CHAN_MAC_DINH, laNhacViet, NHAC_MANH };
+module.exports = { cham, chuBiChan, CHAN_MAC_DINH, CHAN_CO_DINH, TEN_BAI_CHAN, laNhacViet, NHAC_MANH };
