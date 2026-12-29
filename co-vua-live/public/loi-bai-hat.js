@@ -101,7 +101,7 @@ export function renderLyrics(s) {
     if (s.serverNow) offset = s.serverNow - Date.now();
   }
   const p = n.playing;
-  const key = [p.id, p.lyricAt, p.lyrics.length, p.synced ? p.synced.length : 0, p.finding ? 1 : 0].join('|');
+  const key = [p.id, p.lyricAt, p.lyrics.length, p.synced ? p.synced.length : 0, p.finding ? 1 : 0, p.khop ? 1 : 0].join('|'); // lời vừa được khớp theo tiếng hát -> dựng lại
   if (key !== songKey) {
     songKey = key;
     b.querySelector('.ly-song').textContent = p.song + ' · ' + p.name;

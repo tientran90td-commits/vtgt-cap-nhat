@@ -12,6 +12,7 @@ const { norm } = require('../safety');
 const mo = require('./mo-nhac');
 const tim = require('./tim-nhac'); // tự tìm video + lời
 const loc = require('./loc-noi-dung'); // lọc bài 18+
+const { KhopLoi } = require('./khop-loi'); // AI nghe tiếng hát để lời chạy khớp
 
 const LENH = /^\s*(?:ms|nhac|nhạc|music)\s*[:：]\s*(.+)$/iu;
 const BAD = /(?<![\p{L}\d])(địt|đụ|đéo|cặc|lồn|buồi|cứt|đĩ|đm+|dmm+|dcm|dkm|vcl|vkl|đcm|đkm|fuck\w*|shit\w*|bitch\w*|porn\w*|sex|xxx)(?![\p{L}\d])/iu;
@@ -20,6 +21,7 @@ const PHONE = /(?:\+?84|0)\d{9,10}/;
 
 const MAC_DINH = {
   on: true, // nhận order
+  khopLoi: true, // AI nghe tiếng hát của video để lời chạy khớp (gói KhopLoi tự tải về 1 lần)
   perUser: 1, // mỗi người được chờ tối đa mấy bài
   max: 15, // hàng chờ dài nhất
   auto: true, // tới lượt thì tự mở bài
@@ -97,6 +99,9 @@ class OrderNhac {
       /* không có */
     }
     this.daLuu = '';
+    for (const q of [this.playing, ...this.queue]) if (q) delete q.khopDang; // việc khớp lời dở dang trước khi tắt: làm lại
+    this.khop = new KhopLoi(dataDir, log);
+    if (this.s.khopLoi !== false) setTimeout(() => this.khop.caiGoi(), 20000).unref();
     process.on('exit', () => this.saveQueue());
     const hen = setInterval(() => this.saveQueue(), 5000);
     if (hen.unref) hen.unref();
@@ -293,6 +298,7 @@ class OrderNhac {
       .finally(() => {
         item.finding = false;
         item.prep = null;
+        this.xepKhop(item, item === this.playing);
       });
     return item.prep;
   }
@@ -465,6 +471,7 @@ class OrderNhac {
       return { ok: true };
     }
     this.playing.startedAt = now;
+    this.xepKhop(this.playing, true);
     if (this.s.readOut) {
       try {
         const cue = this.hub.match.voice.push('mc', `Bài tiếp theo: ${this.playing.song}, theo yêu cầu của ${this.playing.name}.`, { at: now, prio: 1 });
@@ -554,6 +561,7 @@ class OrderNhac {
         else delete this.lyrics[this.playing.k];
         this.playing.lyricAt = now;
         this.saveLyrics();
+        this.xepKhop(this.playing, true);
         return { ok: true };
       }
       case 'set': {
@@ -598,16 +606,47 @@ class OrderNhac {
     return { ok: true, path: r.path };
   }
 
+  /** Lời đang dùng cho bài (để khớp): lời dán tay > lời tự tìm. Trả về { lines, nguon } hoặc null. */
+  loiDeKhop(item) {
+    const hand = this.lyrics[item.k] || '';
+    const a = item.auto;
+    if (hand) return { lines: hand.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => [null, x]), nguon: 'tay:' + hand.length + ':' + hand.slice(0, 40) };
+    if (!a || a.name === 'Phụ đề YouTube') return null; // phụ đề của chính video: đã khớp sẵn
+    const lines = a.synced ? a.synced.map(([t, x]) => [t, x]) : String(a.plain || '').split('\n').filter(Boolean).map((x) => [null, x]);
+    return { lines, nguon: 'auto:' + (a.name || '') };
+  }
+
+  /** Xin AI nghe tiếng hát của video để khớp lời (chạy ngầm, bài đang phát làm trước). */
+  xepKhop(item, uuTien = false) {
+    if (this.s.khopLoi === false || !item || !item.video || item.khopDang) return;
+    const l = this.loiDeKhop(item);
+    if (!l || l.lines.length < 3) return;
+    if (item.khop && item.khop.nguon === l.nguon) return; // đã khớp đúng lời này
+    item.khopDang = true;
+    item.khopTT = '🎧 Đang chờ AI nghe bài để khớp lời…';
+    this.khop.yeuCau(item.video.id, item.song, l.lines, uuTien).then((r) => {
+      item.khopDang = false;
+      if (r && r.synced) {
+        item.khop = { synced: r.synced, nguon: l.nguon };
+        item.khopTT = `🎧 Lời đã khớp theo tiếng hát (AI nghe ra ${Math.round(r.tiLe * 100)}% chữ, chạy bằng ${r.may})`;
+      } else item.khopTT = '🎧 Chưa khớp được: ' + ((r && r.loi) || 'lỗi') + ' (giữ lời cũ)';
+    });
+  }
+
   playingView(base) {
     const p = this.playing;
     const hand = this.lyrics[p.k] || ''; // lời chủ phòng tự dán: ưu tiên
     const auto = !hand && p.auto ? p.auto : null;
+    const l = p.khop ? this.loiDeKhop(p) : null;
+    const kh = l && p.khop.nguon === l.nguon ? p.khop : null; // lời đã khớp theo tiếng hát (đúng lời đang dùng)
     return {
       ...base,
       startedAt: p.startedAt,
       lyricAt: p.lyricAt || p.startedAt,
-      lyrics: hand || (auto && !auto.synced ? auto.plain : ''),
-      synced: auto && auto.synced ? auto.synced : null,
+      lyrics: kh ? '' : hand || (auto && !auto.synced ? auto.plain : ''),
+      synced: kh ? kh.synced : auto && auto.synced ? auto.synced : null,
+      khop: !!kh,
+      khopTT: p.khopTT || '',
       lyricSrc: hand ? 'tay' : auto ? 'tu-dong' : '',
       lyricNote: auto && auto.note ? auto.note : '',
       lyricName: auto && auto.name ? auto.name : '', // lời lấy từ đâu (tên bài - ca sĩ trong kho lời / Phụ đề YouTube)
@@ -631,6 +670,7 @@ class OrderNhac {
       credits: [...this.credits.values()].filter((c) => c.n > 0).length,
       lyricOn: s.lyricOn !== false, lyricSec: s.lyricSec || 4, autoVideo: s.autoVideo !== false, autoLyric: s.autoLyric !== false, autoLen: s.autoLen !== false, lyricDelay: s.lyricDelay,
       appName: s.appName, appPath: s.appPath, urlTpl: s.urlTpl,
+      khopLoi: s.khopLoi !== false, khopTT: this.khop.trangThai().tt,
       playing: this.playing ? this.playingView(it(this.playing)) : null,
       queue: this.queue.map(it),
       last: this.last,
