@@ -107,6 +107,7 @@ const goc = process.argv[3], wav = process.argv[4], lines = JSON.parse(fs.readFi
   const t0 = Date.now();
   const r = await k.ngheChu(goc, wav, lines.map((x) => x[1]).join(', '));
   const kq = khop(lines.map((x) => [x[0], x[1]]), r.words);
+  console.log('GHI CHU WHISPER:', r.ghiChu, '| 12 chu dau:', JSON.stringify(r.words.slice(0, 12)));
   console.log(JSON.stringify({ may: r.may, giay: (Date.now() - t0) / 1000, chu: r.words.length, tiLe: kq && kq.tiLe, moc: kq && kq.moc, synced: kq && kq.synced }));
 })().catch((e) => { console.log(JSON.stringify({ loi: e.message })); process.exit(0); });
 """

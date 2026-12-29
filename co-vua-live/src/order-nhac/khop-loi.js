@@ -120,7 +120,8 @@ async function ngheChu(goc, wav, goiY = '') {
   const ra = wav.replace(/\.wav$/, '');
   const threads = String(Math.max(2, Math.min(4, Math.floor(os.cpus().length / 3))));
   // -dtw small: giờ từng chữ chính xác hơn (gióng theo sự chú ý của mô hình), -ojf: ghi giờ từng mẩu chữ
-  const args = ['-m', model, '-f', wav, '-l', 'vi', '-t', threads, '-dtw', 'small', '-ojf', '-of', ra, '-np'];
+  // -nfa: tắt flash attention (bật thì whisper tự bỏ DTW)
+  const args = ['-m', model, '-f', wav, '-l', 'vi', '-t', threads, '-nfa', '-dtw', 'small', '-ojf', '-of', ra, '-np'];
   if (goiY) args.push('--prompt', goiY.slice(0, 180));
   let loi = '';
   for (const exe of [path.join(goc, 'whisper-gpu', 'whisper-cli.exe'), path.join(goc, 'whisper-cpu', 'whisper-cli.exe')]) {
@@ -138,7 +139,7 @@ async function ngheChu(goc, wav, goiY = '') {
       loi = (r.err || '').trim().split('\n').pop() || 'không có kết quả';
       continue;
     }
-    if (words.length >= 8) return { words, may: exe.includes('gpu') ? 'card đồ họa' : 'CPU' };
+    if (words.length >= 8) return { words, may: exe.includes('gpu') ? 'card đồ họa' : 'CPU', ghiChu: (r.err.match(/.*(dtw|flash|DTW).*/g) || []).slice(0, 3).join(' | ') };
     loi = 'AI không nghe ra chữ';
   }
   throw new Error('AI nghe giọng lỗi: ' + loi);
