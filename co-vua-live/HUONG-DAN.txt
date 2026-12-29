@@ -635,3 +635,10 @@ LOGO TEN KENH (MOI)
      Tat: trong data/order-nhac.json dat "khopLoi": false.
    - Ban 109: Khop loi: sua chu co dau bi doc loi (lay chu tu cau day du cua AI), bai con trong hang cho luc mo lai game
      cung duoc khop.
+   - Ban 110: HOI THE LOAI TRUOC KHI NHAN BAI (src/order-nhac/hoi-the-loai.js): hoi AI Gemini (dung chung khoa + dia chi API
+     cua MC ao) bai do la the loai gi, dua vao ten bai, ca si, ten video / kenh, the + mo ta video va vai cau loi.
+     Chan: rap / hip hop / trap (hoac phan lon la rap), bolero / tru tinh / nhac vang, dan ca, thieu nhi, remix soi dong,
+     nhac nuoc ngoai. Bai pop co 1 doan rap ngan van mo. AI chac la nhac tre / ballad / pop / R&B / indie / acoustic thi
+     KHONG chan nham vi chu lac trong the, mo ta video (vd the ghi "nhac tru tinh"). Ket qua nho theo video (data/the-loai.json).
+     Khong hoi duoc AI thi loc theo chu nhu cu. Nhat ky bai bi loc + ly do: data/bai-bi-loc.json.
+     Nguoi tang qua order van duoc mo (chi chan 18+). Tat hoi AI: data/order-nhac.json dat "hoiTheLoai": false.

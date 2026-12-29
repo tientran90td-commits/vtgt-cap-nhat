@@ -48,6 +48,7 @@ function render(s) {
     ? ''
     : (p.video ? '🎬 Video: ' + p.video.title + (p.video.sec ? ' (' + Math.floor(p.video.sec / 60) + ':' + String(p.video.sec % 60).padStart(2, '0') + ')' : '') + ' · ' : '') +
       (p.finding ? '🔎 Đang tìm lời…' : p.lyricSrc === 'tay' ? '📝 Lời bạn dán' : p.synced ? '📝 Lời tự tìm, chạy theo giây' + (p.lyricName ? ' · ' + p.lyricName : '') : p.lyricSrc === 'tu-dong' ? '📝 Lời tự tìm (không có mốc giây, chạy ước lượng)' + (p.lyricNote ? ' · ' + p.lyricNote : '') : '📝 Không tìm thấy lời đúng bài này')
+      + (p.theLoai ? ' · 🎼 Thể loại (AI): ' + p.theLoai : '')
       + (p.khopTT ? ' · ' + p.khopTT : n.khopLoi && n.khopTT && n.khopTT !== 'Sẵn sàng' ? ' · 🎧 ' + n.khopTT : '');
   $('nhLyric').placeholder = n.playing ? 'Dán lời bài "' + n.playing.song + '" vào đây...' : 'Chưa có bài đang phát';
   if (idle($('nhPlayerMode'))) $('nhPlayerMode').value = n.playerMode || 'trang';

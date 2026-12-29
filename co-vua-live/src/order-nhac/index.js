@@ -13,6 +13,7 @@ const mo = require('./mo-nhac');
 const tim = require('./tim-nhac'); // tự tìm video + lời
 const loc = require('./loc-noi-dung'); // lọc bài 18+
 const { KhopLoi } = require('./khop-loi'); // AI nghe tiếng hát để lời chạy khớp
+const { HoiTheLoai, chanTheoLoai, loaiDuocMo } = require('./hoi-the-loai'); // hỏi AI bài thuộc thể loại gì
 
 const LENH = /^\s*(?:ms|nhac|nhạc|music)\s*[:：]\s*(.+)$/iu;
 const BAD = /(?<![\p{L}\d])(địt|đụ|đéo|cặc|lồn|buồi|cứt|đĩ|đm+|dmm+|dcm|dkm|vcl|vkl|đcm|đkm|fuck\w*|shit\w*|bitch\w*|porn\w*|sex|xxx)(?![\p{L}\d])/iu;
@@ -101,6 +102,8 @@ class OrderNhac {
     this.daLuu = '';
     for (const q of [this.playing, ...this.queue]) if (q) delete q.khopDang; // việc khớp lời dở dang trước khi tắt: làm lại
     this.khop = new KhopLoi(dataDir, log);
+    this.theLoai = new HoiTheLoai(dataDir, log);
+    this.locFile = path.join(dataDir, 'bai-bi-loc.json'); // nhật ký bài bị lọc (để xem vì sao không mở)
     if (this.s.khopLoi !== false) setTimeout(() => this.khop.caiGoi(), 20000).unref();
     // bài nạp lại từ hàng chờ (sau khi mở lại game / cập nhật): xin khớp lời luôn, bài đang phát trước
     setTimeout(() => [this.playing, ...this.queue].forEach((q, i) => q && this.xepKhop(q, i === 0)), 5000).unref();
@@ -297,6 +300,7 @@ class OrderNhac {
             }).catch((e) => this.log('Order nhạc: không lấy được phụ đề: ' + e.message));
           });
       })
+      .then(() => this.hoiLoai(item))
       .finally(() => {
         item.finding = false;
         item.prep = null;
@@ -370,6 +374,19 @@ class OrderNhac {
     this.play(item);
   }
 
+  /** Hỏi AI (Gemini của MC ảo) bài thuộc thể loại gì, trước khi nhận bài. Lỗi / không có khóa thì thôi (lọc theo chữ như cũ). */
+  hoiLoai(item) {
+    if (item.theLoai !== undefined || item.allowed || this.s.hoiTheLoai === false) return;
+    const mc = this.hub && this.hub.mcAo;
+    const a = item.auto;
+    const loiMau = [this.lyrics[item.k] || '', a ? a.plain || (a.synced || []).map((x) => x[1]).join('\n') : '']
+      .join('\n').split('\n').filter(Boolean).slice(0, 12).join('\n');
+    return this.theLoai
+      .hoi(mc && mc.ai, { model: mc && mc.s && mc.s.aiModel, baseUrl: mc && mc.s && mc.s.aiUrl }, item, loiMau)
+      .then((tl) => (item.theLoai = tl || null))
+      .catch(() => (item.theLoai = null));
+  }
+
   /** Lọc bài 18+. Trả về true nếu được phát. Bài bị từ chối: bỏ khỏi hàng chờ (hoặc chuyển bài nếu đang phát) và nhắc chọn bài khác. */
   checkItem(item, now = Date.now()) {
     if (!this.s.locOn || item.allowed) return true;
@@ -399,10 +416,15 @@ class OrderNhac {
     const ten = `${item.song} ${(item.video && item.video.title) || ''}`;
     // danh sách chặn chủ phòng sửa được + danh sách luôn chặn (nhạc xưa / dân gian, nhạc thiếu nhi) + bài thiếu nhi quen thuộc
     const cam = gifted ? '' : loc.chuBiChan(ten, this.s.chan) || loc.chuBiChan(ten, loc.CHAN_CO_DINH) || loc.chuBiChan(ten, loc.TEN_BAI_CHAN) || (this.s.nheOnly !== false ? loc.chuBiChan(ten, loc.NHAC_MANH) : '');
+    // thể loại do AI xác định (hỏi trước khi nhận bài): rap, bolero, thiếu nhi, remix sôi động, nhạc nước ngoài -> không mở
+    const tl = item.theLoai || null;
+    const camLoai = gifted ? '' : chanTheoLoai(tl, this.s);
+    const duocMo = loaiDuocMo(tl); // AI chắc là nhạc trẻ / ballad / pop... -> không chặn vì chữ lạc trong thẻ, mô tả video
     if (vi && (!vi.familySafe || vi.ageLimit)) r = { muc: 'nang', ly_do: 'YouTube đánh dấu video không hợp gia đình / giới hạn tuổi' };
     else if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
-    else if (!gifted && vi && (loc.chuBiChan(vi.text, this.s.chan) || loc.chuBiChan(vi.text, loc.CHAN_CO_DINH))) r = { muc: 'nang', ly_do: `thẻ / mô tả video có chữ bị chặn: ${loc.chuBiChan(vi.text, this.s.chan) || loc.chuBiChan(vi.text, loc.CHAN_CO_DINH)}` };
-    else if (!gifted && this.s.viOnly !== false && item.video) {
+    else if (camLoai) r = { muc: 'nang', ly_do: `${camLoai} (AI: ${tl.ly_do || tl.ca_si || ''})` };
+    else if (!gifted && !duocMo && vi && (loc.chuBiChan(vi.text, this.s.chan) || loc.chuBiChan(vi.text, loc.CHAN_CO_DINH))) r = { muc: 'nang', ly_do: `thẻ / mô tả video có chữ bị chặn: ${loc.chuBiChan(vi.text, this.s.chan) || loc.chuBiChan(vi.text, loc.CHAN_CO_DINH)}` };
+    else if (!gifted && !duocMo && this.s.viOnly !== false && item.video) {
       const khoLoi = a && a.name !== 'Phụ đề YouTube' ? [a.plain || '', (a.synced || []).map((x) => x[1]).join('\n')].join('\n') : this.lyrics[item.k] || '';
       if (!loc.laNhacViet({ title: item.video.title || '', song: item.song, lyrics: khoLoi })) r = { muc: 'nang', ly_do: 'không phải nhạc Việt' };
     }
@@ -438,6 +460,18 @@ class OrderNhac {
   /** Báo bài không mở: ghi lý do cho bảng điều khiển, MC nhắc chọn bài khác (không nói lý do trên LIVE). */
   tuChoi(item, why, now = Date.now()) {
     this.rejected = [{ song: item.song, name: item.name, why, at: now }, ...(this.rejected || [])].slice(0, 6);
+    try {
+      let nk = [];
+      try {
+        nk = JSON.parse(fs.readFileSync(this.locFile, 'utf8')) || [];
+      } catch (e) {
+        /* chưa có */
+      }
+      nk.unshift({ at: now, song: item.song, name: item.name, why, video: item.video ? item.video.title : '', theLoai: item.theLoai || null });
+      fs.writeFileSync(this.locFile, JSON.stringify(nk.slice(0, 60), null, 1));
+    } catch (e) {
+      /* bỏ qua */
+    }
     const say = `Bài ${item.song} không mở trên LIVE này được, ${item.name} chọn bài khác nhé.`;
     this.hub.match.feed('🎵 ' + say, 'info');
     try {
@@ -648,6 +682,7 @@ class OrderNhac {
       lyrics: kh ? '' : hand || (auto && !auto.synced ? auto.plain : ''),
       synced: kh ? kh.synced : auto && auto.synced ? auto.synced : null,
       khop: !!kh,
+      theLoai: p.theLoai ? `${p.theLoai.ten}${p.theLoai.rap === 'mot_doan' ? ' (có 1 đoạn rap)' : ''}` : '',
       khopTT: p.khopTT || '',
       lyricSrc: hand ? 'tay' : auto ? 'tu-dong' : '',
       lyricNote: auto && auto.note ? auto.note : '',
