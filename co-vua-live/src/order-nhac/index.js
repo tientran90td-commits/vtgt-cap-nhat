@@ -257,7 +257,11 @@ class OrderNhac {
       .then(() => (item.video && item.vinfo === undefined ? tim.timThongTin(item.video.id).then((i) => (item.vinfo = i || null)).catch(() => (item.vinfo = null)) : null))
       .then(() => {
         if (!needLyric) return;
-        return tim.timLoi(item.song, (item.video && item.video.sec) || 0)
+        // 1) video có phụ đề tiếng Việt do kênh tự làm: khớp đúng video đang phát -> dùng luôn
+        // 2) không có: lời kho (đúng tên bài + đúng ca sĩ của video + đúng độ dài)
+        const phuDeKenh = item.video ? tim.timPhuDe(item.video.id, true).catch(() => null) : Promise.resolve(null);
+        return phuDeKenh
+          .then((pd) => pd || tim.timLoi(item.song, (item.video && item.video.sec) || 0, item.video))
           .then((l) => (item.auto = l || null))
           .catch((e) => {
             item.auto = null;
@@ -593,6 +597,7 @@ class OrderNhac {
       synced: auto && auto.synced ? auto.synced : null,
       lyricSrc: hand ? 'tay' : auto ? 'tu-dong' : '',
       lyricNote: auto && auto.note ? auto.note : '',
+      lyricName: auto && auto.name ? auto.name : '', // lời lấy từ đâu (tên bài - ca sĩ trong kho lời / Phụ đề YouTube)
       finding: !!p.finding,
       syncStart: p.syncStart || 0,
       video: p.video ? { id: p.video.id, title: p.video.title, sec: p.video.sec, alts: (p.video.alts || []).map((a) => a.id) } : null,

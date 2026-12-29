@@ -48,7 +48,13 @@ async function videoList(query) {
     const len = (/"lengthText":\{.{0,400}?"simpleText":"([\d:]+)"/.exec(part) || [])[1];
     const sec = secs(len);
     if (sec && sec > 15 * 60) continue; // bỏ video quá dài (tổng hợp nhiều bài)
-    list.push({ id, title: title.slice(0, 120), sec });
+    let kenh = (/"(?:ownerText|longBylineText)":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/.exec(part) || [])[1] || '';
+    try {
+      kenh = JSON.parse('"' + kenh + '"');
+    } catch (e) {
+      /* giữ nguyên */
+    }
+    list.push({ id, title: title.slice(0, 120), sec, kenh: kenh.slice(0, 80) });
   }
   return remember(cacheVideo, k, list);
 }
@@ -82,10 +88,18 @@ async function timVideo(query, lyricDurs = []) {
       bad = true;
     }
     for (const ph of ORIGINAL) if (hasPhrase(tw, ph)) score += 8;
-    if (!bad && lyricDurs.length && v.sec) {
-      const d = Math.min(...lyricDurs.map((x) => Math.abs(x - v.sec)));
-      if (d <= 3) score += 60;
-      else if (d <= 8) score += 25;
+    if (!bad && lyricDurs.length) {
+      const ds = lyricDurs.map((x) => (typeof x === 'number' ? { sec: x, artist: '' } : x));
+      const nhieuCaSi = new Set(ds.map((x) => khoaCaSi(x.artist))).size > 1;
+      const dungCaSi = ds.filter((x) => x.artist && coCaSi(x.artist, chuVideo(v), query));
+      if (dungCaSi.length) score += 15; // video đúng ca sĩ có trong kho lời
+      // bài trùng tên nhiều ca sĩ: chỉ tin độ dài của bản lời đúng ca sĩ video này
+      const xet = nhieuCaSi ? dungCaSi : ds;
+      if (v.sec && xet.length) {
+        const d = Math.min(...xet.map((x) => Math.abs(x.sec - v.sec)));
+        if (d <= 3) score += 60;
+        else if (d <= 8) score += 25;
+      }
     }
     return { v, score };
   });
@@ -115,6 +129,29 @@ function sameSong(query, trackName) {
   const t = words(trackName);
   if (!t.length) return false;
   return t.filter((w) => q.has(w)).length / t.length >= 0.8;
+}
+
+/**
+ * CA SĨ: nhiều bài Việt TRÙNG TÊN (vd "Không Buông" có nhiều ca sĩ hát bài khác nhau).
+ * Kho lời ghi ca sĩ -> dò tên ca sĩ đó trong tên video / tên kênh / câu order để biết lời có đúng bài đang phát không.
+ */
+function caSi(artistName) {
+  return String(artistName || '')
+    .split(/\s*(?:,|&|\/|;|\+|\bx\b|\bft\.?|\bfeat\.?|\bvs\.?|\bvới\b|\bwith\b)\s*/i)
+    .map((a) => words(a))
+    .filter((w) => w.length && w.join('').length >= 2);
+}
+function khoaCaSi(artistName) {
+  return caSi(artistName).map((a) => a.join(' ')).sort().join('|');
+}
+/** Có thấy tên (1 trong các) ca sĩ của bản lời trong các chữ cho trước không. */
+function coCaSi(artistName, ...texts) {
+  const tw = words(texts.filter(Boolean).join(' '));
+  return caSi(artistName).some((a) => hasPhrase(tw, a.join(' ')));
+}
+/** Chữ để dò ca sĩ của 1 video: tên video + tên kênh. */
+function chuVideo(v) {
+  return v ? `${v.title || ''} ${v.kenh || ''}` : '';
 }
 
 /**
@@ -180,15 +217,26 @@ async function loiList(query) {
 /** Độ dài (giây) các bản lời đúng bài - để chọn video bản gốc. */
 async function loiDurations(query) {
   const ok = await loiList(query);
-  return [...new Set(ok.filter((x) => !x.loose && x.syncedLyrics && x.duration).map((x) => Math.round(Number(x.duration))))];
+  const out = [];
+  for (const x of ok) {
+    if (x.loose || !x.syncedLyrics || !x.duration) continue;
+    const d = { sec: Math.round(Number(x.duration)), artist: x.artistName || '' };
+    if (!out.some((o) => o.sec === d.sec && o.artist === d.artist)) out.push(d);
+  }
+  return out;
 }
 
-async function timLoi(query, sec = 0) {
+async function timLoi(query, sec = 0, video = null) {
   const q = cleanForLyric(query);
-  const k = q.toLowerCase() + '|' + Math.round(sec || 0);
+  const k = q.toLowerCase() + '|' + Math.round(sec || 0) + '|' + ((video && video.id) || '');
   if (cacheLoi.has(k)) return cacheLoi.get(k);
   const diff = (x) => (sec && x.duration ? Math.abs(Number(x.duration) - sec) : 999);
-  const ok = (await loiList(query)).filter((x) => !x.loose || diff(x) <= 6);
+  let ok = (await loiList(query)).filter((x) => !x.loose || diff(x) <= 6);
+  // bài trùng tên của nhiều ca sĩ: chỉ lấy lời của đúng ca sĩ (thấy trong tên video / tên kênh / câu order).
+  // Không biết chắc là ca sĩ nào -> không lấy lời kho (để thử phụ đề của chính video), tránh hiện lời bài khác.
+  const dung = ok.filter((x) => x.artistName && coCaSi(x.artistName, chuVideo(video), query));
+  if (dung.length) ok = dung;
+  else if (new Set(ok.map((x) => khoaCaSi(x.artistName))).size > 1) ok = [];
   if (!ok.length) return remember(cacheLoi, k, null);
   let pick = null;
   let synced = null;
@@ -256,31 +304,38 @@ async function timThongTin(videoId) {
  * Lấy từ trang video của YouTube: YouTube đổi cách làm thì có thể không lấy được (khi đó coi như không có lời).
  */
 const cachePhuDe = new Map();
-async function timPhuDe(videoId) {
+async function timPhuDe(videoId, chiThuCong = false) {
   if (!/^[\w-]{11}$/.test(String(videoId || ''))) return null;
-  if (cachePhuDe.has(videoId)) return cachePhuDe.get(videoId);
+  const ck = videoId + (chiThuCong ? '|tay' : '');
+  if (cachePhuDe.has(ck)) return cachePhuDe.get(ck);
+  const r = await timPhuDe0(videoId, chiThuCong);
+  return remember(cachePhuDe, ck, r);
+}
+async function timPhuDe0(videoId, chiThuCong) {
   const html = await trangVideo(videoId);
   const m = /"captionTracks":(\[.*?\])\s*,\s*"audioTracks"/.exec(html) || /"captionTracks":(\[.*?\])/.exec(html);
-  if (!m) return remember(cachePhuDe, videoId, null);
+  if (!m) return null;
   let tracks = [];
   try {
     tracks = JSON.parse(m[1]);
   } catch (e) {
-    return remember(cachePhuDe, videoId, null);
+    return null;
   }
   const manual = tracks.filter((t) => t.kind !== 'asr');
-  const pick = manual.find((t) => /^vi/.test(t.languageCode)) || manual[0] || tracks.find((t) => /^vi/.test(t.languageCode)) || null;
-  if (!pick || !pick.baseUrl) return remember(cachePhuDe, videoId, null);
+  const pick = chiThuCong
+    ? manual.find((t) => /^vi/.test(t.languageCode)) || null // chỉ phụ đề tiếng Việt kênh tự làm (khớp đúng video này)
+    : manual.find((t) => /^vi/.test(t.languageCode)) || manual[0] || tracks.find((t) => /^vi/.test(t.languageCode)) || null;
+  if (!pick || !pick.baseUrl) return null;
   const url = String(pick.baseUrl).replace(/\\u0026/g, '&') + '&fmt=json3';
   const r2 = await fetch(url.startsWith('http') ? url : 'https://www.youtube.com' + url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(9000) });
   if (!r2.ok) throw new Error('Phụ đề trả lỗi ' + r2.status);
   const txt = await r2.text();
-  if (!txt.trim()) return remember(cachePhuDe, videoId, null);
+  if (!txt.trim()) return null;
   let data;
   try {
     data = JSON.parse(txt);
   } catch (e) {
-    return remember(cachePhuDe, videoId, null);
+    return null;
   }
   const synced = [];
   for (const ev of data.events || []) {
@@ -290,8 +345,8 @@ async function timPhuDe(videoId) {
     if (synced.length && synced[synced.length - 1][1] === line) continue;
     synced.push([Math.round(Number(ev.tStartMs) || 0), line]);
   }
-  if (synced.length < 4) return remember(cachePhuDe, videoId, null);
-  return remember(cachePhuDe, videoId, { synced, plain: '', name: 'Phụ đề YouTube', note: pick.kind === 'asr' ? 'Phụ đề tự động của YouTube (có thể sai chữ)' : '' });
+  if (synced.length < 4) return null;
+  return { synced, plain: '', name: 'Phụ đề YouTube', note: pick.kind === 'asr' ? 'Phụ đề tự động của YouTube (có thể sai chữ)' : '' };
 }
 
 /**
@@ -375,4 +430,4 @@ function khongPhaiBanGoc(title) {
   return NOT_ORIGINAL.some((ph) => hasPhrase(tw, ph));
 }
 
-module.exports = { timThongTin, timGoiY, tenBaiTuVideo, khongPhaiBanGoc, timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };
+module.exports = { caSi, coCaSi, khoaCaSi, videoList, timThongTin, timGoiY, tenBaiTuVideo, khongPhaiBanGoc, timBanCoLoi, timPhuDe, timVideo, timLoi, loiDurations, cleanForLyric, sameSong, cleanLine, parseLrc };

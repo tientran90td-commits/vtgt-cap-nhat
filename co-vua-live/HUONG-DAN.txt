@@ -615,3 +615,7 @@ LOGO TEN KENH (MOI)
    - Ban 104: TU CAP NHAT (src/tu-cap-nhat.js): 2 phut kiem tra 1 lan, co ban moi thi tu tai + thay file. Doi phan may chu
      thi cho het van dang danh (toi da 10 phut) roi tu mo lai game; van dang choi va HANG CHO NHAC duoc giu nguyen
      (data/hang-cho-nhac.json). Tat tu cap nhat: tao file data/tat-tu-cap-nhat.txt.
+   - Ban 105: LOI KHONG KHOP: nhieu bai Viet TRUNG TEN (vd "Khong Buong" co nhieu ca si). Gio loi chi lay khi DUNG CA SI
+     (thay ten ca si trong ten video / ten kenh / cau order). Khong biet chac ca si nao thi khong lay loi kho (thu phu de
+     cua chinh video). Video co phu de tieng Viet do kenh tu lam thi uu tien dung phu de do (khop dung video dang phat).
+     Bang dieu khien ghi loi lay tu dau (ten bai - ca si) de de kiem tra.

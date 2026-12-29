@@ -47,7 +47,7 @@ function render(s) {
   $('nhLyricInfo').textContent = !p
     ? ''
     : (p.video ? '🎬 Video: ' + p.video.title + (p.video.sec ? ' (' + Math.floor(p.video.sec / 60) + ':' + String(p.video.sec % 60).padStart(2, '0') + ')' : '') + ' · ' : '') +
-      (p.finding ? '🔎 Đang tìm lời…' : p.lyricSrc === 'tay' ? '📝 Lời bạn dán' : p.synced ? '📝 Lời tự tìm, chạy theo giây' : p.lyricSrc === 'tu-dong' ? '📝 Lời tự tìm (không có mốc giây, chạy ước lượng)' + (p.lyricNote ? ' · ' + p.lyricNote : '') : '📝 Không tìm thấy lời đúng bài này');
+      (p.finding ? '🔎 Đang tìm lời…' : p.lyricSrc === 'tay' ? '📝 Lời bạn dán' : p.synced ? '📝 Lời tự tìm, chạy theo giây' + (p.lyricName ? ' · ' + p.lyricName : '') : p.lyricSrc === 'tu-dong' ? '📝 Lời tự tìm (không có mốc giây, chạy ước lượng)' + (p.lyricNote ? ' · ' + p.lyricNote : '') : '📝 Không tìm thấy lời đúng bài này');
   $('nhLyric').placeholder = n.playing ? 'Dán lời bài "' + n.playing.song + '" vào đây...' : 'Chưa có bài đang phát';
   if (idle($('nhPlayerMode'))) $('nhPlayerMode').value = n.playerMode || 'trang';
   $('nhPlayerSt').textContent = n.playerMode === 'app' ? 'Đang mở từng video trong app' : n.playerOn ? '🟢 Trang phát nhạc đang mở' : '⚪ Trang phát nhạc chưa mở (có bài là game tự mở)';
