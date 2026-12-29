@@ -45,13 +45,16 @@ def tim(root, name):
 
 
 def whisper_cpu_url():
-    req = urllib.request.Request("https://api.github.com/repos/ggml-org/whisper.cpp/releases/latest", headers=UA)
-    rel = json.load(urllib.request.urlopen(req, timeout=60))
-    for a in rel["assets"]:
-        if a["name"] == "whisper-bin-x64.zip":
-            print("whisper.cpp CPU", rel["tag_name"])
-            return a["browser_download_url"], rel["tag_name"]
-    raise SystemExit("không thấy whisper-bin-x64.zip")
+    """Bản CPU chính thức của whisper.cpp cho Windows x64 (tên file đổi theo phiên bản: tìm theo mẫu)."""
+    req = urllib.request.Request("https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=6", headers=UA)
+    for rel in json.load(urllib.request.urlopen(req, timeout=60)):
+        names = [a["name"] for a in rel["assets"]]
+        print("whisper.cpp", rel["tag_name"], names, flush=True)
+        for a in rel["assets"]:
+            n = a["name"].lower()
+            if n.endswith(".zip") and "bin" in n and "x64" in n and not any(k in n for k in ("blas", "cuda", "cublas", "vulkan", "openvino", "arm")):
+                return a["browser_download_url"], rel["tag_name"]
+    raise SystemExit("không thấy bản whisper.cpp CPU cho Windows x64")
 
 
 def dong_goi():
