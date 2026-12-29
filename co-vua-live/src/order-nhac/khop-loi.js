@@ -80,12 +80,47 @@ async function taiAm(goc, videoId, tmp) {
   return wav;
 }
 
-/** AI nghe giọng: trả về [{ t0, t1, w }] (ms). Thử bản card đồ họa trước, lỗi thì dùng CPU. */
+/**
+ * Đọc kết quả whisper (-ojf, có giờ từng mẩu chữ theo DTW) -> [{ t0, t1, w }] từng chữ (ms).
+ * Mẩu chữ tiếng Việt có thể cắt giữa 1 ký tự có dấu, nên đọc file theo từng byte rồi mới ghép thành chữ.
+ */
+function docKetQua(file) {
+  const j = JSON.parse(fs.readFileSync(file).toString('latin1'));
+  const words = [];
+  let cur = null;
+  const xong = () => {
+    if (cur) {
+      const w = Buffer.from(cur.b, 'latin1').toString('utf8').trim();
+      if (w) words.push({ t0: cur.t0, t1: cur.t1, w });
+    }
+    cur = null;
+  };
+  for (const seg of j.transcription || []) {
+    for (const tk of seg.tokens || []) {
+      const b = String(tk.text || '');
+      if (/^\[_.*\]$/.test(b)) continue; // mã đặc biệt của whisper
+      const t = Number.isFinite(tk.t_dtw) && tk.t_dtw >= 0 ? tk.t_dtw * 10 : tk.offsets ? tk.offsets.from : null;
+      if (t == null) continue;
+      if (!cur || b.startsWith(' ')) {
+        xong();
+        cur = { b, t0: t, t1: t };
+      } else {
+        cur.b += b;
+        cur.t1 = t;
+      }
+    }
+    xong();
+  }
+  return words;
+}
+
+/** AI nghe giọng: trả về { words: [{ t0, t1, w }] (ms), may }. Thử bản card đồ họa trước, lỗi thì dùng CPU. */
 async function ngheChu(goc, wav, goiY = '') {
   const model = path.join(goc, 'models', MODEL);
   const ra = wav.replace(/\.wav$/, '');
   const threads = String(Math.max(2, Math.min(4, Math.floor(os.cpus().length / 3))));
-  const args = ['-m', model, '-f', wav, '-l', 'vi', '-t', threads, '-ml', '1', '-sow', '-oj', '-of', ra, '-np'];
+  // -dtw small: giờ từng chữ chính xác hơn (gióng theo sự chú ý của mô hình), -ojf: ghi giờ từng mẩu chữ
+  const args = ['-m', model, '-f', wav, '-l', 'vi', '-t', threads, '-dtw', 'small', '-ojf', '-of', ra, '-np'];
   if (goiY) args.push('--prompt', goiY.slice(0, 180));
   let loi = '';
   for (const exe of [path.join(goc, 'whisper-gpu', 'whisper-cli.exe'), path.join(goc, 'whisper-cpu', 'whisper-cli.exe')]) {
@@ -96,16 +131,13 @@ async function ngheChu(goc, wav, goiY = '') {
       /* bỏ qua */
     }
     const r = await chay(exe, args, { timeout: 600000, cwd: path.dirname(exe) });
-    let j = null;
+    let words;
     try {
-      j = JSON.parse(fs.readFileSync(ra + '.json', 'utf8'));
+      words = docKetQua(ra + '.json');
     } catch (e) {
       loi = (r.err || '').trim().split('\n').pop() || 'không có kết quả';
       continue;
     }
-    const words = (j.transcription || [])
-      .map((x) => ({ t0: x.offsets && x.offsets.from, t1: x.offsets && x.offsets.to, w: String(x.text || '').trim() }))
-      .filter((x) => x.w && Number.isFinite(x.t0));
     if (words.length >= 8) return { words, may: exe.includes('gpu') ? 'card đồ họa' : 'CPU' };
     loi = 'AI không nghe ra chữ';
   }
@@ -242,4 +274,4 @@ class KhopLoi {
   }
 }
 
-module.exports = { KhopLoi, taiAm, ngheChu, timGoi, MODEL, GOI_URL };
+module.exports = { KhopLoi, taiAm, ngheChu, docKetQua, timGoi, MODEL, GOI_URL };
