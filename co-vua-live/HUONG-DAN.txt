@@ -642,3 +642,6 @@ LOGO TEN KENH (MOI)
      KHONG chan nham vi chu lac trong the, mo ta video (vd the ghi "nhac tru tinh"). Ket qua nho theo video (data/the-loai.json).
      Khong hoi duoc AI thi loc theo chu nhu cu. Nhat ky bai bi loc + ly do: data/bai-bi-loc.json.
      Nguoi tang qua order van duoc mo (chi chan 18+). Tat hoi AI: data/order-nhac.json dat "hoiTheLoai": false.
+   - Ban 111: AI het token / loi thi KHONG dung hoi thể loai ma DOAN: ten rapper hay bi order (danh sach RAPPER trong
+     src/order-nhac/hoi-the-loai.js) + toc do loi (rap doc nhanh > 4,5 tieng/giay, ballad 2-3 tieng/giay, tinh tu loi co
+     moc giay). AI loi thi 10 phut sau moi hoi lai (khong bat nguoi xem cho). Bang dieu khien bao "⚠️ AI hoi the loai dang loi".

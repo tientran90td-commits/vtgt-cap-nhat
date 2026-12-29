@@ -7,6 +7,48 @@
  */
 const fs = require('fs');
 const path = require('path');
+const loc = require('./loc-noi-dung');
+
+// ----- ĐOÁN KHÔNG CẦN AI (khi AI hết token / lỗi) -----
+// rapper / nhóm rap Việt hay bị order (dò trong câu order, tên video, tên kênh). Chủ phòng thêm tên khác ở ô "danh sách chặn".
+const RAPPER = [
+  'mck', 'rpt mck', 'đen vâu', 'binz', 'wxrdie', 'low g', 'obito', 'andree right hand', 'andree', 'hieuthuhai', 'seachains',
+  'rhymastic', 'karik', 'suboi', 'hustlang', '16 typh', 'blacka', 'lil wuyn', 'dangrangto', 'tondee', 'yung ni99', 'seagad',
+  'gonzo', 'phúc du', 'b ray', 'pháp kiều', 'coldzy', 'ricky star', 'gducky', 'lăng ld', 'thành draw', '24k right', 'mcee',
+  'datmaniac', 'ogenus', 'manbo', 'robber', 'lil shady', 'double2t', 'mikelodic', 'young h', 'sol7', 'tage', 'rpt orijinn',
+  'rpt gonzo', 'gill', 'pjnboys', 'chị cả', 'kidsai', 'bray',
+].join(', ');
+
+/** Đếm tiếng trong 1 câu. */
+const soTieng = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
+
+/**
+ * Đoán thể loại không cần AI: tên rapper + MẬT ĐỘ LỜI (rap đọc nhanh: thường > 4,5 tiếng / giây, ballad 2-3 tiếng / giây,
+ * tính từ lời có mốc giây). Trả về { loai, ten, rap, chac, ly_do, nguon:'doan' } hoặc null nếu không đoán được.
+ */
+function doan(item, synced) {
+  const v = item.video || {};
+  const ten = `${item.song || ''} ${v.title || ''} ${v.kenh || ''}`;
+  const rapper = loc.chuBiChan(ten, RAPPER);
+  if (rapper) return { loai: 'rap', ten: LOAI.rap, rap: 'chu_yeu', chac: 0.75, ca_si: rapper, ly_do: 'rapper ' + rapper, nguon: 'doan' };
+  const L = (synced || []).filter((x) => x && x[0] != null && x[1]);
+  if (L.length >= 10) {
+    const toc = [];
+    for (let i = 0; i + 1 < L.length; i++) {
+      const dt = (L[i + 1][0] - L[i][0]) / 1000;
+      if (dt > 0.8 && dt < 8) toc.push(soTieng(L[i][1]) / dt);
+    }
+    if (toc.length >= 8) {
+      const nhanh = toc.filter((x) => x > 4.5).length / toc.length;
+      const sap = [...toc].sort((a, b) => a - b);
+      const giua = sap[Math.floor(sap.length / 2)];
+      const ly = `lời ${giua.toFixed(1)} tiếng/giây`;
+      if (giua >= 4.3 && nhanh >= 0.5) return { loai: 'rap', ten: LOAI.rap, rap: 'chu_yeu', chac: 0.7, ca_si: '', ly_do: ly + ' (đọc nhanh như rap)', nguon: 'doan' };
+      return { loai: 'khong_ro', ten: LOAI.khong_ro, rap: nhanh >= 0.15 ? 'mot_doan' : 'khong', chac: 0.5, ca_si: '', ly_do: ly, nguon: 'doan' };
+    }
+  }
+  return null;
+}
 
 const LOAI = {
   nhac_tre: 'nhạc trẻ',
@@ -64,7 +106,7 @@ class HoiTheLoai {
     const vid = item.video && item.video.id;
     const key = vid || 'bai:' + String(item.song || '').toLowerCase();
     if (this.nho[key]) return this.nho[key];
-    if (!ai || !ai.ready || !ai.ready()) return null;
+    if (!ai || !ai.ready || !ai.ready() || Date.now() < (this.nghiDen || 0)) return null;
     const v = item.video || {};
     const tt = [
       `Câu order: ${item.song}`,
@@ -78,6 +120,8 @@ class HoiTheLoai {
       out = await ai.chat([{ role: 'system', content: HOI }, { role: 'user', content: tt }], { model: opt.model, baseUrl: opt.baseUrl, maxTokens: 160, temperature: 0.1, timeoutMs: 20000 });
     } catch (e) {
       this.log('Order nhạc: hỏi thể loại lỗi: ' + (e.message || e));
+      this.nghiDen = Date.now() + 10 * 60000; // AI lỗi (hết token, mất mạng...): 10 phút sau mới hỏi lại, trong lúc đó đoán không cần AI
+      this.loiAI = e.message || String(e);
       return null;
     }
     const m = /\{[\s\S]*\}/.exec(String(out || ''));
@@ -100,6 +144,7 @@ class HoiTheLoai {
     };
     this.nho[key] = kq;
     this.luu();
+    this.loiAI = '';
     return kq;
   }
 }
@@ -123,4 +168,4 @@ function loaiDuocMo(tl) {
   return !!tl && tl.chac >= 0.6 && ['nhac_tre', 'ballad', 'pop', 'rnb', 'indie', 'acoustic'].includes(tl.loai) && tl.rap !== 'chu_yeu';
 }
 
-module.exports = { HoiTheLoai, chanTheoLoai, loaiDuocMo, LOAI };
+module.exports = { HoiTheLoai, chanTheoLoai, loaiDuocMo, doan, LOAI, RAPPER };

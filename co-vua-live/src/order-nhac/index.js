@@ -13,7 +13,7 @@ const mo = require('./mo-nhac');
 const tim = require('./tim-nhac'); // tự tìm video + lời
 const loc = require('./loc-noi-dung'); // lọc bài 18+
 const { KhopLoi } = require('./khop-loi'); // AI nghe tiếng hát để lời chạy khớp
-const { HoiTheLoai, chanTheoLoai, loaiDuocMo } = require('./hoi-the-loai'); // hỏi AI bài thuộc thể loại gì
+const { HoiTheLoai, chanTheoLoai, loaiDuocMo, doan: doanLoai } = require('./hoi-the-loai'); // hỏi AI bài thuộc thể loại gì (AI lỗi thì đoán)
 
 const LENH = /^\s*(?:ms|nhac|nhạc|music)\s*[:：]\s*(.+)$/iu;
 const BAD = /(?<![\p{L}\d])(địt|đụ|đéo|cặc|lồn|buồi|cứt|đĩ|đm+|dmm+|dcm|dkm|vcl|vkl|đcm|đkm|fuck\w*|shit\w*|bitch\w*|porn\w*|sex|xxx)(?![\p{L}\d])/iu;
@@ -383,8 +383,8 @@ class OrderNhac {
       .join('\n').split('\n').filter(Boolean).slice(0, 12).join('\n');
     return this.theLoai
       .hoi(mc && mc.ai, { model: mc && mc.s && mc.s.aiModel, baseUrl: mc && mc.s && mc.s.aiUrl }, item, loiMau)
-      .then((tl) => (item.theLoai = tl || null))
-      .catch(() => (item.theLoai = null));
+      .then((tl) => (item.theLoai = tl || doanLoai(item, a && a.synced) || null))
+      .catch(() => (item.theLoai = doanLoai(item, a && a.synced) || null));
   }
 
   /** Lọc bài 18+. Trả về true nếu được phát. Bài bị từ chối: bỏ khỏi hàng chờ (hoặc chuyển bài nếu đang phát) và nhắc chọn bài khác. */
@@ -682,7 +682,7 @@ class OrderNhac {
       lyrics: kh ? '' : hand || (auto && !auto.synced ? auto.plain : ''),
       synced: kh ? kh.synced : auto && auto.synced ? auto.synced : null,
       khop: !!kh,
-      theLoai: p.theLoai ? `${p.theLoai.ten}${p.theLoai.rap === 'mot_doan' ? ' (có 1 đoạn rap)' : ''}` : '',
+      theLoai: p.theLoai ? `${p.theLoai.nguon === 'doan' ? 'đoán: ' : ''}${p.theLoai.ten}${p.theLoai.rap === 'mot_doan' ? ' (có 1 đoạn rap)' : ''}${p.theLoai.nguon === 'doan' ? ' - ' + p.theLoai.ly_do : ''}` : '',
       khopTT: p.khopTT || '',
       lyricSrc: hand ? 'tay' : auto ? 'tu-dong' : '',
       lyricNote: auto && auto.note ? auto.note : '',
@@ -708,6 +708,7 @@ class OrderNhac {
       lyricOn: s.lyricOn !== false, lyricSec: s.lyricSec || 4, autoVideo: s.autoVideo !== false, autoLyric: s.autoLyric !== false, autoLen: s.autoLen !== false, lyricDelay: s.lyricDelay,
       appName: s.appName, appPath: s.appPath, urlTpl: s.urlTpl,
       khopLoi: s.khopLoi !== false, khopTT: this.khop.trangThai().tt,
+      loiAI: this.theLoai.loiAI || '', // AI hỏi thể loại đang lỗi (vd hết token) -> đang đoán không cần AI
       playing: this.playing ? this.playingView(it(this.playing)) : null,
       queue: this.queue.map(it),
       last: this.last,
