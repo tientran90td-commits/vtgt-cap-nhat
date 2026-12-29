@@ -102,6 +102,8 @@ class OrderNhac {
     for (const q of [this.playing, ...this.queue]) if (q) delete q.khopDang; // việc khớp lời dở dang trước khi tắt: làm lại
     this.khop = new KhopLoi(dataDir, log);
     if (this.s.khopLoi !== false) setTimeout(() => this.khop.caiGoi(), 20000).unref();
+    // bài nạp lại từ hàng chờ (sau khi mở lại game / cập nhật): xin khớp lời luôn, bài đang phát trước
+    setTimeout(() => [this.playing, ...this.queue].forEach((q, i) => q && this.xepKhop(q, i === 0)), 5000).unref();
     process.on('exit', () => this.saveQueue());
     const hen = setInterval(() => this.saveQueue(), 5000);
     if (hen.unref) hen.unref();

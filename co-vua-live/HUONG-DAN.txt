@@ -633,3 +633,5 @@ LOGO TEN KENH (MOI)
      loi -> loi chay dung tieng hat cua CHINH video dang phat. Chay ngam, uu tien thap, bai dang phat lam truoc. Ket qua nho
      theo ma video (data/khop-loi/). Ca loi ban tu dan cung duoc khop. Bang dieu khien ghi trang thai "🎧 ...".
      Tat: trong data/order-nhac.json dat "khopLoi": false.
+   - Ban 109: Khop loi: sua chu co dau bi doc loi (lay chu tu cau day du cua AI), bai con trong hang cho luc mo lai game
+     cung duoc khop.

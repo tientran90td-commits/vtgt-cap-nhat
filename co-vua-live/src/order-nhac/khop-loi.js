@@ -17,6 +17,7 @@ const { khop } = require('./khop-thuat-toan');
 
 const GOI_URL = 'https://github.com/tientran90td-commits/vtgt-cap-nhat/releases/download/khop-loi/KhopLoi-Windows.zip';
 const MODEL = 'ggml-small-q5_1.bin';
+const BAN_NGHE = 2; // đổi cách đọc kết quả nghe thì tăng số này để nghe lại
 
 const GAME = path.join(__dirname, '..', '..'); // thư mục game Cờ Vua
 function timGoi() {
@@ -85,31 +86,33 @@ async function taiAm(goc, videoId, tmp) {
  * Mẩu chữ tiếng Việt có thể cắt giữa 1 ký tự có dấu, nên đọc file theo từng byte rồi mới ghép thành chữ.
  */
 function docKetQua(file) {
-  const j = JSON.parse(fs.readFileSync(file).toString('latin1'));
+  const raw = fs.readFileSync(file);
+  const j = JSON.parse(raw.toString('latin1')); // đọc theo byte: mẩu chữ có thể cắt giữa 1 ký tự có dấu
+  const utf = (b) => Buffer.from(b, 'latin1').toString('utf8');
   const words = [];
-  let cur = null;
-  const xong = () => {
-    if (cur) {
-      const w = Buffer.from(cur.b, 'latin1').toString('utf8').trim();
-      if (w) words.push({ t0: cur.t0, t1: cur.t1, w });
-    }
-    cur = null;
-  };
   for (const seg of j.transcription || []) {
+    // gom các mẩu chữ thành từng chữ (mẩu bắt đầu bằng dấu cách = chữ mới), giờ chữ = giờ mẩu đầu tiên
+    const nhom = [];
+    let cur = null;
     for (const tk of seg.tokens || []) {
       const b = String(tk.text || '');
       if (/^\[_.*\]$/.test(b)) continue; // mã đặc biệt của whisper
       const t = Number.isFinite(tk.t_dtw) && tk.t_dtw >= 0 ? tk.t_dtw * 10 : tk.offsets ? tk.offsets.from : null;
       if (t == null) continue;
       if (!cur || b.startsWith(' ')) {
-        xong();
+        if (cur) nhom.push(cur);
         cur = { b, t0: t, t1: t };
       } else {
         cur.b += b;
         cur.t1 = t;
       }
     }
-    xong();
+    if (cur) nhom.push(cur);
+    const g = nhom.map((x) => ({ ...x, w: utf(x.b).trim() })).filter((x) => x.w);
+    // chữ lấy từ câu đầy đủ của đoạn (không bị lỗi ký tự có dấu) nếu số chữ khớp với số nhóm
+    const cau = utf(String(seg.text || '')).trim().split(/\s+/).filter(Boolean);
+    const dung = cau.length === g.length;
+    g.forEach((x, i) => words.push({ t0: x.t0, t1: x.t1, w: dung ? cau[i] : x.w }));
   }
   return words;
 }
@@ -248,7 +251,7 @@ class KhopLoi {
     const f = path.join(this.dir, v.id + '.json');
     try {
       const c = JSON.parse(fs.readFileSync(f, 'utf8'));
-      if (c && Array.isArray(c.words)) return c;
+      if (c && c.ban === BAN_NGHE && Array.isArray(c.words)) return c;
     } catch (e) {
       /* chưa nghe */
     }
@@ -259,7 +262,7 @@ class KhopLoi {
       const goiY = v.lines.map((x) => x[1]).join(', ');
       const r = await ngheChu(this.goc, wav, goiY);
       fs.mkdirSync(this.dir, { recursive: true });
-      fs.writeFileSync(f, JSON.stringify({ at: Date.now(), may: r.may, words: r.words }));
+      fs.writeFileSync(f, JSON.stringify({ ban: BAN_NGHE, at: Date.now(), may: r.may, words: r.words }));
       // chỉ nhớ 300 bài gần nhất
       const all = fs.readdirSync(this.dir).map((x) => ({ x, t: fs.statSync(path.join(this.dir, x)).mtimeMs })).sort((a, b) => b.t - a.t);
       for (const o of all.slice(300)) fs.rmSync(path.join(this.dir, o.x), { force: true });
