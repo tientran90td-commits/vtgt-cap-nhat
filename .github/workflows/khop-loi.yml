@@ -1,0 +1,48 @@
+name: Build Khop Loi
+
+# Gói "Khớp lời" (AI nghe tiếng hát để lời bài hát chạy đúng giây) cho Order nhạc của Cờ Vua LIVE.
+# Gói Windows đăng ở Releases, bản "khop-loi". Game tự tải về cạnh Kho Game LIVE.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/build-khop-loi.py'
+      - '.github/workflows/khop-loi.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: khop-loi
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install edge-tts
+      - name: Đóng gói + kiểm tra khớp lời
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: '1'
+        run: python .github/scripts/build-khop-loi.py co-vua-live KhopLoi-Windows.zip
+      - name: Đăng lên Releases (link tải cố định)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: khop-loi
+          name: Khớp lời - AI nghe tiếng hát cho Order nhạc (Windows)
+          body: |
+            Gói cho Order nhạc của Cờ Vua LIVE: AI nghe tiếng hát của video để lời bài hát chạy đúng giây.
+            Game tự tải và giải nén vào thư mục Kho Game LIVE (vd D:\KhoGameLIVE-Windows\KhopLoi), không cần làm gì.
+            Gồm whisper.cpp (MIT, bản Vulkan + bản CPU), mô hình Whisper small (MIT), yt-dlp (Unlicense), deno (MIT), ffmpeg (GPL).
+          files: KhopLoi-Windows.zip
+          make_latest: false
