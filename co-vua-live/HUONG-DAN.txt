@@ -624,3 +624,6 @@ LOGO TEN KENH (MOI)
      da bi sua (truoc day sua danh sach chan thi mat chan bolero). Nguoi co tang qua order van duoc mo nhu cu.
      BU LECH LOI: video dai / ngan hon ban loi trong kho (toi da 12 giay) thi loi tu chay cham / nhanh lai dung phan chenh
      (thuong do MV co doan mo dau dai hon). Bang dieu khien ghi "(bu +x giay)" ben canh ten loi.
+   - Ban 107: GIU HANG CHO NHAC chac chan hon: luu lien tuc (5 giay kiem tra 1 lan) chu khong chi luc thoat, nen bam tat /
+     mo lai game, tu cap nhat, may treo hay mat dien van con danh sach bai nguoi xem da order + bai dang phat.
+     Mo lai game trong vong 3 gio thi nap lai nguyen hang cho (truoc la 30 phut). File: data/hang-cho-nhac.json.

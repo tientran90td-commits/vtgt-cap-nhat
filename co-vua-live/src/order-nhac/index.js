@@ -55,6 +55,8 @@ function clampInt(v, lo, hi, d) {
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
 }
 
+const GIU_HANG_CHO = 3; // giờ: mở lại game trong khoảng này thì còn nguyên hàng chờ nhạc
+
 function key(s) {
   return norm(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
 }
@@ -77,11 +79,13 @@ class OrderNhac {
     this.playerAt = 0; // lần cuối trang phát nhạc (nhac.html) báo còn mở
     this.credits = new Map(); // người đã tặng quà order nhưng chưa gõ tên bài: uid -> { n, until }
     this.recentGifts = []; // quà vừa nhận (để chọn quà order trong bảng điều khiển)
-    // giữ hàng chờ nhạc khi game tự mở lại (cập nhật): lưu lúc thoát, nạp lại lúc mở (nếu chưa quá 30 phút)
+    // GIỮ HÀNG CHỜ NHẠC: lưu liên tục (mỗi lần đổi, kiểm tra 5 giây 1 lần) chứ không chỉ lúc thoát, để game bị tắt ngang
+    // (bấm tắt / mở lại game, cập nhật, máy treo, mất điện) vẫn còn danh sách bài người xem đã order.
+    // Mở lại game trong vòng GIU_HANG_CHO giờ thì nạp lại hàng chờ + bài đang phát.
     this.queueFile = path.join(dataDir, 'hang-cho-nhac.json');
     try {
       const q = JSON.parse(fs.readFileSync(this.queueFile, 'utf8'));
-      if (q && Date.now() - q.at < 30 * 60000) {
+      if (q && Date.now() - q.at < GIU_HANG_CHO * 3600000) {
         this.queue = q.queue || [];
         this.playing = q.playing || null;
         this.seq = q.seq || 0;
@@ -89,11 +93,13 @@ class OrderNhac {
         this.lastVid = q.lastVid || null;
         for (const [u, c] of q.credits || []) this.credits.set(u, c);
       }
-      fs.unlinkSync(this.queueFile);
     } catch (e) {
       /* không có */
     }
+    this.daLuu = '';
     process.on('exit', () => this.saveQueue());
+    const hen = setInterval(() => this.saveQueue(), 5000);
+    if (hen.unref) hen.unref();
     // lời bài hát chủ phòng tự dán vào (nhớ theo tên bài, lần sau có người order lại bài đó thì tự hiện)
     this.lyricFile = path.join(dataDir, 'loi-bai-hat.json');
     this.lyrics = {};
@@ -106,9 +112,15 @@ class OrderNhac {
 
   saveQueue() {
     try {
-      if (!this.playing && !this.queue.length && !this.credits.size) return;
       const clean = (q) => (q ? { ...q, prep: undefined } : null);
-      fs.writeFileSync(this.queueFile, JSON.stringify({ at: Date.now(), queue: this.queue.map(clean), playing: clean(this.playing), seq: this.seq, played: this.played || [], lastVid: this.lastVid || null, credits: [...this.credits] }));
+      const body = JSON.stringify({ queue: this.queue.map(clean), playing: clean(this.playing), seq: this.seq, played: this.played || [], lastVid: this.lastVid || null, credits: [...this.credits] });
+      // chỉ ghi khi có thay đổi (hàng chờ trống cũng ghi, để lần mở sau không nạp lại bài đã phát xong)
+      if (body === this.daLuu && Date.now() - (this.luuLuc || 0) < 10 * 60000) return; // 10 phút ghi lại mốc giờ 1 lần
+      const tmp = this.queueFile + '.tmp';
+      fs.writeFileSync(tmp, body.replace(/^\{/, `{"at":${Date.now()},`));
+      fs.renameSync(tmp, this.queueFile); // ghi file tạm rồi đổi tên: đang ghi mà tắt ngang cũng không hỏng file cũ
+      this.daLuu = body;
+      this.luuLuc = Date.now();
     } catch (e) {
       /* bỏ qua */
     }
