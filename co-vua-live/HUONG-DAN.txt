@@ -667,3 +667,7 @@ LOGO TEN KENH (MOI)
    - Ban 118: BO NHO NGUOI XEM (nho nguoi quen): MC ao khong ghi nho nguoi xem nua (src/mc-ao/khong-nho.js thay nho.js),
      khong chao kieu "khach quen quay lai", AI khong ghi "Nho: ..." nua. Lan dau chay tu xoa data/nho-nguoi-xem.json.
      Chao nguoi moi vao phong van nhu cu (commentator.js chao ca nhom). Thanh tich co (Elo, thang thua) van giu.
+   - Ban 119: TU PHAT BAI DE XUAT CHAC HON: (1) canh im lang: khong co bai dang phat + hang cho trong qua 45 giay thi tu tim
+     bai de xuat (truoc day tim hong 4 lan la thoi han, phai cho co nguoi order). (2) YouTube hay de xuat lai bai da phat,
+     het bai moi thi tim them theo tu khoa nhac tre (ballad, buon tam trang, vpop...). (3) Bai de xuat bi loc / tim hong ghi
+     vao data/bai-bi-loc.json (ten "Goi y YouTube"). Chu phong bam DUNG thi khong tu phat cho toi khi co order / bam bai tiep.

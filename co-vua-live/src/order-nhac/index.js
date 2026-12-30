@@ -114,6 +114,9 @@ class OrderNhac {
     if (this.s.khopLoi !== false) setTimeout(() => this.khop.caiGoi(), 20000).unref();
     // bài nạp lại từ hàng chờ (sau khi mở lại game / cập nhật): xin khớp lời luôn, bài đang phát trước
     setTimeout(() => this.khopTiep(), 5000).unref();
+    // canh im lặng: không có bài đang phát + hàng chờ trống quá 45 giây -> tự phát bài đề xuất (kể cả khi lần trước tìm hỏng)
+    const canh = setInterval(() => this.canhGoiY(), 15000);
+    if (canh.unref) canh.unref();
     process.on('exit', () => this.saveQueue());
     const hen = setInterval(() => this.saveQueue(), 5000);
     if (hen.unref) hen.unref();
@@ -200,6 +203,7 @@ class OrderNhac {
     }
     const item = { id: ++this.seq, uid, name: who, avatar: (user && user.avatar) || '', song, k, at: now };
     if (chu) item.allowed = true; // bài chủ phòng order: mở luôn, không lọc
+    this.dungTay = false;
     this.queue.push(item);
     if (paid) {
       this.credits.delete(uid); // toàn bộ quà đã tặng tính cho bài này
@@ -345,27 +349,61 @@ class OrderNhac {
     if (this.played.length > 60) this.played.shift();
   }
 
-  /** Tìm bài YouTube đề xuất từ bài vừa phát, lọc theo cài đặt (nhạc Việt, nhạc nhẹ, danh sách chặn, 18+) rồi phát. */
+  /** Đang im (không phát, không chờ) đủ lâu mà không ai bấm dừng -> tự tìm bài đề xuất. */
+  canhGoiY(now = Date.now()) {
+    if (!this.s.on || this.s.autoGoiY === false || !this.s.auto || this.dungTay) return;
+    if (this.playing || this.queue.length || this.dangGoiY) {
+      this.imTu = 0;
+      return;
+    }
+    if (!this.imTu) this.imTu = now;
+    if (now - this.imTu < 45000 || now - (this.goiYLuc || 0) < 45000) return;
+    this.goiY(now, 0);
+  }
+
+  /** Bài đề xuất hợp lệ để phát không (lọc theo cài đặt: nhạc Việt, nhạc nhẹ, danh sách chặn, 18+). */
+  goiYHop(v, played) {
+    if (!v || !v.id || played.has(v.id) || (v.sec && (v.sec < 60 || v.sec > 10 * 60))) return false;
+    if (tim.khongPhaiBanGoc(v.title)) return false;
+    if (loc.chuBiChan(v.title, this.s.chan) || loc.chuBiChan(v.title, loc.CHAN_CO_DINH) || loc.chuBiChan(v.title, loc.TEN_BAI_CHAN)) return false;
+    if (this.s.nheOnly !== false && loc.chuBiChan(v.title, loc.NHAC_MANH)) return false;
+    if (this.s.viOnly !== false && !loc.laNhacViet({ title: v.title })) return false;
+    if (loc.cham({ title: v.title }).muc === 'nang') return false;
+    return true;
+  }
+
+  /**
+   * Tìm bài YouTube đề xuất từ bài vừa phát rồi phát. YouTube hay đề xuất lại các bài đã phát (sau vài giờ là hết bài mới),
+   * nên không có bài mới thì tìm thêm theo vài từ khóa nhạc trẻ. Lần tìm hỏng được ghi vào data/bai-bi-loc.json.
+   */
   async goiY(now = Date.now(), lan = 0) {
-    if (this.dangGoiY || lan > 3) return;
+    if (this.dangGoiY || lan > 6) return;
     this.dangGoiY = true;
+    this.goiYLuc = now;
     let pick = null;
+    let lyDo = '';
     try {
-      const list = await tim.timGoiY(this.lastVid);
-      const played = new Set(this.played || []);
-      pick = list.find((v) => {
-        if (played.has(v.id) || (v.sec && (v.sec < 60 || v.sec > 10 * 60))) return false;
-        if (tim.khongPhaiBanGoc(v.title)) return false;
-        if (loc.chuBiChan(v.title, this.s.chan)) return false;
-        if (this.s.nheOnly !== false && loc.chuBiChan(v.title, loc.NHAC_MANH)) return false;
-        if (this.s.viOnly !== false && !loc.laNhacViet({ title: v.title })) return false;
-        if (loc.cham({ title: v.title }).muc === 'nang') return false;
-        return true;
-      });
+      const played = new Set([...(this.played || []), ...(this.boGoiY || [])]);
+      const list = this.lastVid ? await tim.timGoiY(this.lastVid).catch(() => []) : [];
+      pick = list.find((v) => this.goiYHop(v, played));
+      if (!pick) {
+        const TU = ['nhạc trẻ ballad hay', 'nhạc trẻ buồn tâm trạng', 'vpop hay nhất', 'nhạc trẻ chill nhẹ nhàng', 'ballad việt hay', 'nhạc trẻ hot'];
+        for (let i = 0; i < 3 && !pick; i++) {
+          const q = TU[(Math.floor(now / 60000) + lan + i) % TU.length];
+          const l2 = await tim.videoList(q).catch(() => []);
+          pick = l2.find((v) => this.goiYHop(v, played));
+          if (!pick) lyDo = `đề xuất (${list.length} bài) và tìm "${q}" (${l2.length} bài) đều không có bài mới hợp lệ`;
+        }
+      }
     } catch (e) {
+      lyDo = 'lỗi: ' + e.message;
       this.log('Order nhạc: không lấy được bài đề xuất: ' + e.message);
     }
     this.dangGoiY = false;
+    if (!pick && now - (this.goiYGhi || 0) > 10 * 60000) {
+      this.goiYGhi = now; // 10 phút ghi 1 lần, không lấp nhật ký
+      this.ghiLoc({ song: '(tự phát bài đề xuất)', name: 'Gợi ý YouTube' }, lyDo || 'không tìm được bài', now);
+    }
     if (!pick || this.playing || this.queue.length) return; // có người order trong lúc tìm -> thôi
     const song = tim.tenBaiTuVideo(pick.title) || pick.title;
     const item = { id: ++this.seq, uid: 'goi-y', name: 'Gợi ý YouTube', avatar: '', song, k: key(song), at: Date.now(), isAuto: true, video: { ...pick, alts: [] }, lan };
@@ -446,7 +484,10 @@ class OrderNhac {
     if (r.muc !== 'nang') return (item.verdict = true); // bình thường + hơi hơi: mở bình thường
     item.verdict = false;
     if (item.isAuto) {
-      // bài đề xuất không hợp (lời 18+...): lặng lẽ bỏ, tìm bài đề xuất khác
+      // bài đề xuất không hợp (lời 18+...): lặng lẽ bỏ (ghi nhật ký), tìm bài đề xuất khác
+      this.ghiLoc(item, r.ly_do || 'không hợp', now);
+      (this.boGoiY = this.boGoiY || []).push(item.video && item.video.id);
+      if (this.boGoiY.length > 200) this.boGoiY.shift();
       if (this.playing === item) {
         this.playing = null;
         this.goiY(now, (item.lan || 0) + 1);
@@ -472,8 +513,8 @@ class OrderNhac {
   }
 
   /** Báo bài không mở: ghi lý do cho bảng điều khiển, MC nhắc chọn bài khác (không nói lý do trên LIVE). */
-  tuChoi(item, why, now = Date.now()) {
-    this.rejected = [{ song: item.song, name: item.name, why, at: now }, ...(this.rejected || [])].slice(0, 6);
+  /** Ghi nhật ký bài bị lọc / tự phát hỏng (data/bai-bi-loc.json, 60 dòng gần nhất) để xem vì sao. */
+  ghiLoc(item, why, now = Date.now()) {
     try {
       let nk = [];
       try {
@@ -486,6 +527,11 @@ class OrderNhac {
     } catch (e) {
       /* bỏ qua */
     }
+  }
+
+  tuChoi(item, why, now = Date.now()) {
+    this.rejected = [{ song: item.song, name: item.name, why, at: now }, ...(this.rejected || [])].slice(0, 6);
+    this.ghiLoc(item, why, now);
     const say = `Bài ${item.song} không mở trên LIVE này được, ${item.name} chọn bài khác nhé.`;
     this.hub.match.feed('🎵 ' + say, 'info');
     try {
@@ -555,6 +601,7 @@ class OrderNhac {
   command(msg, now = Date.now()) {
     switch (msg && msg.act) {
       case 'next':
+        this.dungTay = false;
         return this.next(now);
       case 'open':
         return this.play(this.playing);
@@ -591,6 +638,7 @@ class OrderNhac {
         return { ok: true };
       case 'stop':
         this.playing = null;
+        this.dungTay = true; // chủ phòng bấm dừng: không tự phát bài đề xuất nữa cho tới khi có order / bấm bài tiếp
         return { ok: true };
       case 'remove':
         this.queue = this.queue.filter((q) => q.id !== Number(msg.id));
