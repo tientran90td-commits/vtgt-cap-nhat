@@ -664,3 +664,6 @@ LOGO TEN KENH (MOI)
    - Ban 117: KHOP LOI NHE MAY: AI nghe giong chay bang CPU 2 luong, uu tien thap nhat (chi chay khi may ranh), khong dung
      card do hoa nua (de card cho game + phat LIVE). Chi nghe bai dang phat + 1 bai ke tiep, khong nghe truoc ca hang cho.
      Muon nhanh hon (dung card): data/order-nhac.json dat "khopGPU": true.
+   - Ban 118: BO NHO NGUOI XEM (nho nguoi quen): MC ao khong ghi nho nguoi xem nua (src/mc-ao/khong-nho.js thay nho.js),
+     khong chao kieu "khach quen quay lai", AI khong ghi "Nho: ..." nua. Lan dau chay tu xoa data/nho-nguoi-xem.json.
+     Chao nguoi moi vao phong van nhu cu (commentator.js chao ca nhom). Thanh tich co (Elo, thang thua) van giu.

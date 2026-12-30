@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { Giong, VOICES } = require('./giong');
 const { Gemini } = require('./gemini');
-const { Nho } = require('./nho');
+const { KhongNho } = require('./khong-nho'); // không nhớ người xem nữa (nho.js để lại, không dùng)
 const { DEFAULT_PERSONA, OLD_PERSONA, parseReply, gameContext, systemPrompt } = require('./tra-loi');
 const { BanCo } = require('./ban-co');
 const { listModels } = require('./nhan-vat');
@@ -147,7 +147,7 @@ class McAo {
     this.giong.hasLaughClips = () => this.laughPack().urls.length > 0;
     this.prefetched = new Set();
     this.ai = new Gemini(path.join(dataDir, 'mc-ao-khoa.txt'), this.log);
-    this.nho = new Nho(path.join(dataDir, 'nho-nguoi-xem.json'), this.log);
+    this.nho = new KhongNho(path.join(dataDir, 'nho-nguoi-xem.json'), this.log);
     this.banCo = new BanCo(this.log);
     this.banCo.onMoment = (m) => this.onMoment(m);
     this.items = [];
