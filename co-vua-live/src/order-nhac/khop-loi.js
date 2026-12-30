@@ -33,7 +33,7 @@ function noiCai() {
 }
 
 /** Chạy 1 chương trình, ưu tiên thấp, có giới hạn giờ. */
-function chay(exe, args, { timeout = 300000, cwd, env } = {}) {
+function chay(exe, args, { timeout = 300000, cwd, env, uuTien = os.constants.priority.PRIORITY_LOW } = {}) {
   return new Promise((resolve) => {
     let out = '';
     let err = '';
@@ -44,7 +44,7 @@ function chay(exe, args, { timeout = 300000, cwd, env } = {}) {
       return resolve({ code: -1, out, err: e.message });
     }
     try {
-      os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+      os.setPriority(p.pid, uuTien); // mặc định: chỉ chạy khi máy rảnh, không giành máy với game / LIVE
     } catch (e) {
       /* bỏ qua */
     }
@@ -118,16 +118,19 @@ function docKetQua(file) {
 }
 
 /** AI nghe giọng: trả về { words: [{ t0, t1, w }] (ms), may }. Thử bản card đồ họa trước, lỗi thì dùng CPU. */
-async function ngheChu(goc, wav, goiY = '') {
+async function ngheChu(goc, wav, goiY = '', dungCard = false) {
   const model = path.join(goc, 'models', MODEL);
   const ra = wav.replace(/\.wav$/, '');
-  const threads = String(Math.max(2, Math.min(4, Math.floor(os.cpus().length / 3))));
+  const threads = dungCard ? '4' : '2'; // CPU: chỉ 2 luồng cho nhẹ máy khi đang LIVE
   // -dtw small: giờ từng chữ chính xác hơn (gióng theo sự chú ý của mô hình), -ojf: ghi giờ từng mẩu chữ
   // -nfa: tắt flash attention (bật thì whisper tự bỏ DTW)
   const args = ['-m', model, '-f', wav, '-l', 'vi', '-t', threads, '-nfa', '-dtw', 'small', '-ojf', '-of', ra, '-np'];
   if (goiY) args.push('--prompt', goiY.slice(0, 180));
   let loi = '';
-  for (const exe of [path.join(goc, 'whisper-gpu', 'whisper-cli.exe'), path.join(goc, 'whisper-cpu', 'whisper-cli.exe')]) {
+  // mặc định nghe bằng CPU (2 luồng, ưu tiên thấp): card đồ họa để dành cho game + phát LIVE. Bật khopGPU thì dùng card trước.
+  const ds = [path.join(goc, 'whisper-cpu', 'whisper-cli.exe')];
+  if (dungCard) ds.unshift(path.join(goc, 'whisper-gpu', 'whisper-cli.exe'));
+  for (const exe of ds) {
     if (!fs.existsSync(exe)) continue;
     try {
       fs.rmSync(ra + '.json', { force: true });
@@ -260,7 +263,7 @@ class KhopLoi {
     try {
       const wav = await taiAm(this.goc, v.id, tmp);
       const goiY = v.lines.map((x) => x[1]).join(', ');
-      const r = await ngheChu(this.goc, wav, goiY);
+      const r = await ngheChu(this.goc, wav, goiY, !!this.dungCard);
       fs.mkdirSync(this.dir, { recursive: true });
       fs.writeFileSync(f, JSON.stringify({ ban: BAN_NGHE, at: Date.now(), may: r.may, words: r.words }));
       // chỉ nhớ 300 bài gần nhất

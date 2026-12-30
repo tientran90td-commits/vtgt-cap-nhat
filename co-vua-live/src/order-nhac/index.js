@@ -23,6 +23,7 @@ const PHONE = /(?:\+?84|0)\d{9,10}/;
 const MAC_DINH = {
   on: true, // nhận order
   choMo: '', // thêm ca sĩ / bài LUÔN cho mở (ngoài CHO_MO bên dưới) (bỏ qua chặn thể loại rap, chỉ nhạc Việt...; vẫn chặn 18+), cách nhau dấu phẩy
+  khopGPU: false, // khớp lời bằng card đồ họa (nhanh nhưng giành card với game / LIVE); mặc định dùng CPU nhẹ
   khopLoi: true, // AI nghe tiếng hát của video để lời chạy khớp (gói KhopLoi tự tải về 1 lần)
   perUser: 1, // mỗi người được chờ tối đa mấy bài
   max: 15, // hàng chờ dài nhất
@@ -112,7 +113,7 @@ class OrderNhac {
     this.locFile = path.join(dataDir, 'bai-bi-loc.json'); // nhật ký bài bị lọc (để xem vì sao không mở)
     if (this.s.khopLoi !== false) setTimeout(() => this.khop.caiGoi(), 20000).unref();
     // bài nạp lại từ hàng chờ (sau khi mở lại game / cập nhật): xin khớp lời luôn, bài đang phát trước
-    setTimeout(() => [this.playing, ...this.queue].forEach((q, i) => q && this.xepKhop(q, i === 0)), 5000).unref();
+    setTimeout(() => this.khopTiep(), 5000).unref();
     process.on('exit', () => this.saveQueue());
     const hen = setInterval(() => this.saveQueue(), 5000);
     if (hen.unref) hen.unref();
@@ -312,7 +313,7 @@ class OrderNhac {
       .finally(() => {
         item.finding = false;
         item.prep = null;
-        this.xepKhop(item, item === this.playing);
+        if (item === this.playing || item === this.queue[0]) this.xepKhop(item, item === this.playing);
       });
     return item.prep;
   }
@@ -520,7 +521,7 @@ class OrderNhac {
       return { ok: true };
     }
     this.playing.startedAt = now;
-    this.xepKhop(this.playing, true);
+    this.khopTiep();
     if (this.s.readOut) {
       try {
         const cue = this.hub.match.voice.push('mc', `Bài tiếp theo: ${this.playing.song}, theo yêu cầu của ${this.playing.name}.`, { at: now, prio: 1 });
@@ -664,6 +665,13 @@ class OrderNhac {
     if (!a || a.name === 'Phụ đề YouTube') return null; // phụ đề của chính video: đã khớp sẵn
     const lines = a.synced ? a.synced.map(([t, x]) => [t, x]) : String(a.plain || '').split('\n').filter(Boolean).map((x) => [null, x]);
     return { lines, nguon: 'auto:' + (a.name || '') };
+  }
+
+  /** Cho nhẹ máy: chỉ khớp lời bài đang phát + 1 bài kế tiếp (không nghe trước cả hàng chờ). */
+  khopTiep() {
+    this.khop.dungCard = this.s.khopGPU === true;
+    if (this.playing) this.xepKhop(this.playing, true);
+    if (this.queue[0]) this.xepKhop(this.queue[0], false);
   }
 
   /** Xin AI nghe tiếng hát của video để khớp lời (chạy ngầm, bài đang phát làm trước). */
