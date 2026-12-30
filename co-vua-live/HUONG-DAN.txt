@@ -649,3 +649,9 @@ LOGO TEN KENH (MOI)
      cung tan - Viet"). Gio the / mo ta chi lam bai bi chan khi co tu 2 chu dong nhac xua / thieu nhi khac nhau tro len
      (vd "bolero" + "nhac vang") va khong co dau hieu nhac tre (nhac tre, ballad, pop, nhac buon...). Ten bai / ten video
      co chu do thi van chan ngay.
+   - Ban 113: SUA CHAN NHAM NHIEU BAI (theo nhat ky data/bai-bi-loc.json):
+     + Khong do chu "rap" trong the / mo ta video nua (mo ta hay ghi nguoi rap 1 doan, chan nham ca bai ballad / pop nhu
+       "Anh Da Lam Gi Dau", "Hong Nhan", "Le Luu Ly", "24H").
+     + Danh sach rapper chi tinh CA SI CHINH: bai co rapper hat cung (ft. / feat. / x / ten thu 2 tro di) van mo
+       (vd "Crying Over You - JustaTee ft. Binz", "LAVIEM - Quang Hung MasterD, Phap Kieu"). Bai cua chinh rapper van chan.
+     + Bo "Me Oi Tai Sao" khoi danh sach bai thieu nhi (trung ten bai nhac tre).

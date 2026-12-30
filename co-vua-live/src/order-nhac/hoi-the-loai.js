@@ -19,6 +19,15 @@ const RAPPER = [
   'rpt gonzo', 'gill', 'pjnboys', 'chị cả', 'kidsai', 'bray',
 ].join(', ');
 
+/** Rút tên bài + ca sĩ chính từ tên video / câu order: bỏ người hát cùng (ft., feat., x, with, &), bỏ ngoặc, mỗi đoạn " - " giữ tên đầu. */
+function caSiChinh(t) {
+  return String(t || '')
+    .replace(/[([{【][^)\]}】]*[)\]}】]/g, ' ')
+    .split(/\s[-–|]\s|\|/)
+    .map((p) => p.split(/\s(?:ft\.?|feat\.?|featuring|x|with|&)\s|,/i)[0])
+    .join(' - ');
+}
+
 /** Đếm tiếng trong 1 câu. */
 const soTieng = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).length;
 
@@ -28,7 +37,9 @@ const soTieng = (x) => String(x || '').trim().split(/\s+/).filter(Boolean).lengt
  */
 function doan(item, synced) {
   const v = item.video || {};
-  const ten = `${item.song || ''} ${v.title || ''} ${v.kenh || ''}`;
+  // chỉ xét CA SĨ CHÍNH: bỏ phần "ft. / feat. / x / with", ngoặc (prod. ...), và tên thứ 2 trở đi trong danh sách ca sĩ
+  // (vd "Crying Over You - JustaTee ft. Binz": Binz chỉ hát cùng -> không tính là bài rap)
+  const ten = [caSiChinh(item.song), caSiChinh(v.title), v.kenh || ''].join(' | ');
   const rapper = loc.chuBiChan(ten, RAPPER);
   if (rapper) return { loai: 'rap', ten: LOAI.rap, rap: 'chu_yeu', chac: 0.75, ca_si: rapper, ly_do: 'rapper ' + rapper, nguon: 'doan' };
   const L = (synced || []).filter((x) => x && x[0] != null && x[1]);
@@ -168,4 +179,4 @@ function loaiDuocMo(tl) {
   return !!tl && tl.chac >= 0.6 && ['nhac_tre', 'ballad', 'pop', 'rnb', 'indie', 'acoustic'].includes(tl.loai) && tl.rap !== 'chu_yeu';
 }
 
-module.exports = { HoiTheLoai, chanTheoLoai, loaiDuocMo, doan, LOAI, RAPPER };
+module.exports = { HoiTheLoai, chanTheoLoai, loaiDuocMo, doan, caSiChinh, LOAI, RAPPER };

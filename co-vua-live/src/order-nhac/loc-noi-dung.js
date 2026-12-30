@@ -94,7 +94,7 @@ const BAI_THIEU_NHI = [
   'rửa mặt như mèo', 'chú voi con ở bản đôn', 'ba ngọn nến lung linh', 'bắc kim thang', 'em yêu trường em', 'cháu yêu bà',
   'bà ơi bà', 'cô và mẹ', 'mẹ yêu không nào', 'bé bé bằng bông', 'tập tầm vông', 'đàn gà con', 'gà trống mèo con và cún con',
   'cháu vẽ ông mặt trời', 'hoa bé ngoan', 'em là mầm non của đảng', 'lớp chúng ta đoàn kết', 'chú bộ đội', 'em đi giữa biển vàng',
-  'bàn tay mẹ', 'mẹ ơi tại sao', 'con chim non', 'chim chích bông', 'cái mũi', 'nu na nu nống', 'chú mèo lười', 'ếch ộp',
+  'bàn tay mẹ', 'con chim non', 'chim chích bông', 'cái mũi', 'nu na nu nống', 'chú mèo lười', 'ếch ộp',
   'em đi mẫu giáo', 'cô giáo em', 'ngày đầu tiên đi học', 'bé khỏe bé ngoan', 'con gà trống', 'chú chim nhỏ dễ thương',
 ];
 const CHAN_CO_DINH = [...NHAC_XUA, ...THIEU_NHI].join(', ');
