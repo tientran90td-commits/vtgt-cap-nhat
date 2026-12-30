@@ -22,7 +22,7 @@ const PHONE = /(?:\+?84|0)\d{9,10}/;
 
 const MAC_DINH = {
   on: true, // nhận order
-  choMo: 'dangrangto', // ca sĩ / bài LUÔN cho mở (bỏ qua chặn thể loại rap, chỉ nhạc Việt...; vẫn chặn 18+), cách nhau dấu phẩy
+  choMo: '', // thêm ca sĩ / bài LUÔN cho mở (ngoài CHO_MO bên dưới) (bỏ qua chặn thể loại rap, chỉ nhạc Việt...; vẫn chặn 18+), cách nhau dấu phẩy
   khopLoi: true, // AI nghe tiếng hát của video để lời chạy khớp (gói KhopLoi tự tải về 1 lần)
   perUser: 1, // mỗi người được chờ tối đa mấy bài
   max: 15, // hàng chờ dài nhất
@@ -59,6 +59,8 @@ function clampInt(v, lo, hi, d) {
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
 }
 
+// ca sĩ chủ phòng cho mở hết nhạc (bỏ qua chặn thể loại rap, chỉ nhạc Việt...; vẫn chặn 18+)
+const CHO_MO = 'dangrangto, thanh hưng, hngle';
 const GIU_HANG_CHO = 3; // giờ: mở lại game trong khoảng này thì còn nguyên hàng chờ nhạc
 
 function key(s) {
@@ -396,7 +398,7 @@ class OrderNhac {
     const lyrics = [this.lyrics[item.k] || '', a ? a.plain || '' : '', a ? (a.synced || []).map((x) => x[1]).join('\n') : ''].join('\n');
     const gifted = item.gifts > 0;
     // ca sĩ / bài chủ phòng cho mở hết (vd dangrangto): không xét thể loại, danh sách chặn, chỉ nhạc Việt (vẫn chặn 18+)
-    const choMo = loc.chuBiChan(`${item.song} ${(item.video && item.video.title) || ''} ${(item.video && item.video.kenh) || ''}`, this.s.choMo);
+    const choMo = loc.chuBiChan(`${item.song} ${(item.video && item.video.title) || ''} ${(item.video && item.video.kenh) || ''}`, CHO_MO + ', ' + (this.s.choMo || ''));
     const tuDo = gifted || !!choMo;
     // trùng bài: cùng 1 video với bài đang phát / đang chờ (vd "khỉ" và "tag khỉ")
     const vid = item.video && item.video.id;
