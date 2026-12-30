@@ -61,6 +61,9 @@ function clampInt(v, lo, hi, d) {
 
 // ca sĩ chủ phòng cho mở hết nhạc (bỏ qua chặn thể loại rap, chỉ nhạc Việt...; vẫn chặn 18+)
 const CHO_MO = 'dangrangto, thanh hưng, hngle';
+// tài khoản TikTok của CHỦ PHÒNG (tên đăng nhập @..., không theo tên hiển thị vì ai cũng đổi được tên hiển thị):
+// order bài nào cũng mở, không giới hạn số bài, không lọc
+const CHU_PHONG = ['tranvantienk24'];
 const GIU_HANG_CHO = 3; // giờ: mở lại game trong khoảng này thì còn nguyên hàng chờ nhạc
 
 function key(s) {
@@ -173,8 +176,9 @@ class OrderNhac {
     const cr = this.credits.get(uid);
     const paid = !!(cr && cr.n > 0 && now < cr.until && this.s.giftMode !== 'tat');
     if (this.s.giftMode === 'chi-qua' && !paid) return true; // chế độ chỉ nhận order kèm quà: bỏ qua lặng lẽ
+    const chu = CHU_PHONG.includes(uid.toLowerCase().replace(/^@/, '')); // chủ phòng: không giới hạn, không lọc
     const mine = this.queue.filter((q) => q.uid === uid).length;
-    if (!paid && mine >= this.s.perUser) {
+    if (!paid && !chu && mine >= this.s.perUser) {
       feed(`🎵 ${who} đã có bài đang chờ, đợi tới lượt rồi order tiếp nhé`);
       return true;
     }
@@ -183,17 +187,18 @@ class OrderNhac {
       feed(`🎵 Bài "${song}" đã có trong danh sách rồi`);
       return true;
     }
-    if (this.queue.length >= this.s.max) {
+    if (!chu && this.queue.length >= this.s.max) {
       feed('🎵 Hàng chờ order nhạc đã đầy, lát nữa order lại nhé');
       return true;
     }
-    const cam = paid ? '' : loc.chuBiChan(song, this.s.chan) || (this.s.nheOnly !== false ? loc.chuBiChan(song, loc.NHAC_MANH) : ''); // có quà order nhạc: không xét danh sách chặn / nhạc Việt / nhạc nhẹ
+    const cam = paid || chu ? '' : loc.chuBiChan(song, this.s.chan) || (this.s.nheOnly !== false ? loc.chuBiChan(song, loc.NHAC_MANH) : ''); // có quà order nhạc: không xét danh sách chặn / nhạc Việt / nhạc nhẹ
     if (cam) {
       // vd nhạc rap: không nhận, nhắc chọn bài khác (quà order nếu có vẫn giữ lại cho bài khác)
       this.tuChoi({ song, name: who }, `có chữ bị chặn: ${cam}`, now);
       return true;
     }
     const item = { id: ++this.seq, uid, name: who, avatar: (user && user.avatar) || '', song, k, at: now };
+    if (chu) item.allowed = true; // bài chủ phòng order: mở luôn, không lọc
     this.queue.push(item);
     if (paid) {
       this.credits.delete(uid); // toàn bộ quà đã tặng tính cho bài này

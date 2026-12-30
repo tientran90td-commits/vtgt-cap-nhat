@@ -658,3 +658,6 @@ LOGO TEN KENH (MOI)
    - Ban 114-115: DANH SACH "LUON CHO MO" (CHO_MO trong src/order-nhac/index.js: dangrangto, thanh hung, hngle; them o cai dat choMo): bai cua ca si / ten bai trong danh sach nay
      duoc mo het, khong xet the loai rap, danh sach chan, chi nhac Viet (van chan bai 18+ nang). Them ten khac: sua
      "choMo" trong data/order-nhac.json (cach nhau dau phay).
+   - Ban 116: CHU PHONG ORDER KHONG GIOI HAN: tai khoan TikTok @tranvantienk24 (ten hien thi "Ngay ia 7 lan") order bai nao
+     cung mo, khong gioi han so bai, khong loc. Nhan theo ten dang nhap @, KHONG theo ten hien thi (nguoi khac doi trung
+     ten hien thi van bi loc nhu thuong). Them tai khoan: CHU_PHONG trong src/order-nhac/index.js.
