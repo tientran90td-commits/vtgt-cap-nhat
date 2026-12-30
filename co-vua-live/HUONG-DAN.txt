@@ -655,3 +655,6 @@ LOGO TEN KENH (MOI)
      + Danh sach rapper chi tinh CA SI CHINH: bai co rapper hat cung (ft. / feat. / x / ten thu 2 tro di) van mo
        (vd "Crying Over You - JustaTee ft. Binz", "LAVIEM - Quang Hung MasterD, Phap Kieu"). Bai cua chinh rapper van chan.
      + Bo "Me Oi Tai Sao" khoi danh sach bai thieu nhi (trung ten bai nhac tre).
+   - Ban 114: DANH SACH "LUON CHO MO" (cai dat choMo, mac dinh: dangrangto): bai cua ca si / ten bai trong danh sach nay
+     duoc mo het, khong xet the loai rap, danh sach chan, chi nhac Viet (van chan bai 18+ nang). Them ten khac: sua
+     "choMo" trong data/order-nhac.json (cach nhau dau phay).

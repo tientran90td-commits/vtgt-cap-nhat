@@ -22,6 +22,7 @@ const PHONE = /(?:\+?84|0)\d{9,10}/;
 
 const MAC_DINH = {
   on: true, // nhận order
+  choMo: 'dangrangto', // ca sĩ / bài LUÔN cho mở (bỏ qua chặn thể loại rap, chỉ nhạc Việt...; vẫn chặn 18+), cách nhau dấu phẩy
   khopLoi: true, // AI nghe tiếng hát của video để lời chạy khớp (gói KhopLoi tự tải về 1 lần)
   perUser: 1, // mỗi người được chờ tối đa mấy bài
   max: 15, // hàng chờ dài nhất
@@ -394,6 +395,9 @@ class OrderNhac {
     const a = item.auto;
     const lyrics = [this.lyrics[item.k] || '', a ? a.plain || '' : '', a ? (a.synced || []).map((x) => x[1]).join('\n') : ''].join('\n');
     const gifted = item.gifts > 0;
+    // ca sĩ / bài chủ phòng cho mở hết (vd dangrangto): không xét thể loại, danh sách chặn, chỉ nhạc Việt (vẫn chặn 18+)
+    const choMo = loc.chuBiChan(`${item.song} ${(item.video && item.video.title) || ''} ${(item.video && item.video.kenh) || ''}`, this.s.choMo);
+    const tuDo = gifted || !!choMo;
     // trùng bài: cùng 1 video với bài đang phát / đang chờ (vd "khỉ" và "tag khỉ")
     const vid = item.video && item.video.id;
     const tk = item.video ? key(tim.tenBaiTuVideo(item.video.title)) : '';
@@ -415,18 +419,18 @@ class OrderNhac {
     // người có tặng quà order nhạc: chỉ chặn bài 18+ nặng, không xét danh sách chặn (rap...) và "chỉ nhạc Việt"
     const ten = `${item.song} ${(item.video && item.video.title) || ''}`;
     // danh sách chặn chủ phòng sửa được + danh sách luôn chặn (nhạc xưa / dân gian, nhạc thiếu nhi) + bài thiếu nhi quen thuộc
-    const cam = gifted ? '' : loc.chuBiChan(ten, this.s.chan) || loc.chuBiChan(ten, loc.CHAN_CO_DINH) || loc.chuBiChan(ten, loc.TEN_BAI_CHAN) || (this.s.nheOnly !== false ? loc.chuBiChan(ten, loc.NHAC_MANH) : '');
+    const cam = tuDo ? '' : loc.chuBiChan(ten, this.s.chan) || loc.chuBiChan(ten, loc.CHAN_CO_DINH) || loc.chuBiChan(ten, loc.TEN_BAI_CHAN) || (this.s.nheOnly !== false ? loc.chuBiChan(ten, loc.NHAC_MANH) : '');
     // thể loại do AI xác định (hỏi trước khi nhận bài): rap, bolero, thiếu nhi, remix sôi động, nhạc nước ngoài -> không mở
     const tl = item.theLoai || null;
-    const camLoai = gifted ? '' : chanTheoLoai(tl, this.s);
+    const camLoai = tuDo ? '' : chanTheoLoai(tl, this.s);
     const duocMo = loaiDuocMo(tl); // AI chắc là nhạc trẻ / ballad / pop... -> không chặn vì chữ lạc trong thẻ, mô tả video
     if (vi && (!vi.familySafe || vi.ageLimit)) r = { muc: 'nang', ly_do: 'YouTube đánh dấu video không hợp gia đình / giới hạn tuổi' };
     else if (cam) r = { muc: 'nang', ly_do: `có chữ bị chặn: ${cam}` };
     else if (camLoai) r = { muc: 'nang', ly_do: `${camLoai} (AI: ${tl.ly_do || tl.ca_si || ''})` };
     // thẻ + mô tả video: KHÔNG dò chữ "rap" ở đây nữa (mô tả hay ghi người rap 1 đoạn, "Rap: ...", nên chặn nhầm cả bài ballad / pop);
     // rap xét bằng tên bài / tên video / ca sĩ chính / tốc độ lời / AI. Chỉ còn dò dòng nhạc xưa, thiếu nhi (cần nhiều dấu hiệu).
-    else if (!gifted && !duocMo && vi && loc.xuaTrongThe(vi.text)) r = { muc: 'nang', ly_do: `thẻ / mô tả video ghi dòng nhạc bị chặn: ${loc.xuaTrongThe(vi.text)}` };
-    else if (!gifted && !duocMo && this.s.viOnly !== false && item.video) {
+    else if (!tuDo && !duocMo && vi && loc.xuaTrongThe(vi.text)) r = { muc: 'nang', ly_do: `thẻ / mô tả video ghi dòng nhạc bị chặn: ${loc.xuaTrongThe(vi.text)}` };
+    else if (!tuDo && !duocMo && this.s.viOnly !== false && item.video) {
       const khoLoi = a && a.name !== 'Phụ đề YouTube' ? [a.plain || '', (a.synced || []).map((x) => x[1]).join('\n')].join('\n') : this.lyrics[item.k] || '';
       if (!loc.laNhacViet({ title: item.video.title || '', song: item.song, lyrics: khoLoi })) r = { muc: 'nang', ly_do: 'không phải nhạc Việt' };
     }
@@ -612,6 +616,7 @@ class OrderNhac {
         if (p.autoGoiY !== undefined) s.autoGoiY = !!p.autoGoiY;
         if (p.nheOnly !== undefined) s.nheOnly = !!p.nheOnly;
         if (p.chan !== undefined) s.chan = String(p.chan).slice(0, 2000);
+        if (p.choMo !== undefined) s.choMo = String(p.choMo).slice(0, 1000);
         if (p.duckVol !== undefined) s.duckVol = clampInt(p.duckVol, 0, 100, 25);
         if (p.playerMode !== undefined && ['trang', 'app'].includes(p.playerMode)) s.playerMode = p.playerMode;
         if (p.giftMode !== undefined && ['uu-tien', 'chi-qua', 'tat'].includes(p.giftMode)) s.giftMode = p.giftMode;

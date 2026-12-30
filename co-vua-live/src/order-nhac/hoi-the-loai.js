@@ -13,7 +13,7 @@ const loc = require('./loc-noi-dung');
 // rapper / nhóm rap Việt hay bị order (dò trong câu order, tên video, tên kênh). Chủ phòng thêm tên khác ở ô "danh sách chặn".
 const RAPPER = [
   'mck', 'rpt mck', 'đen vâu', 'binz', 'wxrdie', 'low g', 'obito', 'andree right hand', 'andree', 'hieuthuhai', 'seachains',
-  'rhymastic', 'karik', 'suboi', 'hustlang', '16 typh', 'blacka', 'lil wuyn', 'dangrangto', 'tondee', 'yung ni99', 'seagad',
+  'rhymastic', 'karik', 'suboi', 'hustlang', '16 typh', 'blacka', 'lil wuyn', 'tondee', 'yung ni99', 'seagad',
   'gonzo', 'phúc du', 'b ray', 'pháp kiều', 'coldzy', 'ricky star', 'gducky', 'lăng ld', 'thành draw', '24k right', 'mcee',
   'datmaniac', 'ogenus', 'manbo', 'robber', 'lil shady', 'double2t', 'mikelodic', 'young h', 'sol7', 'tage', 'rpt orijinn',
   'rpt gonzo', 'gill', 'pjnboys', 'chị cả', 'kidsai', 'bray',
